@@ -11,9 +11,9 @@ grep -v "^create role" "$D/stub.sql" | $PSQL -d vv
 $PSQL -d vv -f "$ROOT/entregables/base-de-datos/esquema-supabase.sql" > /dev/null
 $PSQL -d vv <<'SQL'
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a', 'ana@vivaldi.pe'), ('00000000-0000-0000-0000-00000000000b', 'beto@vivaldi.pe'),
-  ('00000000-0000-0000-0000-00000000000c', 'jefa@vivaldi.pe'), ('00000000-0000-0000-0000-00000000000d', 'baja@vivaldi.pe');
+  ('00000000-0000-0000-0000-00000000000c', 'jefa@vivaldi.pe'), ('00000000-0000-0000-0000-00000000000d', 'baja@vivaldi.pe'), ('00000000-0000-0000-0000-00000000000e', 'mkt@vivaldi.pe');
 insert into public.perfiles (id, nombre, rol, activo) values ('00000000-0000-0000-0000-00000000000a', 'Ana Flores', 'asesor', true),
   ('00000000-0000-0000-0000-00000000000b', 'Beto Ruiz', 'asesor', true), ('00000000-0000-0000-0000-00000000000c', 'Jefa Comercial', 'jefatura', true),
-  ('00000000-0000-0000-0000-00000000000d', 'Baja', 'asesor', false);
+  ('00000000-0000-0000-0000-00000000000d', 'Baja', 'asesor', false), ('00000000-0000-0000-0000-00000000000e', 'Mía Marketing', 'marketing', true);
 SQL
 echo "base de prueba lista"

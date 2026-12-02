@@ -964,3 +964,64 @@ begin
 end $$;
 revoke execute on function public.conversacion_estado(text, text), public.conversacion_escribir(text, text) from public, anon;
 grant execute on function public.conversacion_estado(text, text), public.conversacion_escribir(text, text) to authenticated;
+
+-- =====================================================================
+-- 12. Espacios por rol: asesor, marketing y jefatura (gerencia)
+--     Cada persona ve solo lo suyo. Marketing ve cifras por canal y campaña, sin nombres ni celulares.
+-- =====================================================================
+alter table public.perfiles drop constraint if exists perfiles_rol_check;
+alter table public.perfiles add constraint perfiles_rol_check check (rol in ('asesor', 'marketing', 'jefatura'));
+
+create or replace function public.es_marketing() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'marketing' and activo);
+$$;
+
+-- ¿esta conversación es del usuario? jefatura: todas; asesor: las de sus clientes y las que esperan a un asesor sin dueño; marketing: ninguna
+create or replace function public.conversacion_mia(p_conv text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.es_jefatura() or (public.es_activo() and not public.es_marketing() and exists (
+    select 1 from public.conversaciones c left join public.solicitudes s on s.id = c.solicitud
+    where c.id = p_conv and (s.asesor = auth.uid() or s.asesor is null)));
+$$;
+
+drop policy if exists "equipo ve conversaciones" on public.conversaciones;
+create policy "equipo ve conversaciones" on public.conversaciones for select to authenticated using (public.conversacion_mia(id));
+drop policy if exists "equipo ve mensajes de conversaciones" on public.conversacion_mensajes;
+create policy "equipo ve mensajes de conversaciones" on public.conversacion_mensajes for select to authenticated using (public.conversacion_mia(conversacion));
+
+create or replace function public.conversacion_estado(p_conv text, p_estado text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.conversacion_mia(p_conv) then raise exception 'No autorizado'; end if;
+  if p_estado not in ('asistente', 'asesor', 'cerrada') then raise exception 'Estado no válido'; end if;
+  update public.conversaciones set estado = p_estado, actualizado = now() where id = p_conv; return found;
+end $$;
+create or replace function public.conversacion_escribir(p_conv text, p_texto text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c public.conversaciones;
+begin
+  if not public.conversacion_mia(p_conv) then raise exception 'No autorizado'; end if;
+  select * into c from public.conversaciones where id = p_conv; if not found then raise exception 'Conversación no encontrada'; end if;
+  insert into public.conversacion_mensajes (conversacion, rol, texto, autor) values (p_conv, 'asesor', left(p_texto, 4000), auth.uid());
+  update public.conversaciones set estado = 'asesor', actualizado = now() where id = p_conv;
+  return jsonb_build_object('canal', c.canal, 'celular', c.celular);
+end $$;
+
+-- resumen para marketing (sin datos personales): prospectos por canal, campaña y mes, y cuántos llegan a cada etapa
+create or replace function public.marketing_resumen(p_desde date default (date_trunc('month', now()) - interval '5 months')::date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (public.es_marketing() or public.es_jefatura()) then raise exception 'No autorizado'; end if;
+  return jsonb_build_object(
+    'solicitudes', coalesce((select jsonb_agg(x) from (
+      select to_char(fecha at time zone 'America/Lima', 'YYYY-MM') as mes, coalesce(nullif(origen, ''), 'Sin origen') as origen,
+             coalesce(nullif(campana, ''), '') as campana, count(*) as n
+      from public.solicitudes where fecha >= p_desde group by 1, 2, 3 order by 1, 4 desc) x), '[]'::jsonb),
+    'clientes', coalesce((select jsonb_agg(x) from (
+      select to_char(creado at time zone 'America/Lima', 'YYYY-MM') as mes, coalesce(nullif(contenido->>'src', ''), 'Sin origen') as origen,
+             coalesce(contenido->>'camp', '') as campana, coalesce(contenido->>'stage', 'Nuevo') as etapa, count(*) as n
+      from public.registros where coleccion = 'clientes' and not eliminado and creado >= p_desde group by 1, 2, 3, 4) x), '[]'::jsonb));
+end $$;
+revoke execute on function public.marketing_resumen(date) from public, anon;
+grant execute on function public.marketing_resumen(date) to authenticated;

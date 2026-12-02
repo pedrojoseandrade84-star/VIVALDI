@@ -79,7 +79,7 @@
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>', analisis: '<path d="M4 20h16M7 16v-4m5 4V8m5 8v-6"/>'
   };
   const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || I.analisis}</svg>`;
-  const GROUPS = [
+  const GROUPS0 = [
     ["Gerencia", [["direccion", "Tablero de dirección"], ["marketing", "Marketing y campañas"], ["hoy", "Agenda de hoy"]]],
     ["CRM", [["pipeline", "Tablero de ventas"], ["conversaciones", "Conversaciones 24/7"], ["clientes", "Clientes"]]],
     ["Vender", [["proforma", "Proforma"], ["inventario", "Lotes"], ["visitas", "Visitas"], ["cobranza", "Separación y cobranza"]]],
@@ -87,6 +87,7 @@
     ["Análisis", [["duelo", "Cara a cara"], ["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
     ["Administración", [["conectar", "Conectar datos"], ["datos", "Precios y datos"], ["web", "Auditoría web"]]]
   ];
+  const GROUPS_ = () => (window.VV_ESP ? window.VV_ESP.grupos() : GROUPS0);
   const ACTIONS = [
     ["Tablero de ventas", "Oportunidades por etapa, arrastrar y soltar", "pipeline", () => go("pipeline")],
     ["Conversaciones del asesor virtual", "WhatsApp y web, 24/7: tomar y responder", "conversaciones", () => go("conversaciones")],
@@ -102,27 +103,32 @@
     ["Ver lotes disponibles", "Inventario por proyecto", "inventario", () => go("inventario")]
   ];
 
+  let io = null;
+  function rebuild() { const v = document.getElementById("vvSide"); if (v) v.remove(); if (io) io.disconnect(); build(); }
   function build() {
     if (document.getElementById("vvSide")) return;
     const logo = document.querySelector("nav.top .brand img");
     const side = document.createElement("aside"); side.id = "vvSide"; side.setAttribute("aria-label", "Navegación principal");
     let h = `<div class="sb-top"><a class="sb-brand" href="#resumen">${logo ? `<img src="${logo.src}" alt="Vivaldi Inmobiliaria">` : "<b>Vivaldi</b>"}<span>Herramienta<br>de ventas</span></a>
       <button type="button" class="sb-search" id="vvSearchBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar o ir a…<kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} K</kbd></button></div><nav aria-label="Secciones de la herramienta">`;
-    GROUPS.forEach(([g, items, fold]) => { const its = items.filter(([id]) => document.getElementById(id)); if (!its.length) return;
+    GROUPS_().forEach(([g, items, fold]) => { const its = items.filter(([id]) => document.getElementById(id)); if (!its.length) return;
       const links = its.map(([id, t]) => `<a href="#${id}" data-s="${id}">${icon(I[id] ? id : "analisis")}<span>${t}</span>${["hoy", "clientes", "inventario"].includes(id) ? `<span class="ct" data-ct="${id}" hidden></span>` : ""}</a>`).join("");
       h += fold ? `<details><summary class="sb-g">${g}</summary>${links}</details>` : `<div class="sb-g">${g}</div>${links}`; });
+    const EV = window.VV_ESP; if (EV && EV.puedeCambiar()) { const ns = EV.nombres(); h = h.replace('<nav', `<div style="padding:0 18px"><div class="sb-esp" role="group" aria-label="Espacio de trabajo">${Object.entries(ns).map(([k, n]) => `<button type="button" data-esp="${k}" aria-pressed="${k === EV.actual()}">${n}</button>`).join("")}</div></div><nav`); }
+    else if (EV) h = h.replace('<nav', `<div style="padding:0 18px" class="sb-who">${E(EV.yo() || "")}</div><nav`);
     side.innerHTML = h + `</nav><div class="sb-foot">Vivaldi Inmobiliaria · Diseño y desarrollo: Pedrojose Andrade Paredes</div>`;
     document.body.prepend(side); document.body.classList.add("vv-app");
     // la sección que se está viendo queda marcada
     const marks = [...side.querySelectorAll("a[data-s]")], byId = Object.fromEntries(marks.map(a => [a.dataset.s, a]));
     const all = [...document.querySelectorAll("main section[id], section[id]")].filter(s => byId[s.id] || s.id === "resumen");
-    const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; marks.forEach(a => a.classList.toggle("on", a.dataset.s === en.target.id));
+    io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; marks.forEach(a => a.classList.toggle("on", a.dataset.s === en.target.id));
       const a = byId[en.target.id]; if (a) { const d = a.closest("details"); if (d && !d.open) d.open = true; } }), {rootMargin: "-30% 0px -65% 0px"});
     all.forEach(s => io.observe(s));
-    side.addEventListener("click", e => { const a = e.target.closest("a[data-s]"); if (!a) return; e.preventDefault(); go(a.dataset.s); });
+    side.addEventListener("click", e => { const be = e.target.closest("[data-esp]"); if (be && window.VV_ESP) return window.VV_ESP.cambiar(be.dataset.esp); const a = e.target.closest("a[data-s]"); if (!a) return; e.preventDefault(); go(a.dataset.s); });
     side.querySelector("#vvSearchBtn").addEventListener("click", open);
     counts(); setInterval(counts, 20000); document.addEventListener("vivaldi:datos", counts); addEventListener("storage", counts);
     // botón flotante de búsqueda en celular
+    if (document.getElementById("vvFab")) return;
     const fab = document.createElement("button"); fab.id = "vvFab"; fab.type = "button"; fab.setAttribute("aria-label", "Buscar o ir a una sección");
     fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'; fab.addEventListener("click", open); document.body.appendChild(fab);
   }
@@ -148,7 +154,7 @@
   function close() { if (!cmd) return; cmd.classList.remove("on"); document.documentElement.style.overflow = ""; if (back && back.focus) back.focus(); }
   const fmt = n => "S/ " + Math.round(+n || 0).toLocaleString("es-PE");
   function index(q) { const out = [], qn = N(q).trim(), has = t => !qn || qn.split(/\s+/).every(w => N(t).includes(w));
-    const secs = []; GROUPS.forEach(([g, its]) => its.forEach(([id, t]) => { if (document.getElementById(id)) secs.push([id, t, g]); }));
+    const secs = []; GROUPS_().forEach(([g, its]) => its.forEach(([id, t]) => { if (document.getElementById(id)) secs.push([id, t, g]); }));
     const acts = ACTIONS.filter(a => document.getElementById(a[2]) && has(a[0] + " " + a[1]));
     if (acts.length) out.push(["Acciones", acts.slice(0, qn ? 6 : 4).map(a => ({t: a[0], s: a[1], k: "→", f: () => { close(); a[3](); }}))]);
     if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd))).slice(0, 6);
@@ -171,7 +177,7 @@
     go("inventario", () => { const tr = document.querySelector(`#invBody tr[data-id="${CSS.escape(l.id)}"]`); if (tr) { tr.scrollIntoView({block: "center", behavior: reduce() ? "auto" : "smooth"}); flash(tr); } }); }
   addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); cmd && cmd.classList.contains("on") ? close() : open(); }
     else if (e.key === "Escape" && cmd && cmd.classList.contains("on")) { e.preventDefault(); close(); } });
-  window.vivaldiBuscar = {open, close};
+  window.vivaldiBuscar = {open, close}; window.vivaldiInterfaz = {rebuild};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(build, 0)); else setTimeout(build, 0);
 })();
 </script>

@@ -1,0 +1,27 @@
+// Privacidad por rol: asesor, marketing y jefatura. Cada uno ve solo lo suyo; marketing ve cifras sin datos personales.
+import {execSync} from 'node:child_process';
+const q = s => execSync(`psql -h /var/tmp/vvpg -p 5544 -U postgres -X -At -d vv -c "${s.replace(/"/g, '\\"')}"`).toString().trim();
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const M = 'http://127.0.0.1:54321';
+const login = async (mail, pass) => (await (await fetch(M + '/auth/v1/token?grant_type=password', {method: 'POST', headers: {apikey: 'anon-test-key', 'Content-Type': 'application/json'}, body: JSON.stringify({email: mail, password: pass})})).json()).access_token;
+const api = async (tok, path, opt = {}) => { const r = await fetch(M + path, {...opt, headers: {apikey: 'anon-test-key', Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json'}}); return [r.status, await r.json().catch(() => null)]; };
+const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b';
+q(`insert into registros (id, coleccion, asesor, contenido) values ('clientes:${A}:p1','clientes','${A}','{"id":"p1","name":"Cliente de Ana","phone":"911000111","stage":"Nuevo","src":"Facebook","camp":"preventa"}'), ('clientes:${B}:p2','clientes','${B}','{"id":"p2","name":"Cliente de Beto","phone":"922000222","stage":"Visita agendada","src":"Google"}')`);
+const sa = q(`insert into solicitudes (nombre, celular, proyecto, origen, campana, asesor) values ('Lead de Ana','933000333','La Planicie de Asia','Web · Facebook','preventa','${A}') returning id`).split('\n')[0];
+const sb = q(`insert into solicitudes (nombre, celular, proyecto, origen, asesor) values ('Lead de Beto','944000444','Las Terrazas de Cerro Azul','Web','${B}') returning id`).split('\n')[0];
+q(`insert into conversaciones (id, canal, celular, estado, solicitud) values ('wa:51933000333','whatsapp','933000333','asesor',${sa}), ('wa:51944000444','whatsapp','944000444','asesor',${sb}), ('web:sin-dueno-01','web',null,'asesor',null)`);
+q(`insert into conversacion_mensajes (conversacion, rol, texto) values ('wa:51933000333','cliente','hola ana'), ('wa:51944000444','cliente','hola beto')`);
+const ana = await login('ana@vivaldi.pe', 'clave-ana'), mkt = await login('mkt@vivaldi.pe', 'clave-mkt'), jefa = await login('jefa@vivaldi.pe', 'clave-jefa');
+let [, r] = await api(ana, '/rest/v1/registros?coleccion=eq.clientes&select=contenido'); ok(r.length === 1 && r[0].contenido.name === 'Cliente de Ana', 'el asesor ve solo sus clientes');
+[, r] = await api(ana, '/rest/v1/conversaciones?select=id&order=id'); const ids = (r || []).map(x => x.id);
+ok(ids.includes('wa:51933000333') && !ids.includes('wa:51944000444') && ids.includes('web:sin-dueno-01'), 'el asesor ve sus conversaciones y las que esperan dueño, no las de otro asesor: ' + ids.join(', '));
+[, r] = await api(ana, '/rest/v1/conversacion_mensajes?select=texto'); ok((r || []).every(m => m.texto !== 'hola beto'), 'el asesor no lee los mensajes de clientes de otro asesor');
+let [s2] = await api(ana, '/rest/v1/rpc/conversacion_escribir', {method: 'POST', body: JSON.stringify({p_conv: 'wa:51944000444', p_texto: 'intruso'})}); ok(s2 >= 400, 'el asesor no puede escribir en la conversación de otro asesor');
+[, r] = await api(mkt, '/rest/v1/registros?coleccion=eq.clientes&select=contenido'); ok(Array.isArray(r) && r.length === 0, 'marketing no ve clientes con nombre ni celular');
+[, r] = await api(mkt, '/rest/v1/solicitudes?select=nombre,celular'); ok(Array.isArray(r) && r.length === 0, 'marketing no ve las solicitudes con datos personales');
+[, r] = await api(mkt, '/rest/v1/conversaciones?select=id'); ok(Array.isArray(r) && r.length === 0, 'marketing no lee conversaciones');
+let [s3, res] = await api(mkt, '/rest/v1/rpc/marketing_resumen', {method: 'POST', body: '{}'}); if (Array.isArray(res) && res.length === 1) res = res[0].solicitudes ? res[0] : Object.values(res[0])[0];
+const txt = JSON.stringify(res || {});
+ok(s3 < 300 && (res.solicitudes || []).length >= 2 && (res.clientes || []).length >= 2 && !/911000111|933000333|Cliente de Ana|Lead de Ana/.test(txt), 'marketing recibe cifras por canal, campaña y etapa sin nombres ni celulares');
+let [s4] = await api(ana, '/rest/v1/rpc/marketing_resumen', {method: 'POST', body: '{}'}); ok(s4 >= 400, 'un asesor no puede pedir el resumen de marketing');
+[, r] = await api(jefa, '/rest/v1/conversaciones?select=id'); ok((r || []).length === 3, 'la gerencia ve todas las conversaciones');

@@ -1,0 +1,133 @@
+<!--espacios-start-->
+<style id="espacios-css">
+/* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
+body[data-esp] section.esp-off{display:none!important}
+body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[data-esp] main > .photos,body[data-esp] main > .ruler{display:none!important}
+#inicio{padding-top:8px}
+#inicio .es-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+#inicio .es-hd h2{margin:4px 0 2px}#inicio .es-hd p{margin:0;color:var(--muted)}
+.es-sw{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--surface);border:1px solid var(--line);flex-wrap:wrap}
+.es-sw button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:.86rem;cursor:pointer}
+.es-sw button[aria-pressed="true"]{background:var(--deep);color:#fff}
+#inicio .es-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#inicio .es-k div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+#inicio .es-k span{display:block;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#inicio .es-k b{display:block;font-family:var(--f-display);font-weight:400;font-size:1.9rem;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+#inicio .es-k small{color:var(--muted);font-size:.8rem}#inicio .es-k .hot b{color:var(--bad)}#inicio .es-k .ok b{color:var(--good)}
+#inicio .es-g{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+#inicio .es-c{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+#inicio .es-c h3{margin:0 0 10px;font-size:1rem}
+#inicio .es-c ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#inicio .es-c li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;background:var(--bg);font-size:.9rem}
+#inicio .es-c li small{color:var(--muted);display:block;font-size:.78rem}
+#inicio .es-acc{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+#inicio .es-acc button{min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;text-align:left;padding:8px 12px}
+#inicio .es-acc button:hover{border-color:var(--sea)}
+#inicio .es-bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;margin-top:6px}#inicio .es-bar i{display:block;height:100%;background:var(--sea)}
+#inicio .es-priv{font-size:.8rem;color:var(--muted);margin-top:12px}
+#vvSide .sb-esp{margin:12px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:rgba(255,255,255,.06)}
+#vvSide .sb-esp button{min-height:32px;border:0;border-radius:7px;background:none;color:#AFC0CC;font:inherit;font-size:.72rem;font-weight:800;cursor:pointer}
+#vvSide .sb-esp button[aria-pressed="true"]{background:#E9B44C;color:#0C1F2C}
+#vvSide .sb-who{margin-top:10px;font-size:.76rem;color:#AFC0CC}
+@media (max-width:900px){#inicio .es-k{grid-template-columns:1fr 1fr}#inicio .es-g{grid-template-columns:1fr}}
+</style>
+<script id="espacios-js">
+/* Espacios por rol en un solo CRM: Asesor (sus prospectos, su agenda, sus ventas), Marketing (campañas, origen y mercado)
+   y Gerencia (todo, con indicadores). Con sesión en la nube el rol lo define la base de datos; sin sesión (demo) se puede cambiar.
+   Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof CLIENTS === "undefined") return;
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const S = n => "S/ " + Math.round(n || 0).toLocaleString("es-PE");
+  const hoyI = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  // nombres de módulos como en los CRM inmobiliarios que usa el equipo (Evolta), con lo nuestro encima
+  const ESP = {
+    asesor: {n: "Asesor", t: "Asesor de ventas", grupos: [
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
+      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["cobranza", "Separaciones y ventas"]]],
+      ["Seguimiento", [["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["plantillas", "Mensajes listos"]]],
+      ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
+    marketing: {n: "Marketing", t: "Gestión marketing", grupos: [
+      ["Inicio", [["inicio", "Inicio"]]],
+      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
+      ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]]]]},
+    gerencia: {n: "Gerencia", t: "Gerencia", grupos: [
+      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["panel", "Reporte por asesor"]]],
+      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"]]],
+      ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"]]],
+      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"]]],
+      ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
+      ["Gestión proyectos", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"]], true]]}
+  };
+  const nube = () => window.vivaldiNube && window.vivaldiNube.sesion;
+  const rolNube = () => { const s = nube(); if (!s) return null; return s.rol === "jefatura" ? "gerencia" : s.rol === "marketing" ? "marketing" : "asesor"; };
+  const puedeCambiar = () => !nube() || nube().rol === "jefatura";
+  let esp = (() => { try { const v = new URLSearchParams(location.search).get("espacio") || localStorage.getItem("vivaldi-espacio"); return ESP[v] ? v : "gerencia"; } catch (e) { return "gerencia"; } })();
+  const yo = () => { const s = nube(); if (s) return s.nombre; try { return localStorage.getItem("vivaldi-asesor") || ""; } catch (e) { return ""; } };
+  const mios = () => { const n = yo(); if (esp !== "asesor" || !n || nube()) return CLIENTS; const m = CLIENTS.filter(c => !c.adv || c.adv === n); return m.length ? m : CLIENTS; };
+
+  // sección de inicio, propia de cada rol
+  const sec = document.createElement("section"); sec.id = "inicio"; sec.setAttribute("aria-labelledby", "esT");
+  const res = document.getElementById("resumen"); if (res) res.after(sec); else { const ancla = document.querySelector("main section[id]"); ancla.parentNode.insertBefore(sec, ancla); }
+  const ir = id => { const el = document.getElementById(id); if (el) { el.scrollIntoView({behavior: "smooth", block: "start"}); history.replaceState(null, "", "#" + id); } };
+  function kpis(arr) { return `<div class="es-k">${arr.map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${s || ""}</small></div>`).join("")}</div>`; }
+  function acciones(arr) { return `<div class="es-c"><h3>Accesos rápidos</h3><div class="es-acc">${arr.map(([t, id, extra]) => `<button type="button" data-ir="${id}" data-x="${extra || ""}">${t}</button>`).join("")}</div></div>`; }
+  function render() {
+    const t = hoyI(), mes = t.slice(0, 7), cl = mios(), act = cl.filter(c => !["Vendido", "Descartado"].includes(c.stage));
+    const temp = c => (window.vvCRM && vvCRM.temperatura) ? (vvCRM.temperatura(c) || {}).t || 0 : 0;
+    const sw = puedeCambiar() ? `<div class="es-sw" role="group" aria-label="Ver como">${Object.entries(ESP).map(([k, v]) => `<button type="button" data-esp="${k}" aria-pressed="${k === esp}">${v.n}</button>`).join("")}</div>` : "";
+    let h = `<div class="es-hd"><div><div class="eyebrow">Espacio · ${E(ESP[esp].t)}</div><h2 id="esT">${yo() && (esp === "asesor" || nube()) ? "Hola, " + E(yo().split(" ")[0]) : {asesor: "Inicio", marketing: "Inicio de marketing", gerencia: "Inicio de gerencia"}[esp]}</h2><p>${{asesor: "Tus prospectos, tu agenda y tus ventas. Solo ves lo tuyo.", marketing: "De dónde llegan los prospectos, cuánto cuestan y qué campaña rinde.", gerencia: "Todo el negocio en una pantalla: ventas, embudo, equipo, cobranza y marketing."}[esp]}</p></div>${sw}</div>`;
+    if (esp === "asesor") {
+      const cal = act.filter(c => temp(c) >= 60), atr = act.filter(c => c.next && c.next < t), hoyL = act.filter(c => c.next === t);
+      const vend = cl.filter(c => c.stage === "Vendido" && String(c.stageAt || "").slice(0, 7) === mes).length; let meta = 4; try { meta = Math.max(1, +localStorage.getItem("vivaldi-meta-asesor") || +localStorage.getItem("vivaldi-meta") || 4); } catch (e) {}
+      h += kpis([["Mis prospectos activos", act.length, "en el embudo"], ["Calientes", cal.length, "por cerrar", cal.length ? "ok" : ""], ["Para hoy", hoyL.length + atr.length, `${atr.length} atrasados`, atr.length ? "hot" : ""], ["Ventas del mes", `${vend}/${meta}`, "de tu meta"]]);
+      const lista = act.filter(c => c.next && c.next <= t).concat(cal).filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => temp(b) - temp(a)).slice(0, 6);
+      h += `<div class="es-g"><div class="es-c"><h3>Tus prioridades de hoy</h3>${lista.length ? `<ul>${lista.map(c => `<li><div><b>${E(c.name)}</b><small>${E(c.stage)} · ${E(c.proj || "")}${c.next && c.next < t ? " · contacto atrasado" : ""}</small></div><span class="pl-tag">${temp(c) ? "🔥 " + temp(c) : ""}</span></li>`).join("")}</ul>` : "<p>Estás al día. 👌</p>"}
+        <div class="es-bar" aria-hidden="true"><i style="width:${Math.min(100, vend / meta * 100)}%"></i></div><p class="es-priv">Meta del mes: ${vend} de ${meta} ventas.</p></div>
+        ${acciones([["Nuevo prospecto", "clientes", "nuevo"], ["Nueva cotización", "proforma"], ["Ver mi embudo", "pipeline"], ["Mensajes listos", "plantillas"], ["Stock de lotes", "inventario"], ["Registrar visita", "visitas"]])}</div>
+        <p class="es-priv">🔒 Privacidad: con usuario en la nube, cada asesor ve solo sus prospectos, sus cotizaciones y sus ventas; la gerencia ve todo.</p>`;
+    } else if (esp === "marketing") {
+      const delMes = cl.filter(c => String(c.created || "").slice(0, 7) === mes), canal = {};
+      delMes.forEach(c => { const k = c.src || "Sin origen"; canal[k] = (canal[k] || 0) + 1; });
+      const top = Object.entries(canal).sort((a, b) => b[1] - a[1]); let inv = 0; try { const mk = JSON.parse(localStorage.getItem("vivaldi-marketing-v1") || "{}"); const m = (mk.inversion || {})[mes] || {}; inv = Object.values(m).reduce((s, x) => s + (+x || 0), 0); } catch (e) {}
+      const vis = cl.filter(c => ["Visita agendada", "Separado", "Vendido"].includes(c.stage)).length, conv = cl.length ? Math.round(vis / cl.length * 100) : 0;
+      h += kpis([["Prospectos del mes", delMes.length, "todas las fuentes"], ["Costo por prospecto", inv && delMes.length ? S(inv / delMes.length) : "—", inv ? "según la inversión anotada" : "anota la inversión del mes"], ["Llegan a visita", conv + " %", "de los prospectos"], ["Canal principal", top[0] ? E(top[0][0]) : "—", top[0] ? top[0][1] + " prospectos" : ""]]);
+      const mx = Math.max(1, ...top.map(x => x[1]));
+      h += `<div class="es-g"><div class="es-c"><h3>Prospectos del mes por canal</h3>${top.length ? `<ul>${top.slice(0, 7).map(([k, n]) => `<li><div style="flex:1"><b>${E(k)}</b><div class="es-bar"><i style="width:${n / mx * 100}%"></i></div></div><b>${n}</b></li>`).join("")}</ul>` : "<p>Aún no hay prospectos este mes.</p>"}</div>
+        ${acciones([["Campañas e inversión", "marketing"], ["Crear enlace con QR", "marketing", "qr"], ["Conversaciones 24/7", "conversaciones"], ["Precio por m² vs zona", "precios"], ["Auditoría web", "web"]])}</div>
+        <p class="es-priv">🔒 Marketing ve cifras por canal y campaña, sin los celulares ni las notas de los clientes.</p>`;
+    } else {
+      const vend = cl.filter(c => c.stage === "Vendido" && String(c.stageAt || "").slice(0, 7) === mes).length, sep = cl.filter(c => c.stage === "Separado").length;
+      const cart = act.reduce((s, c) => s + (c.budget || ((typeof VIV !== "undefined" && VIV.find(v => v.name === c.proj)) || {}).pen || 0), 0);
+      const venc = (typeof COB !== "undefined" ? COB : []).reduce((n, k) => n + ((k.plan || k.cuotas || []).filter ? (k.plan || k.cuotas || []).filter(q => !q.paid && !q.pagada && (q.due || q.fecha || "9") < t).length : 0), 0);
+      const porAs = {}; cl.forEach(c => { const k = c.adv || "Sin asignar"; porAs[k] = porAs[k] || {a: 0, v: 0}; if (!["Vendido", "Descartado"].includes(c.stage)) porAs[k].a++; if (c.stage === "Vendido") porAs[k].v++; });
+      h += kpis([["Ventas del mes", vend, "cerradas"], ["Separados", sep, "por firmar contrato"], ["Cartera activa", S(cart), `${act.length} oportunidades`], ["Cuotas vencidas", venc, "por cobrar", venc ? "hot" : "ok"]]);
+      h += `<div class="es-g"><div class="es-c"><h3>Equipo comercial</h3><ul>${Object.entries(porAs).sort((a, b) => b[1].v - a[1].v || b[1].a - a[1].a).slice(0, 6).map(([k, v]) => `<li><div><b>${E(k)}</b><small>${v.a} activos</small></div><b>${v.v} ventas</b></li>`).join("")}</ul></div>
+        ${acciones([["Tablero de dirección", "direccion"], ["Embudo de ventas", "pipeline"], ["Reportes por asesor", "panel"], ["Campañas e inversión", "marketing"], ["Conectar Evolta", "conectar"], ["Resumen de la semana", "direccion", "semana"]])}</div>`;
+    }
+    sec.innerHTML = h;
+  }
+  sec.addEventListener("click", e => { const b = e.target.closest("[data-esp]"); if (b) return cambiar(b.dataset.esp);
+    const a = e.target.closest("[data-ir]"); if (!a) return; ir(a.dataset.ir);
+    if (a.dataset.x === "nuevo") setTimeout(() => document.getElementById("cName")?.focus(), 500);
+    if (a.dataset.x === "qr") setTimeout(() => document.getElementById("mkCamp")?.focus(), 500);
+    if (a.dataset.x === "semana") document.getElementById("dxSem")?.click(); });
+
+  // qué secciones ve cada rol
+  function aplicar() {
+    const ids = new Set(ESP[esp].grupos.flatMap(g => g[1].map(x => x[0])));
+    document.body.dataset.esp = esp;
+    document.querySelectorAll("main section[id], body > section[id]").forEach(s => { if (["resumen", "contacto"].includes(s.id)) { s.classList.toggle("esp-off", true); return; } s.classList.toggle("esp-off", !ids.has(s.id)); });
+    const plA = document.getElementById("plA"); if (plA) { if (esp === "asesor" && yo() && !nube()) { if ([...plA.options].some(o => o.value === yo())) { plA.value = yo(); plA.dispatchEvent(new Event("change")); } plA.closest("label") ? plA.hidden = true : plA.hidden = true; } else plA.hidden = false; }
+    document.querySelectorAll('nav.top a[href^="#"]').forEach(a => { const t = document.getElementById(a.getAttribute("href").slice(1)); a.hidden = !!(t && t.classList.contains("esp-off")); });
+    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild();
+  }
+  function cambiar(k) { if (!ESP[k] || !puedeCambiar()) return; esp = k; try { localStorage.setItem("vivaldi-espacio", k); } catch (e) {} aplicar(); scrollTo({top: 0}); (typeof toast === "function") && toast("Espacio: " + ESP[k].t); }
+  window.VV_ESP = {grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(Object.entries(ESP).map(([k, v]) => [k, v.n])), yo, render};
+  const r0 = rolNube(); if (r0) esp = r0;
+  document.addEventListener("vivaldi:datos", () => { const r = rolNube(); if (r && r !== esp && !puedeCambiar()) esp = r; else if (r && !window.__espInit) { esp = r; } window.__espInit = true; aplicar(); });
+  addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") render(); });
+  setTimeout(aplicar, 0); setInterval(render, 60000);
+})();
+</script>
+<!--espacios-end-->
