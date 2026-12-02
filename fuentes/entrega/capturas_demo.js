@@ -4,7 +4,7 @@ const OUT = process.argv[2] || path.join(__dirname, 'capturas'), E = '/home/user
 fs.mkdirSync(OUT, {recursive: true});
 const SHOTS = [
   ['showroom', 'experiencia/showroom.html?captura&parada=1&luz=atardecer', async p => { await p.waitForFunction(() => document.body.dataset.listo === '1', null, {timeout: 240000}); await p.waitForTimeout(3000); }, 1000],
-  ['crm', 'software/planicie-herramienta-final.html?demo=1#pipeline', async p => { await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.getElementById('pipeline').scrollIntoView(); }); }, 3200],
+  ['crm', 'software/planicie-herramienta-final.html?demo=1&espacio=asesor', null, 3500],
   ['web', 'web/Vivaldi-web-final.html', null, 2500],
   ['landing', 'landings/lirios.html', null, 2600],
   ['explorador', 'experiencia/explorar-portada.html', null, 2500],
