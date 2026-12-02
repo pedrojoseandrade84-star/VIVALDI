@@ -44,18 +44,21 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
   const ESP = {
     asesor: {n: "Asesor", t: "Asesor de ventas", grupos: [
       ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
-      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["cobranza", "Separaciones y ventas"]]],
-      ["Seguimiento", [["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["plantillas", "Mensajes listos"]]],
+      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["segmentos", "Segmentos"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["cobranza", "Separaciones y ventas"]]],
+      ["Seguimiento", [["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"], ["plantillas", "Mensajes listos"]]],
+      ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     marketing: {n: "Marketing", t: "Gestión marketing", grupos: [
       ["Inicio", [["inicio", "Inicio"]]],
-      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
-      ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]]]]},
-    gerencia: {n: "Gerencia", t: "Gerencia", grupos: [
-      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["panel", "Reporte por asesor"]]],
-      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"]]],
+      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
+      ["Contenido 3D", [["experiencia3d", "Casa, lote y diseño en 3D"]]],
+      ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
+    gerencia: {n: "Analista", t: "Analista y gerencia", grupos: [
+      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["panel", "Reporte por asesor"], ["segmentos", "Segmentos de clientes"]]],
+      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
       ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"]]],
       ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"]]],
+      ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
       ["Gestión proyectos", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"]], true]]}
   };
@@ -76,7 +79,7 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
     const t = hoyI(), mes = t.slice(0, 7), cl = mios(), act = cl.filter(c => !["Vendido", "Descartado"].includes(c.stage));
     const temp = c => (window.vvCRM && vvCRM.temperatura) ? (vvCRM.temperatura(c) || {}).t || 0 : 0;
     const sw = puedeCambiar() ? `<div class="es-sw" role="group" aria-label="Ver como">${Object.entries(ESP).map(([k, v]) => `<button type="button" data-esp="${k}" aria-pressed="${k === esp}">${v.n}</button>`).join("")}</div>` : "";
-    let h = `<div class="es-hd"><div><div class="eyebrow">Espacio · ${E(ESP[esp].t)}</div><h2 id="esT">${yo() && (esp === "asesor" || nube()) ? "Hola, " + E(yo().split(" ")[0]) : {asesor: "Inicio", marketing: "Inicio de marketing", gerencia: "Inicio de gerencia"}[esp]}</h2><p>${{asesor: "Tus prospectos, tu agenda y tus ventas. Solo ves lo tuyo.", marketing: "De dónde llegan los prospectos, cuánto cuestan y qué campaña rinde.", gerencia: "Todo el negocio en una pantalla: ventas, embudo, equipo, cobranza y marketing."}[esp]}</p></div>${sw}</div>`;
+    let h = `<div class="es-hd"><div><div class="eyebrow">Espacio · ${E(ESP[esp].t)}</div><h2 id="esT">${yo() && (esp === "asesor" || nube()) ? "Hola, " + E(yo().split(" ")[0]) : {asesor: "Inicio", marketing: "Inicio de marketing", gerencia: "Inicio de análisis"}[esp]}</h2><p>${{asesor: "Tus prospectos, tu agenda y tus ventas. Solo ves lo tuyo.", marketing: "De dónde llegan los prospectos, cuánto cuestan y qué campaña rinde.", gerencia: "Todo el negocio en una pantalla: ventas, embudo, equipo, cobranza, marketing y segmentos."}[esp]}</p></div>${sw}</div>`;
     if (esp === "asesor") {
       const cal = act.filter(c => temp(c) >= 60), atr = act.filter(c => c.next && c.next < t), hoyL = act.filter(c => c.next === t);
       const vend = cl.filter(c => c.stage === "Vendido" && String(c.stageAt || "").slice(0, 7) === mes).length; let meta = 4; try { meta = Math.max(1, +localStorage.getItem("vivaldi-meta-asesor") || +localStorage.getItem("vivaldi-meta") || 4); } catch (e) {}
@@ -84,7 +87,7 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
       const lista = act.filter(c => c.next && c.next <= t).concat(cal).filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => temp(b) - temp(a)).slice(0, 6);
       h += `<div class="es-g"><div class="es-c"><h3>Tus prioridades de hoy</h3>${lista.length ? `<ul>${lista.map(c => `<li><div><b>${E(c.name)}</b><small>${E(c.stage)} · ${E(c.proj || "")}${c.next && c.next < t ? " · contacto atrasado" : ""}</small></div><span class="pl-tag">${temp(c) ? "🔥 " + temp(c) : ""}</span></li>`).join("")}</ul>` : "<p>Estás al día. 👌</p>"}
         <div class="es-bar" aria-hidden="true"><i style="width:${Math.min(100, vend / meta * 100)}%"></i></div><p class="es-priv">Meta del mes: ${vend} de ${meta} ventas.</p></div>
-        ${acciones([["Nuevo prospecto", "clientes", "nuevo"], ["Nueva cotización", "proforma"], ["Ver mi embudo", "pipeline"], ["Mensajes listos", "plantillas"], ["Stock de lotes", "inventario"], ["Registrar visita", "visitas"]])}</div>
+        ${acciones([["Nuevo prospecto", "clientes", "nuevo"], ["Nueva proforma", "proforma"], ["Ver mi embudo", "pipeline"], ["Mostrar en 3D", "experiencia3d"], ["Consulta de stock", "inventario"], ["Probar el chatbot", "chatbot"]])}</div>
         <p class="es-priv">🔒 Privacidad: con usuario en la nube, cada asesor ve solo sus prospectos, sus cotizaciones y sus ventas; la gerencia ve todo.</p>`;
     } else if (esp === "marketing") {
       const delMes = cl.filter(c => String(c.created || "").slice(0, 7) === mes), canal = {};
@@ -94,7 +97,7 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
       h += kpis([["Prospectos del mes", delMes.length, "todas las fuentes"], ["Costo por prospecto", inv && delMes.length ? S(inv / delMes.length) : "—", inv ? "según la inversión anotada" : "anota la inversión del mes"], ["Llegan a visita", conv + " %", "de los prospectos"], ["Canal principal", top[0] ? E(top[0][0]) : "—", top[0] ? top[0][1] + " prospectos" : ""]]);
       const mx = Math.max(1, ...top.map(x => x[1]));
       h += `<div class="es-g"><div class="es-c"><h3>Prospectos del mes por canal</h3>${top.length ? `<ul>${top.slice(0, 7).map(([k, n]) => `<li><div style="flex:1"><b>${E(k)}</b><div class="es-bar"><i style="width:${n / mx * 100}%"></i></div></div><b>${n}</b></li>`).join("")}</ul>` : "<p>Aún no hay prospectos este mes.</p>"}</div>
-        ${acciones([["Campañas e inversión", "marketing"], ["Crear enlace con QR", "marketing", "qr"], ["Conversaciones 24/7", "conversaciones"], ["Precio por m² vs zona", "precios"], ["Auditoría web", "web"]])}</div>
+        ${acciones([["Campañas e inversión", "marketing"], ["Crear enlace con QR", "marketing", "qr"], ["Segmentos de clientes", "segmentos"], ["Probar el chatbot", "chatbot"], ["Contenido 3D", "experiencia3d"], ["Precio por m² vs zona", "precios"]])}</div>
         <p class="es-priv">🔒 Marketing ve cifras por canal y campaña, sin los celulares ni las notas de los clientes.</p>`;
     } else {
       const vend = cl.filter(c => c.stage === "Vendido" && String(c.stageAt || "").slice(0, 7) === mes).length, sep = cl.filter(c => c.stage === "Separado").length;
@@ -103,7 +106,7 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
       const porAs = {}; cl.forEach(c => { const k = c.adv || "Sin asignar"; porAs[k] = porAs[k] || {a: 0, v: 0}; if (!["Vendido", "Descartado"].includes(c.stage)) porAs[k].a++; if (c.stage === "Vendido") porAs[k].v++; });
       h += kpis([["Ventas del mes", vend, "cerradas"], ["Separados", sep, "por firmar contrato"], ["Cartera activa", S(cart), `${act.length} oportunidades`], ["Cuotas vencidas", venc, "por cobrar", venc ? "hot" : "ok"]]);
       h += `<div class="es-g"><div class="es-c"><h3>Equipo comercial</h3><ul>${Object.entries(porAs).sort((a, b) => b[1].v - a[1].v || b[1].a - a[1].a).slice(0, 6).map(([k, v]) => `<li><div><b>${E(k)}</b><small>${v.a} activos</small></div><b>${v.v} ventas</b></li>`).join("")}</ul></div>
-        ${acciones([["Tablero de dirección", "direccion"], ["Embudo de ventas", "pipeline"], ["Reportes por asesor", "panel"], ["Campañas e inversión", "marketing"], ["Conectar Evolta", "conectar"], ["Resumen de la semana", "direccion", "semana"]])}</div>`;
+        ${acciones([["Tablero de dirección", "direccion"], ["Segmentos de clientes", "segmentos"], ["Reportes por asesor", "panel"], ["Campañas e inversión", "marketing"], ["Conectar Evolta", "conectar"], ["Resumen de la semana", "direccion", "semana"]])}</div>`;
     }
     sec.innerHTML = h;
   }

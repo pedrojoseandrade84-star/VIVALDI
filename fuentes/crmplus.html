@@ -1,0 +1,214 @@
+<!--crmplus-start-->
+<style id="crmplus-css">
+/* ---------- comunes ---------- */
+.cx-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.cx-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cx-chips button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.cx-chips button[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.cx-b{min-height:42px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.86rem;cursor:pointer}
+.cx-b.pri{background:var(--deep);border-color:var(--deep);color:#fff}.cx-b.wa{background:#17733F;border-color:#17733F;color:#fff}
+.cx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---------- segmentos ---------- */
+#segmentos .sg-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+#segmentos .sg-f label{display:grid;gap:5px;font-size:.78rem;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+#segmentos .sg-f select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+#segmentos .sg-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#segmentos .sg-g h3{margin:0 0 8px;font-size:.92rem}
+#segmentos .sg-r{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:.85rem;padding:4px 0;cursor:pointer;border:0;background:none;color:var(--ink);font:inherit;text-align:left;width:100%}
+#segmentos .sg-r:hover b{text-decoration:underline}
+#segmentos .sg-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}#segmentos .sg-bar i{display:block;height:100%;background:var(--sea)}
+#segmentos .sg-tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;position:relative}
+#segmentos table{border-collapse:collapse;width:100%;min-width:760px;font-size:.86rem}
+#segmentos th{background:var(--deep);color:#fff;text-align:left;padding:9px 10px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#segmentos td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+#segmentos .sg-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#segmentos .sg-res{font-weight:800;margin:0 0 8px}
+/* ---------- chatbot ---------- */
+#chatbot .cb-w{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px}
+#chatbot .cb-ph{background:#0B141A;border-radius:28px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+#chatbot .cb-top{display:flex;align-items:center;gap:10px;color:#fff;padding:8px 10px 12px}
+#chatbot .cb-top i{width:38px;height:38px;border-radius:50%;background:#E9B44C;color:#0C1F2C;display:grid;place-items:center;font-style:normal;font-weight:800}
+#chatbot .cb-top b{display:block;font-size:.95rem}#chatbot .cb-top small{color:#9FB3BF;font-size:.75rem}
+#chatbot .cb-log{background:#0E1D25 url() repeat;border-radius:18px;height:430px;overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:8px}
+#chatbot .cb-m{max-width:84%;padding:8px 11px;border-radius:12px;font-size:.9rem;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#chatbot .cb-m.bot{align-self:flex-start;background:#1F2C33;color:#E9EDEF;border-top-left-radius:4px}
+#chatbot .cb-m.yo{align-self:flex-end;background:#005C4B;color:#E9EDEF;border-top-right-radius:4px}
+#chatbot .cb-q{display:flex;gap:6px;flex-wrap:wrap;padding:8px 2px 0}
+#chatbot .cb-q button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid #2A3942;background:#1F2C33;color:#D1D7DB;font:inherit;font-size:.78rem;cursor:pointer}
+#chatbot form{display:flex;gap:8px;padding-top:10px}
+#chatbot form input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#2A3942;color:#E9EDEF}
+#chatbot form button{width:44px;height:44px;border-radius:50%;border:0;background:#00A884;color:#fff;cursor:pointer;font-size:1.1rem}
+#chatbot .cb-side h3{margin:0 0 8px;font-size:1rem}
+#chatbot .cb-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.88rem;margin:0}#chatbot .cb-dl dt{color:var(--muted)}#chatbot .cb-dl dd{margin:0;font-weight:700}
+#chatbot .cb-ok{margin-top:12px;padding:12px;border-radius:12px;background:var(--sea-soft);font-size:.88rem;display:none}#chatbot .cb-ok.on{display:block}
+#chatbot .cb-mode{font-size:.8rem;color:var(--muted);margin-top:10px}
+/* ---------- 3D ---------- */
+#experiencia3d .x3-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+#experiencia3d .x3-fr{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0B2236;height:min(72vh,720px)}
+#experiencia3d iframe{width:100%;height:100%;border:0;display:block}
+#experiencia3d .x3-ph{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:24px}
+#experiencia3d .x3-ph b{display:block;font-size:1.3rem;margin-bottom:8px}
+#experiencia3d .x3-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (max-width:900px){#segmentos .sg-g{grid-template-columns:1fr}#chatbot .cb-w{grid-template-columns:1fr}#experiencia3d .x3-fr{height:70vh}}
+</style>
+<script id="crmplus-js">
+/* CRM: segmentación de clientes (proyecto, interés, cómo se enteró, forma de contacto, distrito, edad, etapa y temperatura),
+   chatbot funcional (simulador local con los datos reales, o el asesor virtual 24/7 del servidor si está conectado) y
+   experiencia 3D dentro del CRM. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof CLIENTS === "undefined") return;
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const S = n => "S/ " + Math.round(n || 0).toLocaleString("es-PE");
+  const say = t => (typeof toast === "function" ? toast(t) : alert(t));
+  const hoyI = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const guardar = () => { if (typeof crmSave === "function") crmSave(); if (typeof renderCrm === "function") renderCrm(); };
+  const OPC = {
+    interes: ["Casa de playa", "Inversión", "Vivienda", "Negocio"],
+    entero: ["Facebook", "Instagram", "TikTok", "Google", "Página web", "WhatsApp", "Asesor virtual 24/7", "Portal (Urbania, Adondevivir)", "Referido", "Valla o panel", "Auto rotulado", "Feria o evento", "Otro"],
+    contacto: ["WhatsApp", "Asesor virtual 24/7", "Llamada", "Formulario web", "Visita a oficina", "Visita al proyecto"],
+    edad: ["18–29", "30–39", "40–49", "50–59", "60 o más"],
+    distrito: ["Lima Cercado", "Surco", "La Molina", "San Borja", "Miraflores", "San Isidro", "Los Olivos", "SJL", "Ate", "Chorrillos", "Cañete", "Chincha", "Extranjero", "Otro"]};
+  const ETQ = {proj: "Proyecto", interes: "Interés", entero: "Cómo se enteró", contacto: "Forma de contacto", distrito: "Distrito", edad: "Rango de edad", stage: "Etapa", temp: "Temperatura"};
+  // «cómo se enteró» se deduce del origen si no está escrito
+  const enterado = c => c.entero || (/face/i.test(c.src || "") ? "Facebook" : /insta/i.test(c.src || "") ? "Instagram" : /tiktok/i.test(c.src || "") ? "TikTok" : /google/i.test(c.src || "") ? "Google" : /refer/i.test(c.src || "") ? "Referido" : /urbania|adondevivir|portal/i.test(c.src || "") ? "Portal (Urbania, Adondevivir)" : /auto/i.test(c.src || "") ? "Auto rotulado" : /asesor virtual/i.test(c.src || "") ? "Asesor virtual 24/7" : /whats/i.test(c.src || "") ? "WhatsApp" : /web|landing|p[aá]gina/i.test(c.src || "") ? "Página web" : c.src ? "Otro" : "");
+  const temp = c => { const t = window.vvCRM && vvCRM.temperatura ? vvCRM.temperatura(c) : null; return t ? t.n : "—"; };
+  const val = (c, k) => k === "entero" ? enterado(c) || "Sin dato" : k === "temp" ? temp(c) : (c[k] || "Sin dato");
+  // datos de ejemplo: completa los campos nuevos de los clientes de la demo (solo los marcados como ejemplo)
+  function completarDemo() { let n = 0; CLIENTS.forEach((c, i) => { if (!c.demo) return; const h = [...c.id].reduce((a, ch) => a + ch.charCodeAt(0), i);
+    for (const k of ["interes", "contacto", "edad", "distrito"]) if (!c[k]) { c[k] = OPC[k][(h + k.length * 3) % OPC[k].length]; n++; } });
+    if (n) { try { localStorage.setItem("vivaldi-clientes-v1", JSON.stringify(CLIENTS)); } catch (e) {} } }
+
+  // ============ segmentos ============
+  const sg = document.createElement("section"); sg.id = "segmentos"; sg.setAttribute("aria-labelledby", "sgT");
+  sg.innerHTML = `<div class="sec-head"><div class="eyebrow">CRM · Segmentos</div><h2 id="sgT">Segmentos de clientes</h2>
+    <p class="lead">Ramifica a tus clientes por proyecto, interés, cómo se enteraron, forma de contacto, distrito, edad, etapa y temperatura. Elige un segmento y escríbeles o descárgalo.</p></div>
+    <div class="sg-f" id="sgF"></div><div class="sg-g" id="sgG"></div>
+    <div class="cx-card"><p class="sg-res" id="sgN"></p><div class="sg-acts"><button type="button" class="cx-b wa" id="sgWa">Mensaje por WhatsApp al segmento</button><button type="button" class="cx-b" id="sgCsv">Descargar Excel (CSV)</button><button type="button" class="cx-b" id="sgLimpiar">Quitar filtros</button></div>
+    <div class="sg-tw" tabindex="0" role="region" aria-label="Clientes del segmento (se desplaza)"><table><caption class="cx-sr">Clientes del segmento</caption><thead><tr><th>Cliente</th><th>Proyecto</th><th>Interés</th><th>Cómo se enteró</th><th>Contacto</th><th>Distrito</th><th>Edad</th><th>Etapa</th><th>Temperatura</th></tr></thead><tbody id="sgB"></tbody></table></div></div>`;
+  const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp"];
+  const filtrados = () => CLIENTS.filter(c => KEYS.every(k => !F[k] || val(c, k) === F[k]));
+  function renderSeg() {
+    const opts = k => [...new Set(CLIENTS.map(c => val(c, k)))].sort();
+    sg.querySelector("#sgF").innerHTML = KEYS.map(k => `<label>${ETQ[k]}<select data-k="${k}"><option value="">Todos</option>${opts(k).map(o => `<option${F[k] === o ? " selected" : ""}>${E(o)}</option>`).join("")}</select></label>`).join("");
+    const L = filtrados();
+    const bloque = (k, t) => { const m = {}; L.forEach(c => { const v = val(c, k); m[v] = (m[v] || 0) + 1; }); const a = Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 6), mx = Math.max(1, ...a.map(x => x[1]));
+      return `<div class="cx-card"><h3>${t}</h3>${a.map(([v, n]) => `<button type="button" class="sg-r" data-k="${k}" data-v="${E(v)}"><b>${E(v)}</b><span>${n}</span><span class="sg-bar"><i style="width:${n / mx * 100}%"></i></span></button>`).join("") || "<p>—</p>"}</div>`; };
+    sg.querySelector("#sgG").innerHTML = bloque("proj", "Por proyecto") + bloque("entero", "Cómo se enteró") + bloque("interes", "Por interés");
+    sg.querySelector("#sgN").textContent = `${L.length} cliente${L.length === 1 ? "" : "s"} en este segmento`;
+    sg.querySelector("#sgB").innerHTML = L.slice(0, 200).map(c => `<tr><td><b>${E(c.name)}</b></td><td>${E(c.proj || "")}</td><td>${E(val(c, "interes"))}</td><td>${E(val(c, "entero"))}</td><td>${E(val(c, "contacto"))}</td><td>${E(val(c, "distrito"))}</td><td>${E(val(c, "edad"))}</td><td>${E(c.stage || "")}</td><td>${E(temp(c))}</td></tr>`).join("") || `<tr><td colspan="9">Nadie en este segmento.</td></tr>`;
+  }
+  sg.addEventListener("change", e => { const s = e.target.closest("select[data-k]"); if (s) { F[s.dataset.k] = s.value; renderSeg(); } });
+  sg.addEventListener("click", e => { const r = e.target.closest(".sg-r"); if (r) { F[r.dataset.k] = r.dataset.v; renderSeg(); return; }
+    if (e.target.id === "sgLimpiar") { KEYS.forEach(k => delete F[k]); renderSeg(); }
+    if (e.target.id === "sgCsv") { const L = filtrados(), cab = ["Cliente", "Celular", "Proyecto", "Interés", "Cómo se enteró", "Forma de contacto", "Distrito", "Edad", "Etapa", "Temperatura", "Asesor"];
+      const filas = L.map(c => [c.name, c.phone, c.proj, val(c, "interes"), val(c, "entero"), val(c, "contacto"), val(c, "distrito"), val(c, "edad"), c.stage, temp(c), c.adv].map(x => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";"));
+      const b = new Blob(["﻿" + [cab.join(";"), ...filas].join("\n")], {type: "text/csv"}), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "segmento-clientes-vivaldi.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    if (e.target.id === "sgWa") { const L = filtrados().filter(c => String(c.phone || "").replace(/\D/g, "").length >= 9); if (!L.length) return say("Nadie con celular en este segmento");
+      const txt = prompt(`Mensaje para ${L.length} cliente(s). Se abrirá WhatsApp uno por uno ({nombre} se reemplaza):`, "Hola {nombre}, te saluda tu asesor de Vivaldi. Este fin de semana tenemos visitas guiadas a {proyecto}: ¿te reservo un horario?");
+      if (!txt) return; let i = 0; const sig = () => { if (i >= L.length) return say("Mensajes listos"); const c = L[i++]; if (typeof sendWa === "function") sendWa(txt.replace(/\{nombre\}/g, (c.name || "").split(" ")[0]).replace(/\{proyecto\}/g, c.proj || "nuestros proyectos"), c.phone);
+        c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: "Mensaje de segmento por WhatsApp"}]); if (i < L.length && confirm(`Enviado a ${c.name}. ¿Abrir el siguiente (${L[i].name})?`)) sig(); else { guardar(); say("Listo"); } }; sig(); } });
+
+  // ============ chatbot ============
+  const cb = document.createElement("section"); cb.id = "chatbot"; cb.setAttribute("aria-labelledby", "cbT");
+  cb.innerHTML = `<div class="sec-head"><div class="eyebrow">CRM · Chatbot</div><h2 id="cbT">Chatbot de ventas 24/7</h2>
+    <p class="lead">Pruébalo como si fueras un cliente: responde con los precios, el stock y las cuotas reales, agenda la visita y, cuando el cliente da su nombre y celular, lo registra solo en el CRM, segmentado por proyecto, interés y origen.</p></div>
+    <div class="cb-w"><div class="cb-ph"><div class="cb-top"><i>V</i><div><b>Vivaldi Inmobiliaria</b><small id="cbEst">asesor virtual · en línea</small></div></div>
+      <div class="cb-log" id="cbLog" tabindex="0" role="log" aria-live="polite" aria-label="Conversación con el chatbot"></div>
+      <div class="cb-q" id="cbQ"></div>
+      <form id="cbF"><label class="cx-sr" for="cbIn">Escribe como cliente</label><input id="cbIn" autocomplete="off" placeholder="Escribe como si fueras el cliente…"><button type="submit" aria-label="Enviar">➤</button></form></div>
+    <div class="cb-side cx-card"><h3>Lo que el chatbot entendió</h3><dl class="cb-dl" id="cbDl"></dl><div class="cb-ok" id="cbOk"></div>
+      <div class="cx-chips" style="margin-top:14px"><button type="button" id="cbNuevo">Nueva conversación</button></div>
+      <p class="cb-mode" id="cbMode"></p></div></div>`;
+  const P = () => (typeof VIV !== "undefined" ? VIV : []), lotes = () => (typeof INV !== "undefined" ? INV : []);
+  let st = {}; const log = () => cb.querySelector("#cbLog");
+  const N = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function msg(t, q) { const m = document.createElement("div"); m.className = "cb-m " + (q ? "yo" : "bot"); m.textContent = t; log().append(m); log().scrollTop = log().scrollHeight; }
+  function rapidas(a) { cb.querySelector("#cbQ").innerHTML = a.map(x => `<button type="button">${E(x)}</button>`).join(""); }
+  function panel() { const d = [["Proyecto", st.proj], ["Interés", st.interes], ["Nombre", st.nombre], ["Celular", st.cel], ["Día de visita", st.visita], ["Origen", "Asesor virtual 24/7 (WhatsApp)"]];
+    cb.querySelector("#cbDl").innerHTML = d.map(([k, v]) => `<dt>${k}</dt><dd>${E(v || "—")}</dd>`).join(""); }
+  function reiniciar() { st = {paso: "inicio"}; log().innerHTML = ""; cb.querySelector("#cbOk").classList.remove("on");
+    msg("¡Hola! 👋 Soy el asesor virtual de Vivaldi. Te ayudo con precios, lotes disponibles, cuotas sin intereses y visitas. ¿Qué proyecto te interesa?");
+    rapidas([...P().map(p => p.name.replace(/ de (Asia|Cerro Azul)$/, "")), "¿Cuánto es la cuota?", "Quiero visitar"]); panel(); }
+  function proyectoDe(t) { const n = N(t); return P().find(p => N(p.name).split(" ").some(w => w.length > 4 && n.includes(w))); }
+  function cuota(p, ini = .2, n = 36) { return Math.round(p.pen * (1 - ini) / n); }
+  function libres(p) { const L = lotes().filter(l => l.proj === p.name && l.st === "Disponible"); return L; }
+  function responder(t) {
+    const n = N(t), p = proyectoDe(t);
+    if (p) st.proj = p.name;
+    if (/inver/.test(n)) st.interes = "Inversión"; else if (/playa|veran|vacacion/.test(n)) st.interes = "Casa de playa"; else if (/vivir|vivienda/.test(n)) st.interes = "Vivienda";
+    const cel = (t.match(/9\d{2}\s?\d{3}\s?\d{3}/) || [])[0]; if (cel) st.cel = cel.replace(/\s/g, "");
+    const sinCmd = !/(visit|cuota|precio|lote|cuanto|hola|gracias|sabado|domingo|quiero|me interesa|proyecto)/.test(n);
+    if ((st.paso === "nombre" || st.paso === "visita") && t.replace(/[\d\s,.-]/g, "").length > 4 && sinCmd) { const nm = t.replace(/9\d{2}\s?\d{3}\s?\d{3}/, "").replace(/^(soy|me llamo|mi nombre es)\s+/i, "").replace(/[,.]+/g, " ").trim(); if (nm.split(/\s+/).length >= 2) st.nombre = nm; }
+    const dia = (n.match(/(lunes|martes|miercoles|jueves|viernes|sabado|domingo)/) || [])[1]; if (dia) st.visita = dia.replace("sabado", "sábado").replace("miercoles", "miércoles");
+    const pr = st.proj ? P().find(x => x.name === st.proj) : null;
+    if (/humano|asesor|persona|llamen|llamar/.test(n)) { st.paso = "nombre"; return "¡Claro! Te paso con un asesor de Vivaldi. Para que te contacte, ¿me das tu nombre completo y tu celular?"; }
+    if (/descuento|rebaja|precio especial/.test(n)) return "Los descuentos los evalúa directamente tu asesor. Si me das tu nombre y celular, te contacta hoy mismo con la mejor propuesta.";
+    if (st.paso === "nombre" || st.paso === "visita") {
+      if (st.nombre && st.cel) return registrar();
+      if (!st.nombre) return "¿Me confirmas tu nombre completo?"; if (!st.cel) return "¿Y tu celular (9 dígitos)?";
+    }
+    if (/visit|conocer|ver el lote|ir a ver/.test(n) || dia) { st.paso = "visita"; return `¡Genial! Las visitas guiadas son los sábados y domingos, sin compromiso${st.proj ? " a " + st.proj : ""}.${st.visita ? " Anoto el " + st.visita + "." : " ¿Qué día te acomoda?"} Para confirmarla, ¿me das tu nombre completo y celular? (Autorizas que un asesor te contacte, Ley 29733)`; }
+    if (/cuota|mensual|financ|pagar|inicial|intereses/.test(n)) { if (!pr) return "Con gusto calculo tu cuota. ¿De qué proyecto?"; return `En ${pr.name}, lote de ${pr.m2} m² desde ${S(pr.pen)}: con 20 % de inicial (${S(pr.pen * .2)}) pagas 36 cuotas de ${S(cuota(pr))} al mes, sin intereses y en soles. ¿Quieres que agendemos una visita?`; }
+    if (/precio|cuanto|cuesta|valor|lote|stock|disponible|quedan/.test(n) || p) { if (!pr) return "Tenemos lotes en Asia y Cerro Azul. ¿Cuál te interesa?";
+      const L = libres(pr); return `${pr.name}: lotes de ${pr.m2} m² desde ${S(pr.pen)}${pr.km ? ", km " + pr.km + " de la Panamericana Sur" : ""}. ${L.length ? `Hoy quedan ${L.length} lotes disponibles en el stock (por ejemplo Mz ${L[0].mz} lote ${L[0].lt}).` : "La disponibilidad exacta te la confirma el asesor."} Financiamiento directo sin intereses. ¿Te calculo la cuota o agendamos una visita?`; }
+    if (/hola|buen|info/.test(n)) return "¡Hola! ¿Qué proyecto te interesa: La Planicie, Las Terrazas, La Portada del Sol, Lirios del Mar o La Esmeralda?";
+    if (cel || st.nombre) { st.paso = "nombre"; return st.nombre && st.cel ? registrar() : "¡Gracias! ¿Me completas tu nombre completo y celular para que un asesor te contacte?"; }
+    return "Te puedo ayudar con precios, lotes disponibles, cuotas sin intereses, ubicación y visitas. ¿Qué te gustaría saber?";
+  }
+  function registrar() {
+    if (st.listo) return "Ya quedaste registrado ✅. Tu asesor te escribirá por aquí para confirmar.";
+    const n = new Date(); n.setDate(n.getDate() + 1); n.setMinutes(n.getMinutes() - n.getTimezoneOffset());
+    let adv = ""; try { adv = localStorage.getItem("vivaldi-asesor") || ""; } catch (e) {}
+    const c = {id: Date.now().toString(36), created: hoyI(), stageAt: hoyI(), name: st.nombre, phone: st.cel, proj: st.proj || (P()[0] || {}).name || "", stage: st.visita ? "Visita agendada" : "Nuevo",
+      next: n.toISOString().slice(0, 10), budget: 0, src: "Asesor virtual 24/7", camp: "", contacto: "Asesor virtual 24/7", interes: st.interes || "", adv,
+      notes: `Registrado por el chatbot${st.visita ? " · visita: " + st.visita : ""}${st.interes ? " · interés: " + st.interes : ""}`, hist: [{d: new Date().toISOString(), t: "Llegó por el chatbot 24/7 (WhatsApp)"}]};
+    CLIENTS.unshift(c); guardar(); st.listo = true; st.paso = "fin";
+    const ok = cb.querySelector("#cbOk"); ok.innerHTML = `✅ <b>${E(c.name)}</b> quedó registrado en el CRM como <b>${E(c.stage)}</b> en ${E(c.proj)}, con origen «Asesor virtual 24/7». Ya aparece en <a href="#pipeline">Leads y embudo</a> y en <a href="#segmentos">Segmentos</a>.`; ok.classList.add("on");
+    return `¡Listo, ${c.name.split(" ")[0]}! ✅ ${st.visita ? `Tu visita del ${st.visita} quedó registrada.` : "Quedaste registrado."} Un asesor de Vivaldi te escribe por aquí para confirmar. ¡Gracias por elegirnos!`; }
+  async function enviar(t) { t = String(t || "").trim(); if (!t) return; msg(t, true); cb.querySelector("#cbEst").textContent = "escribiendo…";
+    const r = responder(t); setTimeout(() => { msg(r); panel(); cb.querySelector("#cbEst").textContent = "asesor virtual · en línea";
+      rapidas(st.listo ? ["Gracias"] : st.paso === "visita" || st.paso === "nombre" ? ["Sábado", "Domingo"] : ["¿Cuánto es la cuota?", "¿Qué lotes quedan?", "Quiero visitar", "Hablar con un asesor"]); }, 450); }
+  cb.querySelector("#cbF").addEventListener("submit", e => { e.preventDefault(); const i = cb.querySelector("#cbIn"); enviar(i.value); i.value = ""; });
+  cb.querySelector("#cbQ").addEventListener("click", e => { const b = e.target.closest("button"); if (b) enviar(b.textContent); });
+  cb.querySelector("#cbNuevo").addEventListener("click", reiniciar);
+  cb.querySelector("#cbMode").textContent = "Este simulador responde con los datos de la herramienta. Con el servidor activado, el mismo chatbot atiende por WhatsApp y la web con inteligencia artificial (Claude) y deja cada conversación en «WhatsApp 24/7».";
+
+  // ============ 3D en el CRM ============
+  const x3 = document.createElement("section"); x3.id = "experiencia3d"; x3.setAttribute("aria-labelledby", "x3T");
+  const PRY = [["planicie", "La Planicie"], ["terrazas", "Las Terrazas"], ["portada", "La Portada"], ["lirios", "Lirios del Mar"], ["esmeralda", "La Esmeralda"]];
+  const VISTAS = [["showroom", "Casa modelo 3D y VR", p => `../experiencia/showroom.html?proyecto=${p}`, p => `https://vivaldiinmobiliaria.com/proyectos/showroom.html?proyecto=${p}`],
+    ["explorador", "Elegir lote en 3D", p => `../experiencia/explorar-${p}.html`, p => `https://vivaldiinmobiliaria.com/proyectos/explorar-${p}.html`],
+    ["simulador", "Diseñar la casa", () => `../simulador/Simulador-3D-Lotes-Vivaldi.html`, () => ""]];
+  let vista = "showroom", pry = "planicie";
+  x3.innerHTML = `<div class="sec-head"><div class="eyebrow">CRM · Experiencia 3D</div><h2 id="x3T">Mostrar en 3D</h2>
+    <p class="lead">Todo el 3D dentro del CRM: la casa modelo con realidad virtual, el lote en 3D y el diseño de la casa. Ábrelo con el cliente al lado o envíale el enlace.</p></div>
+    <div class="x3-tabs"><div class="cx-chips" id="x3V" role="group" aria-label="Qué mostrar">${VISTAS.map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === vista}">${t}</button>`).join("")}</div></div>
+    <div class="x3-tabs"><div class="cx-chips" id="x3P" role="group" aria-label="Proyecto">${PRY.map(([k, t]) => `<button type="button" data-p="${k}" aria-pressed="${k === pry}">${t}</button>`).join("")}</div></div>
+    <div class="x3-fr" id="x3Fr"><div class="x3-ph"><div><b>Experiencia 3D</b>Toca «Abrir aquí» para cargarla (tarda unos segundos la primera vez).<div class="x3-acts" style="justify-content:center"><button type="button" class="cx-b pri" id="x3Ab">Abrir aquí</button></div></div></div></div>
+    <div class="x3-acts"><button type="button" class="cx-b" id="x3Ve">Abrir en pantalla completa</button><button type="button" class="cx-b wa" id="x3Wa">Enviar al cliente por WhatsApp</button></div>`;
+  const ruta = () => VISTAS.find(v => v[0] === vista)[2](pry), pub = () => VISTAS.find(v => v[0] === vista)[3](pry);
+  function cargar() { x3.querySelector("#x3Fr").innerHTML = `<iframe title="Experiencia 3D: ${E(vista)} de ${E(pry)}" src="${ruta()}" allow="xr-spatial-tracking; fullscreen" allowfullscreen loading="lazy"></iframe>`; }
+  x3.addEventListener("click", e => { const v = e.target.closest("[data-v]"), p = e.target.closest("[data-p]");
+    if (v) { vista = v.dataset.v; x3.querySelectorAll("#x3V button").forEach(b => b.setAttribute("aria-pressed", b === v)); if (x3.querySelector("iframe")) cargar(); }
+    if (p) { pry = p.dataset.p; x3.querySelectorAll("#x3P button").forEach(b => b.setAttribute("aria-pressed", b === p)); if (x3.querySelector("iframe")) cargar(); }
+    if (e.target.id === "x3Ab") cargar();
+    if (e.target.id === "x3Ve") window.open(ruta(), "_blank");
+    if (e.target.id === "x3Wa") { const u = pub() || "https://vivaldiinmobiliaria.com"; if (typeof sendWa === "function") sendWa(`Hola, te comparto el recorrido en 3D de tu futuro lote en Vivaldi: ${u} (puedes verlo en tu celular o con lentes de realidad virtual).`); } });
+
+  // ubicación: después del embudo de ventas
+  const ref = document.getElementById("conversaciones") || document.getElementById("pipeline") || document.getElementById("clientes");
+  ref.after(x3); ref.after(cb); ref.after(sg);
+  // ficha 360: los campos de segmentación se editan en la ficha
+  document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".pl-card, [data-p360]")) return; setTimeout(fichaCampos, 80); }, true);
+  function fichaCampos() { const box = document.querySelector(".p360"); if (!box || box.querySelector(".cx-seg")) return; const nm = box.querySelector("#p3T"); if (!nm) return;
+    const c = CLIENTS.find(x => x.name === nm.textContent); if (!c) return;
+    const d = document.createElement("div"); d.className = "cx-seg facts"; d.innerHTML = ["interes", "entero", "contacto", "distrito", "edad"].map(k => `<div><span>${ETQ[k]}</span><select data-seg="${k}" aria-label="${ETQ[k]}" style="font:inherit;font-size:15px;min-height:36px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"><option value="">—</option>${OPC[k].map(o => `<option${(k === "entero" ? enterado(c) : c[k]) === o ? " selected" : ""}>${E(o)}</option>`).join("")}</select></div>`).join("");
+    const facts = box.querySelector(".facts"); if (facts) facts.after(d);
+    d.addEventListener("change", ev => { const s = ev.target.closest("[data-seg]"); if (!s) return; c[s.dataset.seg] = s.value; guardar(); say(`${ETQ[s.dataset.seg]}: ${s.value || "—"}`); }); }
+  completarDemo(); renderSeg(); reiniciar();
+  document.addEventListener("vivaldi:datos", () => { completarDemo(); renderSeg(); }); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") renderSeg(); });
+  if (typeof window.renderCrm === "function") { const o = window.renderCrm; window.renderCrm = function () { const r = o.apply(this, arguments); try { completarDemo(); renderSeg(); } catch (x) {} return r; }; }
+  window.vvCRMplus = {ficha: fichaCampos, renderSeg, enviar, reiniciar, get estado() { return st; }, filtros: F};
+})();
+</script>
+<!--crmplus-end-->
