@@ -6862,7 +6862,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     if (b.dataset.s === "ver") abrir360(c, b); }, true);
   function render() { try { seguimiento(); } catch (e) {}
     opciones(); const f = filtros(), t = hoy();
-    const lista = CLIENTS.filter(c => (!f.p || c.proj === f.p) && (!f.a || c.adv === f.a) && (!f.q || `${c.name} ${c.phone} ${c.proj}`.toLowerCase().includes(f.q)) && (!f.c || ((temperatura(c) || {}).t || 0) >= 60));
+    const lista = CLIENTS.filter(c => (!window.VV_FILTRO || VV_FILTRO.ok(c)) && (!f.p || c.proj === f.p) && (!f.a || c.adv === f.a) && (!f.q || `${c.name} ${c.phone} ${c.proj}`.toLowerCase().includes(f.q)) && (!f.c || ((temperatura(c) || {}).t || 0) >= 60));
     const act = lista.filter(c => COLS.slice(0, 4).includes(c.stage)), cart = act.reduce((s, c) => s + valor(c), 0), pron = act.reduce((s, c) => s + valor(c) * prob(c.stage), 0);
     const quietos = act.filter(c => dias(c.stageAt || c.created) > 7).length, espera = CONV.filter(v => v.estado === "asesor").length;
     $p("plK").innerHTML = [["Oportunidades activas", act.length, `${lista.filter(c => c.stage === "Vendido").length} vendidas`], ["Valor en cartera", S(cart), "precio de lista de lo activo"],
@@ -7014,7 +7014,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   // ---------- actualización ----------
   if (typeof window.renderCrm === "function") { const orig = window.renderCrm; window.renderCrm = function () { const r = orig.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
   const todo = async () => { await cargar(); render(); renderConv(); };
-  document.addEventListener("vivaldi:datos", todo); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1" || e.key === "vivaldi-demo") todo(); });
+  document.addEventListener("vivaldi:datos", todo); document.addEventListener("vv:filtro", () => { try { render(); } catch (e) {} }); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1" || e.key === "vivaldi-demo") todo(); });
   setInterval(() => { if (nube() && !document.hidden) todo(); }, 20000);
   render(); renderConv(); todo();
   window.vvCRM = {temperatura, render, abrir360, mover, recargar: todo, get conversaciones() { return CONV; }};
@@ -7072,6 +7072,35 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 #experiencia3d .x3-ph{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:24px}
 #experiencia3d .x3-ph b{display:block;font-size:1.3rem;margin-bottom:8px}
 #experiencia3d .x3-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* ---------- perfiles ---------- */
+#perfiles .pf-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#perfiles .pf-k div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+#perfiles .pf-k span{display:block;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#perfiles .pf-k b{display:block;font-family:var(--f-display);font-weight:400;font-size:1.7rem;line-height:1.15;margin-top:4px}
+#perfiles .pf-k small{color:var(--muted);font-size:.8rem}
+#perfiles .pf-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+#perfiles h3{margin:0 0 10px;font-size:.98rem}#perfiles .pf-n{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+#perfiles .pf-tw{overflow-x:auto;position:relative}
+#perfiles table{border-collapse:collapse;width:100%;font-size:.84rem}
+#perfiles th{text-align:left;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+#perfiles td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+#perfiles .pf-bar{display:inline-block;height:8px;border-radius:4px;background:var(--sea);vertical-align:middle;margin-right:6px}
+#perfiles .pf-hm td.c{text-align:center;font-weight:700;border-radius:6px}
+#perfiles .pf-li{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#perfiles .pf-li li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:.88rem}
+#perfiles .pf-li li small{grid-column:1/-1;color:var(--muted);font-size:.78rem}
+#perfiles .pf-f{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#perfiles .pf-f select{font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+@media (max-width:900px){#perfiles .pf-k{grid-template-columns:1fr 1fr}#perfiles .pf-g{grid-template-columns:1fr}}
+/* ---------- accesos ---------- */
+#accesos .ac-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:12px}
+#accesos .ac-g button{display:grid;gap:4px;text-align:left;min-height:74px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+#accesos .ac-g button[aria-pressed="true"]{border-color:var(--sea);box-shadow:0 0 0 2px var(--sea-soft)}
+#accesos .ac-g b{font-size:.92rem}#accesos .ac-g small{color:var(--muted);font-size:.78rem}
+#accesos h3{margin:14px 0 8px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#accesos .ac-fr{border:1px solid var(--line);border-radius:16px;overflow:hidden;height:min(74vh,760px);background:var(--bg);margin-top:8px}
+#accesos .ac-fr iframe{width:100%;height:100%;border:0}
+#accesos .ac-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}#accesos .ac-bar span{font-size:.84rem;color:var(--muted);margin-right:auto}
 @media (max-width:900px){#segmentos .sg-g{grid-template-columns:1fr}#chatbot .cb-w{grid-template-columns:1fr}#experiencia3d .x3-fr{height:70vh}}
 </style>
 <script id="crmplus-js">
@@ -7109,7 +7138,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     <div class="cx-card"><p class="sg-res" id="sgN"></p><div class="sg-acts"><button type="button" class="cx-b wa" id="sgWa">Mensaje por WhatsApp al segmento</button><button type="button" class="cx-b" id="sgCsv">Descargar Excel (CSV)</button><button type="button" class="cx-b" id="sgLimpiar">Quitar filtros</button></div>
     <div class="sg-tw" tabindex="0" role="region" aria-label="Clientes del segmento (se desplaza)"><table><caption class="cx-sr">Clientes del segmento</caption><thead><tr><th>Cliente</th><th>Proyecto</th><th>Interés</th><th>Cómo se enteró</th><th>Contacto</th><th>Distrito</th><th>Edad</th><th>Etapa</th><th>Temperatura</th></tr></thead><tbody id="sgB"></tbody></table></div></div>`;
   const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp"];
-  const filtrados = () => CLIENTS.filter(c => KEYS.every(k => !F[k] || val(c, k) === F[k]));
+  const filtrados = () => CLIENTS.filter(c => (!window.VV_FILTRO || VV_FILTRO.ok(c)) && KEYS.every(k => !F[k] || val(c, k) === F[k]));
   function renderSeg() {
     const opts = k => [...new Set(CLIENTS.map(c => val(c, k)))].sort();
     sg.querySelector("#sgF").innerHTML = KEYS.map(k => `<label>${ETQ[k]}<select data-k="${k}"><option value="">Todos</option>${opts(k).map(o => `<option${F[k] === o ? " selected" : ""}>${E(o)}</option>`).join("")}</select></label>`).join("");
@@ -7218,9 +7247,72 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     if (e.target.id === "x3Ve") window.open(ruta(), "_blank");
     if (e.target.id === "x3Wa") { const u = pub() || "https://vivaldiinmobiliaria.com"; if (typeof sendWa === "function") sendWa(`Hola, te comparto el recorrido en 3D de tu futuro lote en Vivaldi: ${u} (puedes verlo en tu celular o con lentes de realidad virtual).`); } });
 
+
+  // ============ perfiles de cliente: analítica ============
+  const pf = document.createElement("section"); pf.id = "perfiles"; pf.setAttribute("aria-labelledby", "pfT");
+  pf.innerHTML = `<div class="sec-head"><div class="eyebrow">Analítica · Clientes</div><h2 id="pfT">Perfiles de cliente</h2>
+    <p class="lead">Quiénes son tus clientes, qué datos te dan, por qué canal llegan, qué les interesa y qué perfil compra más.</p></div>
+    <div class="pf-k" id="pfK"></div>
+    <div class="pf-g"><div class="cx-card"><h3>Canal de llegada y conversión</h3><div class="pf-tw" tabindex="0" role="region" aria-label="Conversión por canal"><table id="pfC"></table></div><p class="pf-n">Conversión: porcentaje de los que llegaron por ese canal que ya separaron o compraron.</p></div>
+      <div class="cx-card"><h3>Perfiles que más compran</h3><ul class="pf-li" id="pfPer"></ul></div></div>
+    <div class="pf-g"><div class="cx-card"><h3>Qué datos nos dan</h3><div id="pfD"></div><p class="pf-n">Un perfil completo permite segmentar mejor y personalizar el mensaje.</p></div>
+      <div class="cx-card"><h3>Interés por proyecto</h3><div class="pf-tw" tabindex="0" role="region" aria-label="Interés por proyecto"><table class="pf-hm" id="pfI"></table></div></div></div>
+    <div class="pf-g"><div class="cx-card"><h3>Llegada de clientes por mes</h3><div id="pfMes"></div></div>
+      <div class="cx-card"><h3>Edad y distrito</h3><div id="pfE"></div></div></div>`;
+  const CIERRE = ["Separado", "Vendido"], AVANCE = ["Visita agendada", "Separado", "Vendido"];
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  function datosPf() { return CLIENTS.filter(c => !window.VV_FILTRO || VV_FILTRO.ok(c)); }
+  function renderPf() {
+    const L = datosPf(), n = L.length;
+    const CAMPOS = [["Celular", c => String(c.phone || "").replace(/\D/g, "").length >= 9], ["Proyecto", c => !!c.proj], ["Interés", c => !!c.interes], ["Cómo se enteró", c => !!enterado(c)], ["Distrito", c => !!c.distrito], ["Rango de edad", c => !!c.edad], ["Presupuesto", c => +c.budget > 0]];
+    const comp = n ? Math.round(L.reduce((s, c) => s + CAMPOS.filter(([, f]) => f(c)).length / CAMPOS.length, 0) / n * 100) : 0;
+    const can = {}; L.forEach(c => { const k = val(c, "entero"); const o = can[k] = can[k] || {n: 0, av: 0, ci: 0}; o.n++; if (AVANCE.includes(c.stage)) o.av++; if (CIERRE.includes(c.stage)) o.ci++; });
+    const canales = Object.entries(can).sort((a, b) => b[1].n - a[1].n), mejor = canales.filter(x => x[1].n >= 2).sort((a, b) => pct(b[1].ci, b[1].n) - pct(a[1].ci, a[1].n))[0];
+    const per = {}; L.forEach(c => { const k = [val(c, "interes"), val(c, "edad"), val(c, "distrito")].join(" · "); const o = per[k] = per[k] || {n: 0, ci: 0, can: {}}; o.n++; if (CIERRE.includes(c.stage)) o.ci++; const e = val(c, "entero"); o.can[e] = (o.can[e] || 0) + 1; });
+    const perfiles = Object.entries(per).sort((a, b) => b[1].ci - a[1].ci || b[1].n - a[1].n);
+    pf.querySelector("#pfK").innerHTML = [["Clientes analizados", n, "en el periodo"], ["Perfil completo", comp + " %", "de los datos clave"], ["Canal que mejor convierte", mejor ? E(mejor[0]) : "—", mejor ? pct(mejor[1].ci, mejor[1].n) + " % separa o compra" : "faltan datos"],
+      ["Perfil más frecuente", perfiles[0] ? E(perfiles.slice().sort((a, b) => b[1].n - a[1].n)[0][0].split(" · ")[0]) : "—", perfiles[0] ? "por interés" : ""]].map(([l, v, sm]) => `<div><span>${l}</span><b>${v}</b><small>${sm}</small></div>`).join("");
+    const mx = Math.max(1, ...canales.map(x => x[1].n));
+    pf.querySelector("#pfC").innerHTML = `<caption class="cx-sr">Conversión por canal de llegada</caption><thead><tr><th>Canal</th><th>Clientes</th><th>Llegan a visita</th><th>Separan o compran</th></tr></thead><tbody>` +
+      canales.map(([k, o]) => `<tr><td>${E(k)}</td><td><span class="pf-bar" style="width:${Math.max(4, o.n / mx * 80)}px"></span>${o.n}</td><td>${pct(o.av, o.n)} %</td><td><b>${pct(o.ci, o.n)} %</b></td></tr>`).join("") + "</tbody>";
+    pf.querySelector("#pfPer").innerHTML = perfiles.slice(0, 5).map(([k, o]) => { const top = Object.entries(o.can).sort((a, b) => b[1] - a[1])[0]; return `<li><b>${E(k)}</b><span>${o.n} cliente${o.n === 1 ? "" : "s"} · ${pct(o.ci, o.n)} % cierra</span><small>Llegan sobre todo por ${E(top ? top[0] : "—")}</small></li>`; }).join("") || "<li>Aún no hay datos suficientes.</li>";
+    pf.querySelector("#pfD").innerHTML = CAMPOS.map(([t, f]) => { const p = pct(L.filter(f).length, n); return `<div style="display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:.86rem;margin:5px 0"><span>${t}</span><span style="height:8px;border-radius:4px;background:var(--bg);overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:${p >= 70 ? "var(--good)" : p >= 40 ? "var(--sun)" : "var(--bad)"}"></i></span><b>${p} %</b></div>`; }).join("");
+    const prys = [...new Set(L.map(c => c.proj).filter(Boolean))], ints = OPC.interes.filter(i => L.some(c => c.interes === i)), mxi = Math.max(1, ...prys.flatMap(pr => ints.map(i => L.filter(c => c.proj === pr && c.interes === i).length)));
+    pf.querySelector("#pfI").innerHTML = `<caption class="cx-sr">Clientes por proyecto e interés</caption><thead><tr><th>Proyecto</th>${ints.map(i => `<th>${E(i)}</th>`).join("")}</tr></thead><tbody>` + prys.map(pr => `<tr><td>${E(pr.replace(/ de (Asia|Cerro Azul)$/, ""))}</td>${ints.map(i => { const x = L.filter(c => c.proj === pr && c.interes === i).length; return `<td class="c" style="background:rgba(14,95,115,${(x / mxi * .55).toFixed(2)});color:${x / mxi > .55 ? "#fff" : "inherit"}">${x || ""}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+    const meses = {}; CLIENTS.filter(c => !window.VV_FILTRO || !VV_FILTRO.estado.proj || c.proj === VV_FILTRO.estado.proj).forEach(c => { const k = String(c.created || "").slice(0, 7); if (k) meses[k] = (meses[k] || 0) + 1; });
+    const ms = Object.entries(meses).sort().slice(-6), mxm = Math.max(1, ...ms.map(x => x[1]));
+    pf.querySelector("#pfMes").innerHTML = ms.map(([k, x]) => `<div style="display:grid;grid-template-columns:80px 1fr 34px;gap:8px;align-items:center;font-size:.86rem;margin:5px 0"><span>${E(k)}</span><span style="height:10px;border-radius:5px;background:var(--bg);overflow:hidden"><i style="display:block;height:100%;width:${x / mxm * 100}%;background:var(--sea)"></i></span><b>${x}</b></div>`).join("") || "<p>—</p>";
+    const cnt = k => { const o = {}; L.forEach(c => { const v = val(c, k); o[v] = (o[v] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5); };
+    pf.querySelector("#pfE").innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:.86rem">${[["Edad", "edad"], ["Distrito", "distrito"]].map(([t, k]) => `<div><b>${t}</b>${cnt(k).map(([v, x]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${E(v)}</span><b>${x}</b></div>`).join("")}</div>`).join("")}</div>`;
+  }
+  document.addEventListener("vv:filtro", () => { try { renderSeg(); renderPf(); } catch (e) {} });
+
+  // ============ accesos: todo el sistema se abre desde el CRM ============
+  const ac = document.createElement("section"); ac.id = "accesos"; ac.setAttribute("aria-labelledby", "acT");
+  const PUB = "https://vivaldiinmobiliaria.com";
+  const GRUPOS = [["Web y venta en línea", [["Web comercial", "La puerta de entrada de los clientes", "../web/Vivaldi-web-final.html", PUB + "/"], ["Mi Vivaldi (portal)", "Separar lotes en línea y ver cuotas", "../web/portal.html", PUB + "/portal.html"]]],
+    ["Páginas de cada proyecto", [["La Planicie de Asia", "Página del proyecto", "../landings/planicie.html", PUB + "/proyectos/planicie.html"], ["Las Terrazas de Cerro Azul", "Página del proyecto", "../landings/terrazas.html", PUB + "/proyectos/terrazas.html"],
+      ["La Portada del Sol", "Página del proyecto", "../landings/portada.html", PUB + "/proyectos/portada.html"], ["Lirios del Mar de Asia", "Página del proyecto", "../landings/lirios.html", PUB + "/proyectos/lirios.html"],
+      ["La Esmeralda de Cerro Azul", "Página del proyecto", "../landings/esmeralda.html", PUB + "/proyectos/esmeralda.html"], ["Clientes del extranjero", "Página en español e inglés", "../landings/extranjeros.html", PUB + "/proyectos/extranjeros.html"]]],
+    ["Experiencia 3D", [["Casa modelo 3D y VR", "Showroom con realidad virtual", "../experiencia/showroom.html", PUB + "/proyectos/showroom.html"], ["Elegir lote en 3D", "Explorador de La Portada", "../experiencia/explorar-portada.html", PUB + "/proyectos/explorar-portada.html"],
+      ["Diseñar la casa", "Simulador de construcción", "../simulador/Simulador-3D-Lotes-Vivaldi.html", ""]]]];
+  ac.innerHTML = `<div class="sec-head"><div class="eyebrow">CRM · Accesos</div><h2 id="acT">Web, páginas y portal</h2>
+    <p class="lead">Todo el sistema desde aquí: la web, el portal de venta en línea, la página de cada proyecto y el 3D. Ábrelo dentro del CRM, en otra pestaña o envía el enlace al cliente.</p></div>
+    ${GRUPOS.map(([g, it], gi) => `<h3>${g}</h3><div class="ac-g">${it.map(([t, d], i) => `<button type="button" data-a="${gi}-${i}" aria-pressed="false"><b>${t}</b><small>${d}</small></button>`).join("")}</div>`).join("")}
+    <div class="ac-bar" id="acBar" hidden><span id="acNom"></span><button type="button" class="cx-b" id="acTab">Abrir en otra pestaña</button><button type="button" class="cx-b wa" id="acWa">Enviar enlace por WhatsApp</button><button type="button" class="cx-b" id="acCopy">Copiar enlace público</button></div>
+    <div class="ac-fr" id="acFr" hidden></div>`;
+  let acSel = null;
+  ac.addEventListener("click", e => { const b = e.target.closest("[data-a]");
+    if (b) { const [gi, i] = b.dataset.a.split("-").map(Number); acSel = GRUPOS[gi][1][i]; ac.querySelectorAll("[data-a]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      ac.querySelector("#acFr").hidden = false; ac.querySelector("#acBar").hidden = false; ac.querySelector("#acNom").textContent = acSel[0];
+      ac.querySelector("#acFr").innerHTML = `<iframe title="${E(acSel[0])}" src="${acSel[2]}" allow="xr-spatial-tracking; fullscreen" allowfullscreen></iframe>`; ac.querySelector("#acFr").scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    if (!acSel) return;
+    if (e.target.id === "acTab") window.open(acSel[2], "_blank");
+    if (e.target.id === "acWa" && typeof sendWa === "function") sendWa(`Hola, te comparto ${acSel[0]} de Vivaldi Inmobiliaria: ${acSel[3] || PUB}`);
+    if (e.target.id === "acCopy") { navigator.clipboard && navigator.clipboard.writeText(acSel[3] || PUB).then(() => say("Enlace copiado"), () => say(acSel[3] || PUB)); } });
   // ubicación: después del embudo de ventas
   const ref = document.getElementById("conversaciones") || document.getElementById("pipeline") || document.getElementById("clientes");
-  ref.after(x3); ref.after(cb); ref.after(sg);
+  ref.after(ac); ref.after(x3); ref.after(cb); ref.after(pf); ref.after(sg);
   // ficha 360: los campos de segmentación se editan en la ficha
   document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".pl-card, [data-p360]")) return; setTimeout(fichaCampos, 80); }, true);
   function fichaCampos() { const box = document.querySelector(".p360"); if (!box || box.querySelector(".cx-seg")) return; const nm = box.querySelector("#p3T"); if (!nm) return;
@@ -7228,10 +7320,10 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     const d = document.createElement("div"); d.className = "cx-seg facts"; d.innerHTML = ["interes", "entero", "contacto", "distrito", "edad"].map(k => `<div><span>${ETQ[k]}</span><select data-seg="${k}" aria-label="${ETQ[k]}" style="font:inherit;font-size:15px;min-height:36px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"><option value="">—</option>${OPC[k].map(o => `<option${(k === "entero" ? enterado(c) : c[k]) === o ? " selected" : ""}>${E(o)}</option>`).join("")}</select></div>`).join("");
     const facts = box.querySelector(".facts"); if (facts) facts.after(d);
     d.addEventListener("change", ev => { const s = ev.target.closest("[data-seg]"); if (!s) return; c[s.dataset.seg] = s.value; guardar(); say(`${ETQ[s.dataset.seg]}: ${s.value || "—"}`); }); }
-  completarDemo(); renderSeg(); reiniciar();
-  document.addEventListener("vivaldi:datos", () => { completarDemo(); renderSeg(); }); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") renderSeg(); });
-  if (typeof window.renderCrm === "function") { const o = window.renderCrm; window.renderCrm = function () { const r = o.apply(this, arguments); try { completarDemo(); renderSeg(); } catch (x) {} return r; }; }
-  window.vvCRMplus = {ficha: fichaCampos, renderSeg, enviar, reiniciar, get estado() { return st; }, filtros: F};
+  completarDemo(); renderSeg(); renderPf(); reiniciar();
+  document.addEventListener("vivaldi:datos", () => { completarDemo(); renderSeg(); renderPf(); }); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") renderSeg(); });
+  if (typeof window.renderCrm === "function") { const o = window.renderCrm; window.renderCrm = function () { const r = o.apply(this, arguments); try { completarDemo(); renderSeg(); renderPf(); } catch (x) {} return r; }; }
+  window.vvCRMplus = {renderPf, ficha: fichaCampos, renderSeg, enviar, reiniciar, get estado() { return st; }, filtros: F};
 })();
 </script>
 <!--crmplus-end-->
@@ -7239,8 +7331,19 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
 body[data-esp] section.esp-off{display:none!important}
+body[data-esp] section[id].esp-on:not(.esp-act){display:none!important}
+body[data-esp] section.esp-act{animation:espIn .18s ease-out}@keyframes espIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body[data-esp] section.esp-act{animation:none}}
 body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[data-esp] main > .photos,body[data-esp] main > .ruler{display:none!important}
 #inicio{padding-top:8px}
+#vvFiltro{position:sticky;top:0;z-index:30;display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;margin:0 0 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(12,31,44,.06)}
+body[data-esp] #vvFiltro.on{display:flex}
+#vvFiltro b{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+#vvFiltro select,#vvFiltro input{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#vvFiltro input[type=search]{min-width:200px;flex:1 1 200px}#vvFiltro input[type=date]{min-width:0}
+#vvFiltro .fx{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-weight:700;font-size:.82rem;cursor:pointer}
+#vvFiltro .fn{font-size:.8rem;color:var(--muted);margin-left:auto}
+#vvFiltro .rg{display:none;gap:6px;align-items:center}#vvFiltro .rg.on{display:flex}
 #inicio .es-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 #inicio .es-hd h2{margin:4px 0 2px}#inicio .es-hd p{margin:0;color:var(--muted)}
 .es-sw{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--surface);border:1px solid var(--line);flex-wrap:wrap}
@@ -7283,19 +7386,19 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
       ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
       ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["segmentos", "Segmentos"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["cobranza", "Separaciones y ventas"]]],
       ["Seguimiento", [["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"], ["plantillas", "Mensajes listos"]]],
-      ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"]]],
+      ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     marketing: {n: "Marketing", t: "Gestión marketing", grupos: [
       ["Inicio", [["inicio", "Inicio"]]],
-      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
-      ["Contenido 3D", [["experiencia3d", "Casa, lote y diseño en 3D"]]],
+      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
+      ["Web y contenido", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     gerencia: {n: "Analista", t: "Analista y gerencia", grupos: [
-      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["panel", "Reporte por asesor"], ["segmentos", "Segmentos de clientes"]]],
+      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["panel", "Reporte por asesor"]]],
       ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
       ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"]]],
       ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"]]],
-      ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"]]],
+      ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
       ["Gestión proyectos", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"]], true]]}
   };
@@ -7304,12 +7407,53 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
   const puedeCambiar = () => !nube() || nube().rol === "jefatura";
   let esp = (() => { try { const v = new URLSearchParams(location.search).get("espacio") || localStorage.getItem("vivaldi-espacio"); return ESP[v] ? v : "gerencia"; } catch (e) { return "gerencia"; } })();
   const yo = () => { const s = nube(); if (s) return s.nombre; try { return localStorage.getItem("vivaldi-asesor") || ""; } catch (e) { return ""; } };
-  const mios = () => { const n = yo(); if (esp !== "asesor" || !n || nube()) return CLIENTS; const m = CLIENTS.filter(c => !c.adv || c.adv === n); return m.length ? m : CLIENTS; };
+  const mios0 = () => { const n = yo(); if (esp !== "asesor" || !n || nube()) return CLIENTS; const m = CLIENTS.filter(c => !c.adv || c.adv === n); return m.length ? m : CLIENTS; };
+  const mios = () => mios0().filter(c => !window.VV_FILTRO || VV_FILTRO.ok(c));
 
+
+  // ---------- filtros globales: proyecto, cliente y periodo (aplican a inicio, embudo, clientes analizados, segmentos y perfiles) ----------
+  const FILTRABLES = new Set(["inicio", "pipeline", "segmentos", "perfiles", "conversaciones", "chatbot"]);
+  const FL = {proj: "", q: "", per: "todo", desde: "", hasta: ""};
+  const fb = document.createElement("div"); fb.id = "vvFiltro"; fb.setAttribute("role", "search"); fb.setAttribute("aria-label", "Filtros");
+  fb.innerHTML = `<b>Filtrar</b><label class="es-sr" for="fProj" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Proyecto</label><select id="fProj"></select>
+    <label for="fQ" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Cliente</label><input id="fQ" type="search" list="fQl" placeholder="Cliente, celular o asesor" autocomplete="off"><datalist id="fQl"></datalist>
+    <label for="fPer" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Periodo</label><select id="fPer"><option value="todo">Todo el historial</option><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="mes">Este mes</option><option value="mesant">Mes pasado</option><option value="90">Últimos 3 meses</option><option value="anio">Este año</option><option value="rango">Rango de fechas…</option></select>
+    <span class="rg" id="fRg"><label for="fDe" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Desde</label><input id="fDe" type="date"><span aria-hidden="true">→</span><label for="fHa" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Hasta</label><input id="fHa" type="date"></span>
+    <button type="button" class="fx" id="fX">Limpiar</button><span class="fn" id="fN" aria-live="polite"></span>`;
+  const rango = () => { const t = new Date(), iso = d => { d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }, hoy = iso(new Date());
+    switch (FL.per) { case "hoy": return [hoy, hoy]; case "7": { const d = new Date(); d.setDate(d.getDate() - 6); return [iso(d), hoy]; }
+      case "mes": return [hoy.slice(0, 8) + "01", hoy]; case "mesant": { const a = new Date(t.getFullYear(), t.getMonth() - 1, 1), b = new Date(t.getFullYear(), t.getMonth(), 0); return [iso(a), iso(b)]; }
+      case "90": { const d = new Date(); d.setDate(d.getDate() - 89); return [iso(d), hoy]; } case "anio": return [hoy.slice(0, 4) + "-01-01", hoy]; case "rango": return [FL.desde || "0000", FL.hasta || "9999"]; default: return null; } };
+  const N = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  window.VV_FILTRO = {ok(c) { if (FL.proj && c.proj !== FL.proj) return false; if (FL.q) { const q = N(FL.q); if (!N(`${c.name} ${c.phone} ${c.adv || ""}`).includes(q)) return false; }
+      const r = rango(); if (r) { const d = String(c.created || c.stageAt || "").slice(0, 10); if (!d || d < r[0] || d > r[1]) return false; } return true; },
+    activo: () => !!(FL.proj || FL.q || FL.per !== "todo"), get estado() { return {...FL}; }, aplicar: (o) => { Object.assign(FL, o); sync(); emitir(); }};
+  function opcionesF() { const sel = fb.querySelector("#fProj"), v = sel.value; sel.innerHTML = `<option value="">Todos los proyectos</option>` + [...new Set(CLIENTS.map(c => c.proj).filter(Boolean))].sort().map(x => `<option${x === v ? " selected" : ""}>${E(x)}</option>`).join("");
+    fb.querySelector("#fQl").innerHTML = CLIENTS.slice(0, 300).map(c => `<option value="${E(c.name)}">`).join(""); }
+  function sync() { fb.querySelector("#fProj").value = FL.proj; fb.querySelector("#fQ").value = FL.q; fb.querySelector("#fPer").value = FL.per; fb.querySelector("#fRg").classList.toggle("on", FL.per === "rango"); }
+  function emitir() { const n = CLIENTS.filter(c => VV_FILTRO.ok(c)).length; fb.querySelector("#fN").textContent = VV_FILTRO.activo() ? `${n} de ${CLIENTS.length} clientes` : `${CLIENTS.length} clientes`;
+    try { sessionStorage.setItem("vivaldi-filtro", JSON.stringify(FL)); } catch (e) {} document.dispatchEvent(new CustomEvent("vv:filtro")); render(); }
+  try { Object.assign(FL, JSON.parse(sessionStorage.getItem("vivaldi-filtro") || "{}")); } catch (e) {}
+  fb.addEventListener("input", e => { const t = e.target; if (t.id === "fQ") FL.q = t.value.trim(); if (t.id === "fDe") FL.desde = t.value; if (t.id === "fHa") FL.hasta = t.value; clearTimeout(fb._t); fb._t = setTimeout(emitir, 150); });
+  fb.addEventListener("change", e => { const t = e.target; if (t.id === "fProj") FL.proj = t.value; if (t.id === "fPer") { FL.per = t.value; fb.querySelector("#fRg").classList.toggle("on", t.value === "rango"); } emitir(); });
+  fb.querySelector("#fX").addEventListener("click", () => { Object.assign(FL, {proj: "", q: "", per: "todo", desde: "", hasta: ""}); sync(); emitir(); });
   // sección de inicio, propia de cada rol
   const sec = document.createElement("section"); sec.id = "inicio"; sec.setAttribute("aria-labelledby", "esT");
   const res = document.getElementById("resumen"); if (res) res.after(sec); else { const ancla = document.querySelector("main section[id]"); ancla.parentNode.insertBefore(sec, ancla); }
-  const ir = id => { const el = document.getElementById(id); if (el) { el.scrollIntoView({behavior: "smooth", block: "start"}); history.replaceState(null, "", "#" + id); } };
+  sec.before(fb); opcionesF(); sync();
+  // navegación por pantallas: se ve una sección a la vez (como una app), no un scroll largo
+  let actual = (location.hash || "").slice(1) || "inicio";
+  const permitidas = () => new Set(ESP[esp].grupos.flatMap(g => g[1].map(x => x[0])));
+  function ver(id, sinScroll) { if (!permitidas().has(id)) return false; actual = id;
+    document.querySelectorAll("section.esp-act").forEach(s => s.classList.remove("esp-act")); const el = document.getElementById(id); if (!el) return false; el.classList.add("esp-act");
+    if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id); if (!sinScroll) scrollTo({top: 0});
+    document.querySelectorAll("#vvSide a[data-s]").forEach(a => a.classList.toggle("on", a.dataset.s === id)); fb.classList.toggle("on", FILTRABLES.has(id)); dispatchEvent(new Event("resize")); return true; }
+  const ir = id => ver(id);
+  // si algún botón lleva a otra sección (por ejemplo «Proforma» desde la ficha de un cliente), se abre esa pantalla
+  const sv = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function () { try { const s = this.closest && this.closest("section.esp-on"); if (s && !s.classList.contains("esp-act")) ver(s.id, true); } catch (e) {} return sv.apply(this, arguments); };
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.closest("#vvSide")) return; const id = a.getAttribute("href").slice(1); if (id && permitidas().has(id)) { e.preventDefault(); ver(id); } }, true);
+  addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id) ver(id); });
   function kpis(arr) { return `<div class="es-k">${arr.map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${s || ""}</small></div>`).join("")}</div>`; }
   function acciones(arr) { return `<div class="es-c"><h3>Accesos rápidos</h3><div class="es-acc">${arr.map(([t, id, extra]) => `<button type="button" data-ir="${id}" data-x="${extra || ""}">${t}</button>`).join("")}</div></div>`; }
   function render() {
@@ -7357,16 +7501,17 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
   function aplicar() {
     const ids = new Set(ESP[esp].grupos.flatMap(g => g[1].map(x => x[0])));
     document.body.dataset.esp = esp;
-    document.querySelectorAll("main section[id], body > section[id]").forEach(s => { if (["resumen", "contacto"].includes(s.id)) { s.classList.toggle("esp-off", true); return; } s.classList.toggle("esp-off", !ids.has(s.id)); });
+    document.querySelectorAll("main section[id], body > section[id]").forEach(s => { if (["resumen", "contacto"].includes(s.id)) { s.classList.toggle("esp-off", true); s.classList.remove("esp-on"); return; } s.classList.toggle("esp-off", !ids.has(s.id)); s.classList.toggle("esp-on", ids.has(s.id)); });
     const plA = document.getElementById("plA"); if (plA) { if (esp === "asesor" && yo() && !nube()) { if ([...plA.options].some(o => o.value === yo())) { plA.value = yo(); plA.dispatchEvent(new Event("change")); } plA.closest("label") ? plA.hidden = true : plA.hidden = true; } else plA.hidden = false; }
     document.querySelectorAll('nav.top a[href^="#"]').forEach(a => { const t = document.getElementById(a.getAttribute("href").slice(1)); a.hidden = !!(t && t.classList.contains("esp-off")); });
-    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild();
+    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
   }
   function cambiar(k) { if (!ESP[k] || !puedeCambiar()) return; esp = k; try { localStorage.setItem("vivaldi-espacio", k); } catch (e) {} aplicar(); scrollTo({top: 0}); (typeof toast === "function") && toast("Espacio: " + ESP[k].t); }
-  window.VV_ESP = {grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(Object.entries(ESP).map(([k, v]) => [k, v.n])), yo, render};
+  window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(Object.entries(ESP).map(([k, v]) => [k, v.n])), yo, render};
   const r0 = rolNube(); if (r0) esp = r0;
   document.addEventListener("vivaldi:datos", () => { const r = rolNube(); if (r && r !== esp && !puedeCambiar()) esp = r; else if (r && !window.__espInit) { esp = r; } window.__espInit = true; aplicar(); });
-  addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") render(); });
+  addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") { opcionesF(); render(); } });
+  document.addEventListener("vivaldi:datos", () => { opcionesF(); emitir(); }); setTimeout(() => { opcionesF(); emitir(); }, 1500);
   setTimeout(aplicar, 0); setInterval(render, 60000);
 })();
 </script>
@@ -7438,11 +7583,13 @@ body[data-esp] main > header.hero,body[data-esp] main > .mode[role=note],body[da
   const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const N = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const go = (id, then) => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({behavior: reduce() ? "auto" : "smooth", block: "start"}); history.replaceState(null, "", "#" + id); if (then) setTimeout(then, reduce() ? 0 : 450); };
+  const go = (id, then) => { const el = document.getElementById(id); if (!el) return; if (window.VV_ESP && window.VV_ESP.ver(id)) { if (then) setTimeout(then, 60); return; } el.scrollIntoView({behavior: reduce() ? "auto" : "smooth", block: "start"}); history.replaceState(null, "", "#" + id); if (then) setTimeout(then, reduce() ? 0 : 450); };
   const I = {
     direccion: '<path d="M4 19V9m6 10V5m6 14v-7"/><path d="M3 19h18"/>', hoy: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/>',
     proforma: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6m-6 4h6"/>', inventario: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
     pipeline: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>', conversaciones: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    perfiles: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5"/><path d="M14 20v-5m4 5v-8m4 8v-3"/>',
+    accesos: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M7 21h10"/>',
     inicio: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', segmentos: '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l7 5"/>', chatbot: '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>', experiencia3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>', visitas: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     cobranza: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>', panel: '<path d="M4 20V4m0 16h16"/><path d="M8 15l3-4 3 2 5-6"/>',

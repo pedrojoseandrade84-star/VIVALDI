@@ -174,7 +174,7 @@
     if (b.dataset.s === "ver") abrir360(c, b); }, true);
   function render() { try { seguimiento(); } catch (e) {}
     opciones(); const f = filtros(), t = hoy();
-    const lista = CLIENTS.filter(c => (!f.p || c.proj === f.p) && (!f.a || c.adv === f.a) && (!f.q || `${c.name} ${c.phone} ${c.proj}`.toLowerCase().includes(f.q)) && (!f.c || ((temperatura(c) || {}).t || 0) >= 60));
+    const lista = CLIENTS.filter(c => (!window.VV_FILTRO || VV_FILTRO.ok(c)) && (!f.p || c.proj === f.p) && (!f.a || c.adv === f.a) && (!f.q || `${c.name} ${c.phone} ${c.proj}`.toLowerCase().includes(f.q)) && (!f.c || ((temperatura(c) || {}).t || 0) >= 60));
     const act = lista.filter(c => COLS.slice(0, 4).includes(c.stage)), cart = act.reduce((s, c) => s + valor(c), 0), pron = act.reduce((s, c) => s + valor(c) * prob(c.stage), 0);
     const quietos = act.filter(c => dias(c.stageAt || c.created) > 7).length, espera = CONV.filter(v => v.estado === "asesor").length;
     $p("plK").innerHTML = [["Oportunidades activas", act.length, `${lista.filter(c => c.stage === "Vendido").length} vendidas`], ["Valor en cartera", S(cart), "precio de lista de lo activo"],
@@ -326,7 +326,7 @@
   // ---------- actualización ----------
   if (typeof window.renderCrm === "function") { const orig = window.renderCrm; window.renderCrm = function () { const r = orig.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
   const todo = async () => { await cargar(); render(); renderConv(); };
-  document.addEventListener("vivaldi:datos", todo); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1" || e.key === "vivaldi-demo") todo(); });
+  document.addEventListener("vivaldi:datos", todo); document.addEventListener("vv:filtro", () => { try { render(); } catch (e) {} }); addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1" || e.key === "vivaldi-demo") todo(); });
   setInterval(() => { if (nube() && !document.hidden) todo(); }, 20000);
   render(); renderConv(); todo();
   window.vvCRM = {temperatura, render, abrir360, mover, recargar: todo, get conversaciones() { return CONV; }};
