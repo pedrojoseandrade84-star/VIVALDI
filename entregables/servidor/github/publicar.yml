@@ -1,0 +1,24 @@
+# GitHub Actions (gratis): cada cambio en «entregables/» arma la carpeta publicar/ y la sube a Cloudflare Pages.
+# Copiar a .github/workflows/publicar.yml. Secretos: CLOUDFLARE_API_TOKEN (permiso solo «Cloudflare Pages: Edit»),
+# CLOUDFLARE_ACCOUNT_ID. Variable: VV_SUPABASE_HOST (p. ej. abcd1234.supabase.co).
+name: Publicar sitio
+on:
+  push: {branches: [main], paths: ["entregables/**", "fuentes/hosting/**", "fuentes/showroom/**"]}
+  workflow_dispatch: {}
+permissions: {contents: read}
+concurrency: {group: publicar, cancel-in-progress: true}
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar el sitio
+        env: {VV_SUPABASE_HOST: "${{ vars.VV_SUPABASE_HOST }}"}
+        run: python3 fuentes/hosting/publicar.py publicar
+      - name: Subir a Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy publicar --project-name=vivaldi --branch=main

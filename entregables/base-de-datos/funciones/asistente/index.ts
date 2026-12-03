@@ -14,12 +14,18 @@
 //   · Herramienta: un asesor escribe a un cliente de WhatsApp desde la bandeja (POST {accion: "escribir_asesor"} con su sesión).
 //
 // Secretos (Edge Functions → Secrets): ANTHROPIC_API_KEY, WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_APP_SECRET,
-// WHATSAPP_VERIFY_TOKEN. Opcionales: WHATSAPP_VERSION (v21.0), ASISTENTE_LIMITE_DIA (40 mensajes por cliente al día), MODO_PRUEBA.
+// WHATSAPP_VERIFY_TOKEN. Opcionales: WHATSAPP_VERSION (v21.0), ASISTENTE_LIMITE_DIA (40 mensajes por cliente al día),
+// ASISTENTE_TOPE_DIA (600 mensajes al día por canal: techo de gasto), ORIGENES_PERMITIDOS (dominios del chat web), MODO_PRUEBA.
 // SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY las pone Supabase solo.
 
 const env = (k: string, d = "") => ((globalThis as any).Deno ? (globalThis as any).Deno.env.get(k) : (globalThis as any).process?.env[k]) ?? d;
-const CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS"};
-const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), {status, headers: {...CORS, "Content-Type": "application/json"}});
+// ORIGENES_PERMITIDOS (opcional): dominios que pueden usar el chat desde el navegador, separados por comas
+// (p. ej. https://vivaldiinmobiliaria.com). Sin la variable se acepta cualquiera, como en la demostración.
+const origenPara = (req: Request) => { const lista = env("ORIGENES_PERMITIDOS").split(",").map(x => x.trim()).filter(Boolean), o = req.headers.get("origin") || "";
+  return !lista.length ? "*" : lista.includes(o) ? o : lista[0]; };
+const cors = () => ({"Access-Control-Allow-Origin": "*", "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"});
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors(), "Content-Type": "application/json"}});
 const uno = (j: any) => { if (Array.isArray(j) && j.length === 1) j = j[0]; if (j && typeof j === "object" && !Array.isArray(j) && Object.keys(j).length === 1) j = Object.values(j)[0]; return j; };
 const MODELO = "claude-opus-5-5";
 
@@ -131,12 +137,15 @@ async function responder(ctx: any, historial: any[]) {
   const msgs: any[] = [];
   for (const m of historial) { const role = m.rol === "cliente" ? "user" : "assistant", text = m.rol === "asesor" ? "[Mensaje del asesor de Vivaldi] " + m.texto : m.texto;
     if (!msgs.length && role !== "user") continue; msgs.push({role, content: text}); }
+  // caché en dos niveles: las instrucciones (iguales para todos los chats) y el historial hasta el último mensaje del cliente
+  // (el siguiente turno lo relee a 0.05× en vez de pagarlo completo). La fecha y el canal van después, fuera de la caché.
+  const ult = msgs[msgs.length - 1]; if (ult && ult.role === "user") ult.content = [{type: "text", text: ult.content, cache_control: {type: "ephemeral"}}];
   const ahora = new Date().toLocaleString("es-PE", {timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
   msgs.push({role: "system", content: `Contexto: canal ${ctx.canal === "whatsapp" ? "WhatsApp (el celular del cliente ya se conoce)" : "web"}; hoy es ${ahora} en Lima.${ctx.nombre ? ` El cliente se llama ${ctx.nombre}.` : ctx.perfil ? ` Su nombre en WhatsApp es ${ctx.perfil}.` : ""}${ctx.solicitud ? " Ya está registrado y tiene un asesor asignado." : ""}`});
   const c = await cliente(), herr = herramientas(), sistema = instrucciones();
   for (let vuelta = 0; vuelta < 6; vuelta++) {
     const r = await c.beta.messages.create({model: MODELO, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", output_config: {effort: "low"},
-      cache_control: {type: "ephemeral"}, system: sistema, tools: herr, messages: msgs});
+      cache_control: {type: "ephemeral"}, system: [{type: "text", text: sistema, cache_control: {type: "ephemeral"}}], tools: herr, messages: msgs});
     const texto = (r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim();
     if (r.stop_reason === "refusal") { await ejecutar("derivar_a_asesor", {motivo: "El asistente no pudo responder", resumen: "Revisar la conversación", nombre: null, celular: null, proyecto: null}, ctx).catch(() => {});
       return "Te paso con un asesor de Vivaldi para ayudarte mejor; te escribirá por aquí muy pronto."; }
@@ -153,8 +162,10 @@ async function responder(ctx: any, historial: any[]) {
 }
 
 async function turno(ctx: any, texto: string, ref: string | null = null) {
-  const t: any = uno(await rpc("asistente_turno", {p_conv: ctx.conv, p_canal: ctx.canal, p_celular: ctx.celular || "", p_texto: texto, p_limite: +env("ASISTENTE_LIMITE_DIA", "40") || 40, p_ref: ref}));
+  const t: any = uno(await rpc("asistente_turno", {p_conv: ctx.conv, p_canal: ctx.canal, p_celular: ctx.celular || "", p_texto: texto, p_limite: +env("ASISTENTE_LIMITE_DIA", "40") || 40, p_ref: ref,
+    p_tope: Math.max(0, +env("ASISTENTE_TOPE_DIA", "600") || 0)}));
   if (t.duplicado) return {respuesta: null, estado: t.estado, duplicado: true};
+  if (t.tope) return {respuesta: "Gracias por escribirnos. En este momento te atiende directamente un asesor de Vivaldi: escríbenos por WhatsApp al +51 922 549 723 o déjanos tu número y te llamamos.", estado: "asistente", limite: true};
   if (t.limite) return {respuesta: "Por hoy ya conversamos bastante 🙂 Un asesor de Vivaldi puede seguir contigo: escríbenos mañana o pide que te llamen.", estado: t.estado, limite: true};
   if (t.estado !== "asistente") return {respuesta: null, estado: t.estado};   // lo atiende una persona
   Object.assign(ctx, {nombre: t.nombre || null, solicitud: t.solicitud || null});
@@ -188,8 +199,10 @@ async function procesarWA(p: any) {
       if (r.respuesta) await enviarWA(de, r.respuesta); } } }
 
 // ---------- entrada ----------
-async function atender(req: Request) {
-  if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: CORS});
+// cada respuesta lleva el dominio permitido que corresponde a quien pregunta
+async function atender(req: Request) { const r = await atender0(req); r.headers.set("Access-Control-Allow-Origin", origenPara(req)); return r; }
+async function atender0(req: Request) {
+  if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: cors()});
   const u = new URL(req.url);
   if (req.method === "GET") {   // verificación del webhook de WhatsApp
     if (u.searchParams.get("hub.mode") === "subscribe" && env("WHATSAPP_VERIFY_TOKEN") && u.searchParams.get("hub.verify_token") === env("WHATSAPP_VERIFY_TOKEN")) return new Response(u.searchParams.get("hub.challenge") || "", {status: 200});

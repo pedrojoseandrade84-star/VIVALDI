@@ -200,7 +200,7 @@
   cb.querySelector("#cbF").addEventListener("submit", e => { e.preventDefault(); const i = cb.querySelector("#cbIn"); enviar(i.value); i.value = ""; });
   cb.querySelector("#cbQ").addEventListener("click", e => { const b = e.target.closest("button"); if (b) enviar(b.textContent); });
   cb.querySelector("#cbNuevo").addEventListener("click", reiniciar);
-  cb.querySelector("#cbMode").textContent = "Este simulador responde con los datos de la herramienta. Con el servidor activado, el mismo chatbot atiende por WhatsApp y la web con inteligencia artificial (Claude) y deja cada conversación en «WhatsApp 24/7».";
+  cb.querySelector("#cbMode").textContent = "Este simulador responde con los datos de la herramienta. Con el servidor activado, el mismo chatbot atiende por WhatsApp y la web con el asesor virtual 24/7 y deja cada conversación en «WhatsApp 24/7».";
 
   // ============ 3D en el CRM ============
   const x3 = document.createElement("section"); x3.id = "experiencia3d"; x3.setAttribute("aria-labelledby", "x3T");

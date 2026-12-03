@@ -889,10 +889,17 @@ begin
 end $$;
 
 -- a) para la función del asistente (solo con la clave de servicio)
-create or replace function public.asistente_turno(p_conv text, p_canal text, p_celular text, p_texto text, p_limite int default 40, p_ref text default null) returns jsonb
+-- p_tope: techo de mensajes por día en todo el canal (web o WhatsApp). Si alguien abre miles de chats nuevos para gastar la cuenta
+-- de Claude, al llegar al techo el asistente deja de llamar a la API y los chats pasan a los asesores. 0 = sin techo.
+drop function if exists public.asistente_turno(text, text, text, text, int, text);
+create or replace function public.asistente_turno(p_conv text, p_canal text, p_celular text, p_texto text, p_limite int default 40, p_ref text default null, p_tope int default 0) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c public.conversaciones; hoy date := (now() at time zone 'America/Lima')::date; hist jsonb;
 begin
+  if p_tope > 0 and not exists (select 1 from public.conversaciones where id = p_conv)
+     and (select coalesce(sum(mensajes_dia), 0) from public.conversaciones where canal = p_canal and dia = hoy) >= p_tope then
+    return jsonb_build_object('estado', 'asistente', 'limite', true, 'tope', true, 'historial', '[]'::jsonb);
+  end if;
   insert into public.conversaciones (id, canal, celular) values (p_conv, p_canal, nullif(p_celular, '')) on conflict (id) do nothing;
   select * into c from public.conversaciones where id = p_conv for update;
   if c.dia <> hoy then c.dia := hoy; c.mensajes_dia := 0; end if;
@@ -941,7 +948,7 @@ begin
   where id = p_conv;
   return jsonb_build_object('ok', true, 'solicitud', sid, 'derivada', p_derivar);
 end $$;
-revoke execute on function public.asistente_turno(text, text, text, text, int, text), public.asistente_responder(text, text),
+revoke execute on function public.asistente_turno(text, text, text, text, int, text, int), public.asistente_responder(text, text),
   public.asistente_registrar(text, text, text, text, text, text, text, boolean, text) from public, anon, authenticated;
 
 -- b) para la herramienta: el asesor toma o devuelve la conversación y escribe (la función envía su mensaje por WhatsApp)

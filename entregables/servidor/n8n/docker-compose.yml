@@ -1,0 +1,46 @@
+# n8n (edición Community, gratuita y autoalojada) detrás de un Cloudflare Tunnel: el equipo no abre ningún puerto a internet
+# y Cloudflare Access pide el correo del equipo antes de mostrar n8n. Sirve en una PC de la oficina, una Raspberry Pi
+# o una máquina «Always Free» de Oracle Cloud.  Uso: cp .env.ejemplo .env  (completar)  →  docker compose up -d
+# Diseño y desarrollo: Pedrojose Andrade Paredes
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:?fija la versión probada en .env}
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${N8N_DOMINIO}
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://${N8N_DOMINIO}/
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?falta la clave de cifrado}   # cifra las credenciales guardadas en n8n
+      - N8N_SECURE_COOKIE=true
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=true          # los flujos no pueden leer las variables del servidor
+      - N8N_RESTRICT_FILE_ACCESS_TO=/home/node/archivos
+      - N8N_RUNNERS_ENABLED=true                   # el código de los flujos corre aislado
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - N8N_TEMPLATES_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - EXECUTIONS_DATA_PRUNE=true                 # borra el detalle de ejecuciones a los 14 días (menos datos personales guardados)
+      - EXECUTIONS_DATA_MAX_AGE=336
+      - GENERIC_TIMEZONE=America/Lima
+      - TZ=America/Lima
+    volumes:
+      - n8n_datos:/home/node/.n8n
+      - ./archivos:/home/node/archivos
+    networks: [interna]
+    security_opt: ["no-new-privileges:true"]
+    # sin «ports»: n8n solo es visible para el túnel
+  tunel:
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:?fija la versión en .env}
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?falta el token del túnel}
+    networks: [interna]
+    depends_on: [n8n]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+volumes:
+  n8n_datos:
+networks:
+  interna:

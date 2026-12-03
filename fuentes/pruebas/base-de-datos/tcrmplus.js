@@ -6,7 +6,8 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
 (async () => { const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 1440, height: 900}}); await c.route(/^https?:/, r => r.abort()); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(T + '&espacio=asesor'); await p.waitForTimeout(3500);
   // espacios
-  const ver = async () => p.evaluate(() => [...document.querySelectorAll('section[id]')].filter(s => getComputedStyle(s).display !== 'none').map(s => s.id));
+  // cada rol tiene su conjunto de pantallas (una a la vez): las que no son de su rol quedan apagadas
+  const ver = async () => p.evaluate(() => [VV_ESP.vista, ...[...document.querySelectorAll('section[id]')].filter(s => !s.classList.contains('esp-off')).map(s => s.id)]);
   let v = await ver(); ok(v[0] === 'inicio' && v.includes('pipeline') && v.includes('chatbot') && v.includes('experiencia3d') && !v.includes('direccion') && !v.includes('conectar'), 'asesor: su inicio, embudo, chatbot y 3D; sin tablero de dirección ni administración');
   await p.evaluate(() => VV_ESP.cambiar('marketing')); await p.waitForTimeout(500); v = await ver();
   ok(v.includes('marketing') && v.includes('segmentos') && !v.includes('proforma') && !v.includes('cobranza'), 'marketing: campañas y segmentos; sin proformas ni cobranza');
@@ -23,6 +24,7 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
   ok(await p.evaluate(() => CLIENTS.length) === n0 + 1 && cl.name === 'Carla Mendoza Ruiz' && cl.phone === '987654321' && cl.stage === 'Visita agendada' && cl.src === 'Asesor virtual 24/7' && cl.interes === 'Inversión', 'chatbot: registra al cliente en el CRM con proyecto, interés, origen y visita');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('vivaldi-clientes-v1')).some(c => c.name === 'Carla Mendoza Ruiz')), 'el cliente del chatbot queda guardado');
   // segmentos
+  await p.evaluate(() => VV_ESP.ver('segmentos')); await p.waitForTimeout(200);
   await p.evaluate(() => { const s = document.querySelector('#segmentos select[data-k=interes]'); s.value = 'Inversión'; s.dispatchEvent(new Event('change', {bubbles: true})); }); await p.waitForTimeout(200);
   const filas = await p.$$eval('#sgB tr', a => a.map(x => x.textContent)); ok(filas.length > 0 && filas.every(f => /Inversión/.test(f)) && filas.some(f => /Carla Mendoza/.test(f)), 'segmentos: filtra por interés e incluye al cliente del chatbot');
   ok(await p.$$eval('#sgF select', a => a.length) === 8, 'segmentos por proyecto, interés, cómo se enteró, contacto, distrito, edad, etapa y temperatura');

@@ -1,0 +1,129 @@
+{
+ "supuestos": {
+  "prefijo": 3000,
+  "msg_cliente": 30,
+  "resp": 90,
+  "contexto": 50,
+  "pensamiento": 150,
+  "llamada_herr": 70,
+  "resultado_herr": 200,
+  "p_herr": 0.4,
+  "turnos": 8,
+  "p_cache_hist": 0.7
+ },
+ "escenarios": {
+  "Claude Opus 5.5 (el que usa hoy el sistema)": {
+   "Bajo": {
+    "conversaciones": 300,
+    "por_conv": 0.08674720000000001,
+    "mes": 26.024160000000002,
+    "mes_soles": 87.4411776,
+    "sin_cache": 64.39680000000003,
+    "tokens_ent": 12163200.0,
+    "tokens_sal": 787200.0
+   },
+   "Medio": {
+    "conversaciones": 1000,
+    "por_conv": 0.0824272,
+    "mes": 82.4272,
+    "mes_soles": 276.95539199999996,
+    "sin_cache": 214.6560000000001,
+    "tokens_ent": 40544000.0,
+    "tokens_sal": 2624000.0
+   },
+   "Alto": {
+    "conversaciones": 3000,
+    "por_conv": 0.07882720000000001,
+    "mes": 236.48160000000004,
+    "mes_soles": 794.5781760000001,
+    "sin_cache": 643.9680000000003,
+    "tokens_ent": 121632000.0,
+    "tokens_sal": 7872000.0
+   }
+  },
+  "Claude Sonnet 5.5": {
+   "Bajo": {
+    "conversaciones": 300,
+    "por_conv": 0.043373600000000005,
+    "mes": 13.012080000000001,
+    "mes_soles": 43.7205888,
+    "sin_cache": 32.198400000000014,
+    "tokens_ent": 12163200.0,
+    "tokens_sal": 787200.0
+   },
+   "Medio": {
+    "conversaciones": 1000,
+    "por_conv": 0.0412136,
+    "mes": 41.2136,
+    "mes_soles": 138.47769599999998,
+    "sin_cache": 107.32800000000005,
+    "tokens_ent": 40544000.0,
+    "tokens_sal": 2624000.0
+   },
+   "Alto": {
+    "conversaciones": 3000,
+    "por_conv": 0.03941360000000001,
+    "mes": 118.24080000000002,
+    "mes_soles": 397.28908800000005,
+    "sin_cache": 321.98400000000015,
+    "tokens_ent": 121632000.0,
+    "tokens_sal": 7872000.0
+   }
+  },
+  "Claude Haiku 5.5": {
+   "Bajo": {
+    "conversaciones": 300,
+    "por_conv": 0.002343735,
+    "mes": 0.7031205,
+    "mes_soles": 2.3624848800000002,
+    "sin_cache": 1.60992,
+    "tokens_ent": 12163200.0,
+    "tokens_sal": 787200.0
+   },
+   "Medio": {
+    "conversaciones": 1000,
+    "por_conv": 0.0022402349999999997,
+    "mes": 2.2402349999999998,
+    "mes_soles": 7.527189599999999,
+    "sin_cache": 5.3664000000000005,
+    "tokens_ent": 40544000.0,
+    "tokens_sal": 2624000.0
+   },
+   "Alto": {
+    "conversaciones": 3000,
+    "por_conv": 0.002153985,
+    "mes": 6.461955000000001,
+    "mes_soles": 21.7121688,
+    "sin_cache": 16.0992,
+    "tokens_ent": 121632000.0,
+    "tokens_sal": 7872000.0
+   }
+  }
+ },
+ "tc": 3.36,
+ "tarifas": {
+  "Claude Opus 5.5 (el que usa hoy el sistema)": {
+   "id": "claude-opus-5-5",
+   "ent": 4.0,
+   "sal": 20.0,
+   "lee": 0.2
+  },
+  "Claude Sonnet 5.5": {
+   "id": "claude-sonnet-5-5",
+   "ent": 2.0,
+   "sal": 10.0,
+   "lee": 0.1
+  },
+  "Claude Haiku 5.5": {
+   "id": "claude-haiku-5-5",
+   "ent": 0.1,
+   "sal": 0.5,
+   "lee": 0.01
+  }
+ },
+ "techo": {
+  "Claude Opus 5.5 (el que usa hoy el sistema)": 709.4448000000001,
+  "Claude Sonnet 5.5": 354.72240000000005,
+  "Claude Haiku 5.5": 19.385865000000003
+ }
+}

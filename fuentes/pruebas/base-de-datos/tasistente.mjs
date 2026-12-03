@@ -44,8 +44,8 @@ const P0 = PEDIDOS[0];
 ok(s === 200 && r.respuesta === 'En La Planicie quedan 2 lotes, desde S/ 35,000.', 'web: consulta el inventario en vivo (2 libres, el vendido no cuenta): ' + JSON.stringify(r));
 ok(P0.model === 'claude-opus-5-5' && P0.betas.includes('server-side-fallback-2026-07-01') && P0.fallbacks === 'default' && P0.output_config.effort === 'low' && P0.cache_control.type === 'ephemeral' && !('tool_choice' in P0),
   'pedido: modelo Opus 5.5, reintento con otro modelo activado, esfuerzo bajo, caché y sin forzar herramientas');
-ok(P0.messages[0].role === 'user' && P0.messages.some(m => m.role === 'system' && /canal web/.test(m.content)) && /Planicie de Asia/.test(P0.system) && !/Vendido 100%/.test(JSON.stringify(P0.tools)), 'contexto: el cliente habla primero, el canal va en un mensaje de sistema y los proyectos en las instrucciones');
-ok(/idioma en que te escribe el cliente/.test(P0.system), 'bilingüe: responde en el idioma del cliente (español o inglés)');
+ok(P0.messages[0].role === 'user' && P0.messages.some(m => m.role === 'system' && /canal web/.test(m.content)) && /Planicie de Asia/.test(P0.system[0].text) && P0.system[0].cache_control.type === 'ephemeral' && !/Vendido 100%/.test(JSON.stringify(P0.tools)), 'contexto: el cliente habla primero, el canal va en un mensaje de sistema y los proyectos en las instrucciones');
+ok(/idioma en que te escribe el cliente/.test(P0.system[0].text), 'bilingüe: responde en el idioma del cliente (español o inglés)');
 const P1 = PEDIDOS[1];
 ok(P1.messages.at(-2).role === 'assistant' && P1.messages.at(-2).content[0].type === 'tool_use' && P1.messages.at(-1).content[0].type === 'tool_result' && P1.messages.at(-1).content[0].tool_use_id === P1.messages.at(-2).content[0].id,
   'bucle: devuelve el resultado de la herramienta con el mismo id y la respuesta anterior sin cambios');
@@ -56,6 +56,7 @@ GUION = [herr('calcular_cuota', {precio: 36000, inicial_porcentaje: 20, meses: 3
 [s, r] = await web(C1, '¿Cuánto pagaría al mes por uno de 36 mil con 20 % a 36 meses?');
 ok(r.respuesta === 'Inicial 7200, cuota 800', 'calcula la cuota sin intereses: ' + r.respuesta);
 ok(PEDIDOS.at(-2).messages.filter(m => m.role !== 'system').map(m => m.role).join(',') === 'user,assistant,user', 'el historial viaja como texto (pregunta, respuesta, pregunta)');
+{ const m = PEDIDOS.at(-2).messages.filter(x => x.role !== 'system'), u = m.at(-1); ok(Array.isArray(u.content) && u.content[0].cache_control.type === 'ephemeral' && typeof m[0].content === 'string', 'caché: el historial hasta el último mensaje del cliente se relee en el siguiente turno'); }
 GUION = [herr('registrar_cliente', {nombre: 'Julia Ramos', celular: '987654321', proyecto: 'La Planicie de Asia', interes: 'visita', dia_visita: 'sábado 29 de noviembre', resumen: 'Busca lote de 200 m²', consentimiento: false}),
   p => { const j = JSON.parse(p.messages.at(-1).content[0].content); return texto(j.ok === false ? '¿Me autorizas a registrar tus datos?' : 'mal'); }];
 [s, r] = await web(C1, 'Quiero visitar el sábado, soy Julia Ramos 987654321');
@@ -115,4 +116,14 @@ ok(q("select estado from conversaciones where id='wa:51912345678'") === 'asesor'
 const n2 = META.length; GUION = [texto('no')]; await wa('51912345678', 'Sí, a las 5', 'wamid.A4'); ok(META.length === n2, 'después, el asistente deja hablar al asesor');
 const anonR = await fetch(M + '/rest/v1/rpc/asistente_turno', {method: 'POST', headers: {apikey: 'anon-test-key', 'Content-Type': 'application/json'}, body: JSON.stringify({p_conv: 'web:intruso-000', p_canal: 'web', p_celular: '', p_texto: 'x'})});
 ok(anonR.status >= 400, 'el público no puede llamar a las funciones internas del asistente');
+// ---------- 8. protecciones de costo y de origen ----------
+process.env.ASISTENTE_TOPE_DIA = '3'; const n3 = PEDIDOS.length; GUION = [texto('no debería llamarse')];
+const [, tp] = await web('web:prueba-tope-0001', 'hola'); ok(PEDIDOS.length === n3 && /te atiende directamente un asesor/.test(tp.respuesta), 'techo diario del canal: al llegar, no llama a la API y deriva a un asesor (nadie puede vaciar la cuenta abriendo chats)');
+process.env.ASISTENTE_TOPE_DIA = '0'; GUION = [];
+process.env.ORIGENES_PERMITIDOS = 'https://vivaldiinmobiliaria.com, https://www.vivaldiinmobiliaria.com';
+const pre = async o => (await atender(new Request('http://x', {method: 'OPTIONS', headers: {origin: o}}))).headers;
+const h1 = await pre('https://www.vivaldiinmobiliaria.com'), h2 = await pre('https://otro-sitio.com');
+ok(h1.get('access-control-allow-origin') === 'https://www.vivaldiinmobiliaria.com' && h2.get('access-control-allow-origin') === 'https://vivaldiinmobiliaria.com' && h1.get('x-content-type-options') === 'nosniff',
+  'solo los dominios de Vivaldi pueden usar el chat desde el navegador');
+delete process.env.ORIGENES_PERMITIDOS;
 meta.close();

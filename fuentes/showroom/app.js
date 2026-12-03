@@ -64,7 +64,8 @@ addEventListener('resize', tamano);
 
 // ---------- recursos ----------
 const blobURL = (b64, tipo) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], {type: tipo})); };
-const URLS = {}; for (const [k, v] of Object.entries(REC)) URLS[k] = blobURL(v, k.endsWith('.hdr') ? 'application/octet-stream' : k.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg');
+// en el hosting los recursos van como archivos aparte (caché de un año); en la versión sin internet, dentro de la página
+const URLS = {}; for (const [k, v] of Object.entries(REC)) URLS[k] = /^(recursos\/|https?:)/.test(v) ? v : blobURL(v, k.endsWith('.hdr') ? 'application/octet-stream' : k.endsWith('.glb') ? 'model/gltf-binary' : 'image/jpeg');
 const texLoader = new THREE.TextureLoader();
 const TAM = {piso: 1.6, deck: 2.2, revest: 2.4, muro: 2.5, pasto: 2.5, arena: 3, asfalto: 3.5, vereda: 2.4, marmol: 1.4, tela: .8, piedra: 2.2};
 function texturas(k) { const t = {}; for (const m of ['color', 'normal', 'rugosidad']) { const key = `tex-${k}-${m}.jpg`; if (!URLS[key]) continue;
