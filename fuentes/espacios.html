@@ -54,20 +54,20 @@ body[data-esp] #vvFiltro.on{display:flex}
   // nombres de módulos como en los CRM inmobiliarios que usa el equipo (Evolta), con lo nuestro encima
   const ESP = {
     asesor: {n: "Asesor", t: "Asesor de ventas", grupos: [
-      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
-      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["segmentos", "Segmentos"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["cobranza", "Separaciones y ventas"]]],
-      ["Seguimiento", [["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"], ["plantillas", "Mensajes listos"]]],
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["metas", "Mi meta del mes"]]],
+      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["segmentos", "Segmentos"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["descuentos", "Descuentos"], ["cobranza", "Separaciones y ventas"]]],
+      ["Seguimiento", [["postventa", "Postventa"], ["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"], ["plantillas", "Mensajes listos"]]],
       ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     marketing: {n: "Marketing", t: "Gestión marketing", grupos: [
       ["Inicio", [["inicio", "Inicio"]]],
-      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
+      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["comisiones", "Referidos y brokers"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
       ["Web y contenido", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     gerencia: {n: "Analista", t: "Analista y gerencia", grupos: [
-      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["panel", "Reporte por asesor"]]],
+      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["panel", "Reporte por asesor"]]],
       ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
-      ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"]]],
+      ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"]]], ["Postventa", [["postventa", "Casos de propietarios"]]],
       ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
@@ -83,7 +83,7 @@ body[data-esp] #vvFiltro.on{display:flex}
 
 
   // ---------- filtros globales: proyecto, cliente y periodo (aplican a inicio, embudo, clientes analizados, segmentos y perfiles) ----------
-  const FILTRABLES = new Set(["inicio", "pipeline", "segmentos", "perfiles", "conversaciones", "chatbot"]);
+  const FILTRABLES = new Set(["inicio", "pipeline", "segmentos", "perfiles", "conversaciones", "chatbot", "metas"]);
   const FL = {proj: "", q: "", per: "todo", desde: "", hasta: ""};
   const fb = document.createElement("div"); fb.id = "vvFiltro"; fb.setAttribute("role", "search"); fb.setAttribute("aria-label", "Filtros");
   fb.innerHTML = `<b>Filtrar</b><label class="es-sr" for="fProj" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Proyecto</label><select id="fProj"></select>
@@ -175,7 +175,7 @@ body[data-esp] #vvFiltro.on{display:flex}
     document.querySelectorAll("main section[id], body > section[id]").forEach(s => { if (["resumen", "contacto"].includes(s.id)) { s.classList.toggle("esp-off", true); s.classList.remove("esp-on"); return; } s.classList.toggle("esp-off", !ids.has(s.id)); s.classList.toggle("esp-on", ids.has(s.id)); });
     const plA = document.getElementById("plA"); if (plA) { if (esp === "asesor" && yo() && !nube()) { if ([...plA.options].some(o => o.value === yo())) { plA.value = yo(); plA.dispatchEvent(new Event("change")); } plA.closest("label") ? plA.hidden = true : plA.hidden = true; } else plA.hidden = false; }
     document.querySelectorAll('nav.top a[href^="#"]').forEach(a => { const t = document.getElementById(a.getAttribute("href").slice(1)); a.hidden = !!(t && t.classList.contains("esp-off")); });
-    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
+    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); document.dispatchEvent(new Event("vv:espacio")); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
   }
   function cambiar(k) { if (!ESP[k] || !puedeCambiar()) return; esp = k; try { localStorage.setItem("vivaldi-espacio", k); } catch (e) {} aplicar(); scrollTo({top: 0}); (typeof toast === "function") && toast("Espacio: " + ESP[k].t); }
   window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(Object.entries(ESP).map(([k, v]) => [k, v.n])), yo, render};

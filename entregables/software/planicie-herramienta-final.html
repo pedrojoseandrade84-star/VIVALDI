@@ -7327,6 +7327,171 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--crmplus-end-->
+<!--ventas-start-->
+<style id="ventas-css">
+/* ---------- venta de lotes: metas, descuentos, postventa y comisiones ---------- */
+.vt-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.vt-k div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.vt-k b{display:block;font-size:1.5rem;color:var(--deep);line-height:1.1}.vt-k span{font-size:.78rem;color:var(--muted)}
+.vt-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end;margin:10px 0 14px}
+.vt-f label{display:grid;gap:5px;font-size:.76rem;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+.vt-f input,.vt-f select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.vt-tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;position:relative}
+.vt-tw table{border-collapse:collapse;width:100%;min-width:720px;font-size:.86rem}
+.vt-tw th{background:var(--deep);color:#fff;text-align:left;padding:9px 10px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.vt-tw td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.vt-bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;position:relative;min-width:120px}
+.vt-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--sea)}.vt-bar u{position:absolute;left:0;top:0;bottom:0;background:var(--sea);opacity:.3;text-decoration:none}
+.vt-st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;background:#EEF2F5;color:#33475B}
+.vt-st.ok{background:#E3F2E8;color:#17643A}.vt-st.pend{background:#FFF1D6;color:#6B4A00}.vt-st.no{background:#FBE5E2;color:#8E2B1F}.vt-st.venc{background:#B4382B;color:#fff}
+.vt-mini{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;margin-right:4px}
+.vt-nota{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+@media (max-width:720px){.vt-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script id="ventas-js">
+// Venta de lotes: metas y pronóstico, aprobación de descuentos, postventa (título, independización, entrega, cuotas)
+// y referidos o brokers con su comisión por lote. Cada rol ve lo suyo. Diseño y desarrollo: Pedrojose Andrade Paredes
+(function () {
+  if (typeof CLIENTS === "undefined") return;
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const S = n => "S/ " + Math.round(n || 0).toLocaleString("es-PE");
+  const say = t => (typeof toast === "function" ? toast(t) : alert(t));
+  const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const mes = () => hoy().slice(0, 7);
+  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const rol = () => (window.VV_ESP ? VV_ESP.actual() : "gerencia");
+  const yo = () => (window.VV_ESP && VV_ESP.yo ? VV_ESP.yo() : "");
+  const esJefe = () => rol() === "gerencia";
+  const mios = L => rol() === "asesor" && yo() ? L.filter(x => x.adv === yo()) : L;
+  const PRECIO = {"La Planicie de Asia": 29000, "Las Terrazas de Cerro Azul": 25000, "La Portada del Sol": 37900, "Lirios del Mar de Asia": 60000, "La Esmeralda de Cerro Azul": 38000};
+  const precio = c => +c.budget || PRECIO[c.proj] || 0;
+  const asesores = () => [...new Set(CLIENTS.map(c => c.adv).filter(Boolean))].sort();
+  const cliente = n => CLIENTS.find(c => c.name === n);
+  const opCli = (filtro = () => true) => mios(CLIENTS).filter(filtro).map(c => `<option>${E(c.name)}</option>`).join("");
+  const CIERRE = ["Separado", "Vendido"];
+  // probabilidad de que el cliente separe este mes según su etapa (referencial: se ajusta con la historia real de Vivaldi)
+  const PROB = {"Nuevo": .05, "Contactado": .15, "Visita agendada": .35, "Separado": 1, "Vendido": 1};
+  const sec = (id, eyebrow, t, lead, cuerpo) => { const s = document.createElement("section"); s.id = id; s.setAttribute("aria-labelledby", id + "T");
+    s.innerHTML = `<div class="sec-head"><div class="eyebrow">${eyebrow}</div><h2 id="${id}T">${t}</h2><p class="lead">${lead}</p></div>${cuerpo}`; return s; };
+  const tabla = (id, cap, cols) => `<div class="vt-tw" tabindex="0" role="region" aria-label="${cap} (se desplaza)"><table><caption class="cx-sr">${cap}</caption><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody id="${id}"></tbody></table></div>`;
+
+  // ---------- datos (en la nube van a sus tablas; sin nube, en este equipo) ----------
+  const K = {metas: "vivaldi-metas-v1", desc: "vivaldi-descuentos-v1", post: "vivaldi-postventa-v1", ref: "vivaldi-referidos-v1"};
+  let METAS = leer(K.metas, {}), DESC = leer(K.desc, []), POST = leer(K.post, []), REF = leer(K.ref, {socios: [], ventas: []});
+  function demo() { if (!CLIENTS.some(c => c.demo)) return; const n = c => (CLIENTS.find(x => x.demo && x.stage === c) || {}).name;
+    if (!Object.keys(METAS).length) { asesores().forEach(a => METAS[a] = 4); escribir(K.metas, METAS); }
+    if (!DESC.length && n("Visita agendada")) { DESC = [{id: 1, cli: n("Visita agendada"), lote: "Mz B · Lt 14", pct: 5, motivo: "Paga la inicial al contado", por: (cliente(n("Visita agendada")) || {}).adv || "", estado: "Pendiente", f: hoy()}]; escribir(K.desc, DESC); }
+    if (!POST.length && n("Vendido")) { POST = [{id: 1, cli: n("Vendido"), lote: "Mz A · Lt 3", tipo: "Título e independización", det: "Pregunta cuándo recibe su título independizado", prio: "Media", estado: "En proceso", f: hoy(), vence: sumar(hoy(), 7)}]; escribir(K.post, POST); }
+    if (!REF.socios.length) { REF.socios = [{n: "Inmobiliaria Sur Brokers", t: "Broker", pct: 3}, {n: "Programa Refiere y gana", t: "Cliente referido", pct: 1}]; escribir(K.ref, REF); } }
+  function sumar(f, d) { const x = new Date(f + "T12:00:00"); let k = 0; while (k < d) { x.setDate(x.getDate() + 1); if (x.getDay() % 6) k++; } return x.toISOString().slice(0, 10); }
+
+  // ---------- 1. metas y pronóstico ----------
+  const mt = sec("metas", "Venta de lotes · Metas", "Metas y pronóstico del mes", "Cuántos lotes separó o vendió cada asesor este mes, cuánto le falta y cuántos lotes se esperan al cierre según su embudo.",
+    `<div class="vt-k" id="mtK"></div>${tabla("mtB", "Metas por asesor", ["Asesor", "Meta (lotes)", "Separados y vendidos", "Avance", "Pronóstico al cierre", "Ventas esperadas"])}
+    <p class="vt-nota">Pronóstico = lotes ya separados + la probabilidad de cada cliente según su etapa (Visita agendada 35 %, Contactado 15 %, Nuevo 5 %). Las probabilidades son referenciales y se ajustan con la historia de Vivaldi.</p>`);
+  function renderMt() { const ms = mes(), L = CLIENTS.filter(c => !window.VV_FILTRO || !VV_FILTRO.estado.proj || c.proj === VV_FILTRO.estado.proj);
+    const ver = rol() === "asesor" && yo() ? [yo()] : asesores(); let T = {g: 0, c: 0, p: 0, s: 0};
+    const filas = ver.map(a => { const A = L.filter(c => c.adv === a), hechos = A.filter(c => CIERRE.includes(c.stage) && String(c.stageAt || c.created || "").slice(0, 7) === ms);
+      const abiertos = A.filter(c => !CIERRE.includes(c.stage)), pr = hechos.length + abiertos.reduce((s, c) => s + (PROB[c.stage] || 0), 0);
+      const soles = hechos.reduce((s, c) => s + precio(c), 0) + abiertos.reduce((s, c) => s + precio(c) * (PROB[c.stage] || 0), 0), g = +METAS[a] || 0;
+      T.g += g; T.c += hechos.length; T.p += pr; T.s += soles;
+      return `<tr><td><b>${E(a)}</b></td><td>${esJefe() ? `<input type="number" min="0" max="99" value="${g}" data-meta="${E(a)}" aria-label="Meta de ${E(a)}" style="width:70px;font:inherit;font-size:16px;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:8px">` : g}</td>
+        <td>${hechos.length}</td><td><div class="vt-bar" role="img" aria-label="${hechos.length} de ${g} lotes; pronóstico ${pr.toFixed(1)}"><u style="width:${Math.min(100, g ? pr / g * 100 : 0)}%"></u><i style="width:${Math.min(100, g ? hechos.length / g * 100 : 0)}%"></i></div></td>
+        <td>${pr.toFixed(1)} lotes ${g ? (pr >= g ? '<span class="vt-st ok">llega</span>' : '<span class="vt-st pend">en riesgo</span>') : ""}</td><td>${S(soles)}</td></tr>`; });
+    mt.querySelector("#mtB").innerHTML = filas.join("") || `<tr><td colspan="6">Aún no hay asesores con clientes.</td></tr>`;
+    mt.querySelector("#mtK").innerHTML = [[`${T.c} de ${T.g}`, "lotes separados o vendidos este mes"], [T.p.toFixed(1), "lotes esperados al cierre del mes"], [T.g ? Math.round(T.c / T.g * 100) + " %" : "—", "avance de la meta"], [S(T.s), "ventas esperadas del mes"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join(""); }
+  mt.addEventListener("change", e => { const i = e.target.closest("[data-meta]"); if (!i || !esJefe()) return; METAS[i.dataset.meta] = Math.max(0, +i.value || 0); escribir(K.metas, METAS); renderMt(); say(`Meta de ${i.dataset.meta}: ${METAS[i.dataset.meta]} lotes`); });
+
+  // ---------- 2. descuentos con aprobación ----------
+  const TOPE_ASESOR = 2;   // hasta 2 % lo da el asesor; más, lo aprueba la gerencia
+  const ds = sec("descuentos", "Venta de lotes · Descuentos", "Descuentos con aprobación", `El asesor puede dar hasta ${TOPE_ASESOR} % de descuento sobre el precio del lote. Más que eso lo pide aquí y la gerencia lo aprueba o rechaza; todo queda registrado.`,
+    `<div class="cx-card"><form class="vt-f" id="dsF"><label>Cliente<select name="cli" required>${""}</select></label><label>Lote (Mz y Lt)<input name="lote" placeholder="Mz B · Lt 14" maxlength="30"></label>
+      <label>Descuento (%)<input name="pct" type="number" min="0.5" max="15" step="0.5" required value="3"></label><label>Motivo<input name="motivo" required maxlength="120" placeholder="Paga la inicial al contado"></label>
+      <button class="cx-b pri" type="submit">Pedir descuento</button></form>
+    ${tabla("dsB", "Pedidos de descuento", ["Fecha", "Cliente y lote", "Precio", "Descuento", "Precio final", "Motivo", "Pidió", "Estado", ""])}</div>`);
+  function renderDs() { ds.querySelector("[name=cli]").innerHTML = opCli(c => !CIERRE.includes(c.stage) || c.stage === "Separado");
+    const L = rol() === "asesor" && yo() ? DESC.filter(d => d.por === yo()) : DESC;
+    ds.querySelector("#dsB").innerHTML = L.slice().reverse().map(d => { const c = cliente(d.cli) || {}, p = precio(c), cls = {Aprobado: "ok", Pendiente: "pend", Rechazado: "no"}[d.estado] || "";
+      return `<tr><td>${E(d.f)}</td><td><b>${E(d.cli)}</b><br><small>${E(c.proj || "")}${d.lote ? " · " + E(d.lote) : ""}</small></td><td>${S(p)}</td><td>${d.pct} %<br><small>${S(p * d.pct / 100)}</small></td><td><b>${S(p * (1 - d.pct / 100))}</b></td>
+        <td>${E(d.motivo)}</td><td>${E(d.por || "—")}</td><td><span class="vt-st ${cls}">${E(d.estado)}</span></td>
+        <td>${d.estado === "Pendiente" && esJefe() ? `<button type="button" class="vt-mini" data-ds="${d.id}" data-a="Aprobado">Aprobar</button><button type="button" class="vt-mini" data-ds="${d.id}" data-a="Rechazado">Rechazar</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="9">Sin pedidos de descuento.</td></tr>`; }
+  ds.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target), pct = +f.get("pct"), c = cliente(f.get("cli")); if (!c) return;
+    const d = {id: Date.now(), cli: c.name, lote: String(f.get("lote") || "").trim(), pct, motivo: String(f.get("motivo")).trim(), por: yo() || c.adv || "", f: hoy(), estado: pct <= TOPE_ASESOR ? "Aprobado" : "Pendiente"};
+    DESC.push(d); escribir(K.desc, DESC); e.target.reset(); renderDs(); renderIni();
+    say(d.estado === "Aprobado" ? `Descuento de ${pct} % aplicado (dentro de tu margen)` : `Pedido enviado a la gerencia: ${pct} % para ${c.name}`); });
+  ds.addEventListener("click", e => { const b = e.target.closest("[data-ds]"); if (!b || !esJefe()) return; const d = DESC.find(x => x.id === +b.dataset.ds); if (!d) return;
+    d.estado = b.dataset.a; d.resuelto = hoy(); escribir(K.desc, DESC); renderDs(); renderIni(); say(`Descuento ${d.estado.toLowerCase()} para ${d.cli}`); });
+
+  // ---------- 3. postventa ----------
+  const TIPOS = {"Título e independización": 10, "Cuotas y pagos": 3, "Entrega del lote": 7, "Obras y áreas comunes": 10, "Reclamo": 15, "Otro": 5};
+  const pv = sec("postventa", "Venta de lotes · Postventa", "Postventa de propietarios", "Lo que piden los clientes que ya separaron o compraron: título e independización, cuotas, entrega del lote, obras. Cada caso tiene plazo en días hábiles y se avisa al cliente por WhatsApp.",
+    `<div class="cx-card"><form class="vt-f" id="pvF"><label>Propietario<select name="cli" required></select></label><label>Lote (Mz y Lt)<input name="lote" placeholder="Mz A · Lt 3" maxlength="30"></label>
+      <label>Tipo<select name="tipo">${Object.keys(TIPOS).map(t => `<option>${t}</option>`).join("")}</select></label><label>Prioridad<select name="prio"><option>Media</option><option>Alta</option><option>Baja</option></select></label>
+      <label style="grid-column:span 2">Detalle<input name="det" required maxlength="200" placeholder="Qué necesita el cliente"></label><button class="cx-b pri" type="submit">Abrir caso</button></form>
+    ${tabla("pvB", "Casos de postventa", ["Abierto", "Propietario y lote", "Tipo", "Detalle", "Plazo", "Estado", ""])}</div>`);
+  function renderPv() { pv.querySelector("[name=cli]").innerHTML = opCli(c => CIERRE.includes(c.stage));
+    const nombres = new Set(mios(CLIENTS).map(c => c.name)), L = POST.filter(p => rol() !== "asesor" || !yo() || nombres.has(p.cli)), h = hoy();
+    pv.querySelector("#pvB").innerHTML = L.slice().sort((a, b) => (a.estado === "Resuelto") - (b.estado === "Resuelto") || a.vence.localeCompare(b.vence)).map(p => { const v = p.estado !== "Resuelto" && p.vence < h;
+      return `<tr><td>${E(p.f)}</td><td><b>${E(p.cli)}</b><br><small>${E((cliente(p.cli) || {}).proj || "")}${p.lote ? " · " + E(p.lote) : ""}</small></td><td>${E(p.tipo)}${p.prio === "Alta" ? ' <span class="vt-st no">alta</span>' : ""}</td><td>${E(p.det)}</td>
+        <td>${v ? `<span class="vt-st venc">vencido ${E(p.vence)}</span>` : E(p.vence)}</td><td><span class="vt-st ${p.estado === "Resuelto" ? "ok" : "pend"}">${E(p.estado)}</span></td>
+        <td>${p.estado !== "Resuelto" ? `<button type="button" class="vt-mini" data-pv="${p.id}" data-a="${p.estado === "Abierto" ? "En proceso" : "Resuelto"}">${p.estado === "Abierto" ? "Tomar" : "Resolver"}</button><button type="button" class="vt-mini" data-pvw="${p.id}">Avisar por WhatsApp</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="7">Sin casos de postventa.</td></tr>`; }
+  pv.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target), t = f.get("tipo");
+    POST.push({id: Date.now(), cli: f.get("cli"), lote: String(f.get("lote") || "").trim(), tipo: t, prio: f.get("prio"), det: String(f.get("det")).trim(), estado: "Abierto", f: hoy(), vence: sumar(hoy(), TIPOS[t] || 5)});
+    escribir(K.post, POST); e.target.reset(); renderPv(); renderIni(); say(`Caso abierto: ${t} · plazo ${TIPOS[t]} días hábiles`); });
+  pv.addEventListener("click", e => { const b = e.target.closest("[data-pv]"), w = e.target.closest("[data-pvw]");
+    if (b) { const p = POST.find(x => x.id === +b.dataset.pv); if (!p) return; p.estado = b.dataset.a; if (p.estado === "Resuelto") p.resuelto = hoy(); escribir(K.post, POST); renderPv(); renderIni(); say(`${p.cli}: ${p.estado}`); }
+    if (w) { const p = POST.find(x => x.id === +w.dataset.pvw), c = p && cliente(p.cli); if (!c) return;
+      const txt = `Hola ${String(c.name).split(" ")[0]}, te escribe Vivaldi Inmobiliaria sobre tu lote${p.lote ? " " + p.lote : ""} en ${c.proj}: tu caso de «${p.tipo}» está ${p.estado.toLowerCase()}. Te avisamos apenas tengamos novedades.`;
+      if (typeof sendWa === "function") sendWa(txt, c.phone); else window.open("https://wa.me/51" + String(c.phone).replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank"); } });
+
+  // ---------- 4. referidos y brokers ----------
+  const rf = sec("comisiones", "Venta de lotes · Referidos", "Referidos, brokers y comisiones", "Inmobiliarias aliadas, brokers y clientes que recomiendan: cada lote que traen queda registrado con su comisión y si ya se pagó.",
+    `<div class="vt-k" id="rfK"></div><div class="cx-card"><h3 style="margin:0 0 6px">Aliados</h3><form class="vt-f" id="rfS"><label>Nombre<input name="n" required maxlength="80"></label><label>Tipo<select name="t"><option>Broker</option><option>Cliente referido</option><option>Colaborador</option></select></label>
+      <label>Comisión (% del precio del lote)<input name="pct" type="number" min="0" max="10" step="0.5" value="3" required></label><button class="cx-b" type="submit">Agregar aliado</button></form>
+      <h3 style="margin:12px 0 6px">Lote traído por un aliado</h3><form class="vt-f" id="rfV"><label>Cliente que separó o compró<select name="cli" required></select></label><label>Aliado<select name="soc" required></select></label><label>Lote (Mz y Lt)<input name="lote" maxlength="30" placeholder="Mz C · Lt 8"></label><button class="cx-b pri" type="submit">Registrar comisión</button></form>
+    ${tabla("rfB", "Comisiones por lote", ["Fecha", "Aliado", "Cliente y lote", "Precio del lote", "Comisión", "Estado", ""])}</div>`);
+  function renderRf() { rf.querySelector("#rfV [name=cli]").innerHTML = opCli(c => CIERRE.includes(c.stage)); rf.querySelector("#rfV [name=soc]").innerHTML = REF.socios.map((s, i) => `<option value="${i}">${E(s.n)} (${s.pct} %)</option>`).join("");
+    const V = REF.ventas.map(v => { const s = REF.socios[v.soc] || {n: "—", pct: 0}, c = cliente(v.cli) || {}; return {...v, s, c, monto: precio(c) * s.pct / 100}; });
+    rf.querySelector("#rfB").innerHTML = V.slice().reverse().map(v => `<tr><td>${E(v.f)}</td><td><b>${E(v.s.n)}</b><br><small>${E(v.s.t || "")}</small></td><td>${E(v.cli)}<br><small>${E(v.c.proj || "")}${v.lote ? " · " + E(v.lote) : ""}</small></td>
+      <td>${S(precio(v.c))}</td><td><b>${S(v.monto)}</b> <small>(${v.s.pct} %)</small></td><td><span class="vt-st ${v.pagado ? "ok" : "pend"}">${v.pagado ? "Pagada " + E(v.pagado) : "Por pagar"}</span></td>
+      <td>${!v.pagado && esJefe() ? `<button type="button" class="vt-mini" data-rf="${v.id}">Marcar pagada</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7">Aún no hay lotes traídos por aliados.</td></tr>`;
+    const por = V.filter(v => !v.pagado).reduce((s, v) => s + v.monto, 0), pag = V.filter(v => v.pagado).reduce((s, v) => s + v.monto, 0);
+    rf.querySelector("#rfK").innerHTML = [[REF.socios.length, "aliados activos"], [V.length, "lotes traídos por aliados"], [S(por), "comisiones por pagar"], [S(pag), "comisiones pagadas"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join(""); }
+  rf.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
+    if (e.target.id === "rfS") { REF.socios.push({n: String(f.get("n")).trim(), t: f.get("t"), pct: +f.get("pct")}); say("Aliado agregado"); }
+    else { REF.ventas.push({id: Date.now(), cli: f.get("cli"), soc: +f.get("soc"), lote: String(f.get("lote") || "").trim(), f: hoy()}); say("Comisión registrada"); }
+    escribir(K.ref, REF); e.target.reset(); renderRf(); });
+  rf.addEventListener("click", e => { const b = e.target.closest("[data-rf]"); if (!b || !esJefe()) return; const v = REF.ventas.find(x => x.id === +b.dataset.rf); if (!v) return; v.pagado = hoy(); escribir(K.ref, REF); renderRf(); say("Comisión marcada como pagada"); });
+
+  // ---------- en el inicio de cada rol: lo pendiente ----------
+  function renderIni() { const ini = document.getElementById("inicio"); if (!ini) return; let box = ini.querySelector("#vtIni");
+    // CRM vacío y sin conexión a la nube: un botón para mostrarlo con datos de ejemplo (en una reunión)
+    let dm = ini.querySelector("#vtDemo"); const vacio = !CLIENTS.length && window.vivaldiDemo && !(window.vivaldiNube && window.vivaldiNube.sesion);
+    if (vacio && !dm) { dm = document.createElement("div"); dm.id = "vtDemo"; dm.className = "cx-card"; dm.style.cssText = "margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-color:var(--sea)";
+      dm.innerHTML = `<p style="margin:0;flex:1 1 260px"><b>El CRM está vacío.</b> Para mostrarlo, cárgalo con clientes, lotes, separaciones y cobranzas de ejemplo (se quitan con un clic).</p><button type="button" class="cx-b pri" id="vtDemoB">Ver con datos de ejemplo</button>`;
+      const h = ini.querySelector(".sec-head"); h ? h.after(dm) : ini.prepend(dm); dm.querySelector("#vtDemoB").onclick = () => window.vivaldiDemo.load(); }
+    if (!vacio && dm) dm.remove();
+    if (!box) { box = document.createElement("div"); box.id = "vtIni"; box.className = "cx-card"; box.style.marginTop = "14px"; ini.appendChild(box); }
+    const nombres = new Set(mios(CLIENTS).map(c => c.name)), h = hoy();
+    const dp = DESC.filter(d => d.estado === "Pendiente" && (esJefe() || d.por === yo() || !yo())).length, pvA = POST.filter(p => p.estado !== "Resuelto" && (rol() !== "asesor" || !yo() || nombres.has(p.cli))), pvV = pvA.filter(p => p.vence < h).length;
+    const it = rol() === "marketing" ? [[`${REF.ventas.length} lotes traídos por aliados`, "comisiones"]] : [[`${dp} descuento${dp === 1 ? "" : "s"} ${esJefe() ? "por aprobar" : "esperando aprobación"}`, "descuentos"], [`${pvA.length} caso${pvA.length === 1 ? "" : "s"} de postventa abiertos${pvV ? ` · ${pvV} vencido${pvV === 1 ? "" : "s"}` : ""}`, "postventa"], [esJefe() ? "Metas y pronóstico del mes" : "Mi meta del mes", "metas"]];
+    box.innerHTML = `<h3 style="margin:0 0 8px">Venta de lotes</h3><div class="cx-chips">${it.map(([t, v]) => `<button type="button" data-vt="${v}">${E(t)}</button>`).join("")}</div>`; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-vt]"); if (!b) return; if (window.VV_ESP) VV_ESP.ver(b.dataset.vt); else document.getElementById(b.dataset.vt).scrollIntoView(); });
+
+  // ubicación: después de separaciones y cobranza
+  const ref = document.getElementById("cobranza") || document.getElementById("pipeline"); ref.after(rf); ref.after(pv); ref.after(ds); ref.after(mt);
+  const todo = () => { demo(); renderMt(); renderDs(); renderPv(); renderRf(); renderIni(); };
+  // el inicio de cada rol se vuelve a dibujar: se repone lo pendiente de la venta de lotes cada vez
+  let cola = 0; function vigilar() { const i = document.getElementById("inicio"); if (!i || i.__vt || !window.MutationObserver) return; i.__vt = true;
+    new MutationObserver(() => { if (cola || i.querySelector("#vtIni")) return; cola = requestAnimationFrame(() => { cola = 0; renderIni(); }); }).observe(i, {childList: true, subtree: true}); renderIni(); }
+  document.addEventListener("vv:espacio", vigilar); document.addEventListener("DOMContentLoaded", vigilar); setTimeout(vigilar, 0);
+  todo(); document.addEventListener("vivaldi:datos", todo); document.addEventListener("vv:filtro", renderMt); document.addEventListener("vv:espacio", todo);
+  addEventListener("storage", e => { if (Object.values(K).includes(e.key)) { METAS = leer(K.metas, {}); DESC = leer(K.desc, []); POST = leer(K.post, []); REF = leer(K.ref, {socios: [], ventas: []}); todo(); } });
+  window.vvVentas = {render: todo, get metas() { return METAS; }, get descuentos() { return DESC; }, get postventa() { return POST; }, get referidos() { return REF; }, TOPE_ASESOR};
+})();
+</script>
+<!--ventas-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
@@ -7383,20 +7548,20 @@ body[data-esp] #vvFiltro.on{display:flex}
   // nombres de módulos como en los CRM inmobiliarios que usa el equipo (Evolta), con lo nuestro encima
   const ESP = {
     asesor: {n: "Asesor", t: "Asesor de ventas", grupos: [
-      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
-      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["segmentos", "Segmentos"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["cobranza", "Separaciones y ventas"]]],
-      ["Seguimiento", [["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"], ["plantillas", "Mensajes listos"]]],
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["metas", "Mi meta del mes"]]],
+      ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["segmentos", "Segmentos"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["descuentos", "Descuentos"], ["cobranza", "Separaciones y ventas"]]],
+      ["Seguimiento", [["postventa", "Postventa"], ["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"], ["plantillas", "Mensajes listos"]]],
       ["Mostrar en 3D", [["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     marketing: {n: "Marketing", t: "Gestión marketing", grupos: [
       ["Inicio", [["inicio", "Inicio"]]],
-      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
+      ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["comisiones", "Referidos y brokers"], ["segmentos", "Segmentos de clientes"], ["chatbot", "Chatbot de ventas"], ["conversaciones", "WhatsApp 24/7"], ["web", "Web y páginas"]]],
       ["Web y contenido", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     gerencia: {n: "Analista", t: "Analista y gerencia", grupos: [
-      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["panel", "Reporte por asesor"]]],
+      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["panel", "Reporte por asesor"]]],
       ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
-      ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"]]],
+      ["Gestión cobranzas", [["cobranza", "Separaciones, ventas y cobranza"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"]]], ["Postventa", [["postventa", "Casos de propietarios"]]],
       ["Gestión marketing", [["marketing", "Presupuesto y medios de llegada"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
@@ -7412,7 +7577,7 @@ body[data-esp] #vvFiltro.on{display:flex}
 
 
   // ---------- filtros globales: proyecto, cliente y periodo (aplican a inicio, embudo, clientes analizados, segmentos y perfiles) ----------
-  const FILTRABLES = new Set(["inicio", "pipeline", "segmentos", "perfiles", "conversaciones", "chatbot"]);
+  const FILTRABLES = new Set(["inicio", "pipeline", "segmentos", "perfiles", "conversaciones", "chatbot", "metas"]);
   const FL = {proj: "", q: "", per: "todo", desde: "", hasta: ""};
   const fb = document.createElement("div"); fb.id = "vvFiltro"; fb.setAttribute("role", "search"); fb.setAttribute("aria-label", "Filtros");
   fb.innerHTML = `<b>Filtrar</b><label class="es-sr" for="fProj" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Proyecto</label><select id="fProj"></select>
@@ -7504,7 +7669,7 @@ body[data-esp] #vvFiltro.on{display:flex}
     document.querySelectorAll("main section[id], body > section[id]").forEach(s => { if (["resumen", "contacto"].includes(s.id)) { s.classList.toggle("esp-off", true); s.classList.remove("esp-on"); return; } s.classList.toggle("esp-off", !ids.has(s.id)); s.classList.toggle("esp-on", ids.has(s.id)); });
     const plA = document.getElementById("plA"); if (plA) { if (esp === "asesor" && yo() && !nube()) { if ([...plA.options].some(o => o.value === yo())) { plA.value = yo(); plA.dispatchEvent(new Event("change")); } plA.closest("label") ? plA.hidden = true : plA.hidden = true; } else plA.hidden = false; }
     document.querySelectorAll('nav.top a[href^="#"]').forEach(a => { const t = document.getElementById(a.getAttribute("href").slice(1)); a.hidden = !!(t && t.classList.contains("esp-off")); });
-    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
+    render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); document.dispatchEvent(new Event("vv:espacio")); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
   }
   function cambiar(k) { if (!ESP[k] || !puedeCambiar()) return; esp = k; try { localStorage.setItem("vivaldi-espacio", k); } catch (e) {} aplicar(); scrollTo({top: 0}); (typeof toast === "function") && toast("Espacio: " + ESP[k].t); }
   window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(Object.entries(ESP).map(([k, v]) => [k, v.n])), yo, render};
@@ -7590,6 +7755,8 @@ body[data-esp] #vvFiltro.on{display:flex}
     pipeline: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>', conversaciones: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     perfiles: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5"/><path d="M14 20v-5m4 5v-8m4 8v-3"/>',
     accesos: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M7 21h10"/>',
+    metas: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', descuentos: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="M10 15l5-5"/>',
+    postventa: '<path d="M4 20V9l8-5 8 5v11z"/><path d="M9 20v-5h6v5"/><path d="M12 9v2"/>', comisiones: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7M14 15.5c2.6-.5 5.5.6 6.5 3.5"/>',
     inicio: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', segmentos: '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l7 5"/>', chatbot: '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>', experiencia3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>', visitas: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     cobranza: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>', panel: '<path d="M4 20V4m0 16h16"/><path d="M8 15l3-4 3 2 5-6"/>',

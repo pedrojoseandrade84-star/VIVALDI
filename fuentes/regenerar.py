@@ -19,6 +19,7 @@ MODS = {'growth-sync': open(D + '/sync.html', encoding='utf-8').read().strip(),
         'pipeline': open(D + '/pipeline.html', encoding='utf-8').read().strip(),
         'growth-demo': open(D + '/demo.html', encoding='utf-8').read().strip(),
         'crmplus': open(D + '/crmplus.html', encoding='utf-8').read().strip(),
+        'ventas': open(D + '/ventas.html', encoding='utf-8').read().strip(),
         'espacios': open(D + '/espacios.html', encoding='utf-8').read().strip(),
         'interfaz': open(D + '/interfaz.html', encoding='utf-8').read().strip(),
         'gestion': open(D + '/gestion.html', encoding='utf-8').read().strip().replace('/*PROYECTOS*/null', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))}
