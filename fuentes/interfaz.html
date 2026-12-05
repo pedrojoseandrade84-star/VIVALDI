@@ -4,35 +4,56 @@
 :root{--bg:#F5F2EC;--surface:#FFFFFF;--ink:#122130;--muted:#55636D;--line:#E2DCD1;--sea:#0E5F73;--sea-soft:#DCECEE;--sun:#D49A2E;--sun-soft:#F7ECD6;--deep:#0C2433;--good:#1E7B4F;--warn:#8A5A0B;--bad:#B4382B;--comp:#A9B3B5;--sbw:264px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0A141C;--surface:#111E29;--ink:#E8EEF2;--muted:#9DB0BE;--line:#22364A;--sea:#6FBBD0;--sea-soft:#163240;--sun:#E9B44C;--sun-soft:#3A2F15}}
 ::selection{background:var(--sea);color:#fff}
-/* barra lateral (computadora) */
-#vvSide{display:none}
+/* barra lateral: fija en computadora, menú deslizable en celular y tablet */
+#vvSide{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:var(--sbw);z-index:40;background:#0C1F2C;color:#C9D6DF;border-right:1px solid #0A1822}
+#vvSide .sb-top{padding:20px 18px 12px}
+#vvSide .sb-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+#vvSide .sb-brand img{height:22px}#vvSide .sb-brand span{font-size:.62rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E9B44C;line-height:1.25;border-left:1px solid rgba(255,255,255,.18);padding-left:10px}
+#vvSide .sb-search{display:flex;align-items:center;gap:10px;width:100%;margin-top:18px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#AFC0CC;font:inherit;font-size:.88rem;cursor:pointer;text-align:left}
+#vvSide .sb-search:hover{background:rgba(255,255,255,.09);color:#fff}
+#vvSide .sb-search kbd{margin-left:auto;font:inherit;font-size:.7rem;font-weight:700;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:2px 6px;color:#C9D6DF}
+#vvSide nav{flex:1;overflow-y:auto;padding:6px 10px 16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+#vvSide .sb-g{font-size:.64rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#7F95A5;padding:16px 10px 6px}
+#vvSide a{display:flex;align-items:center;gap:11px;min-height:38px;padding:0 10px;border-radius:9px;color:#C9D6DF;text-decoration:none;font-size:.9rem;font-weight:500;position:relative}
+#vvSide a svg{width:18px;height:18px;flex:none;opacity:.8}
+#vvSide a:hover{background:rgba(255,255,255,.06);color:#fff}
+#vvSide a.on{background:rgba(255,255,255,.1);color:#fff;font-weight:700}
+#vvSide a.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#E9B44C}
+#vvSide a .ct{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:.72rem;font-weight:800;display:grid;place-items:center}
+#vvSide a .ct.hot{background:#B83A28}
+#vvSide details summary{list-style:none;cursor:pointer}#vvSide details summary::-webkit-details-marker{display:none}
+#vvSide details summary.sb-g{display:flex;align-items:center;justify-content:space-between}
+#vvSide details summary.sb-g::after{content:"+";font-size:.9rem;letter-spacing:0}#vvSide details[open] summary.sb-g::after{content:"−"}
+#vvSide .sb-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:.74rem;color:#7F95A5;line-height:1.45}
+#vvSide a:focus-visible,#vvSide .sb-search:focus-visible,#vvSide summary:focus-visible{outline:2px solid #E9B44C;outline-offset:2px}
 @media (min-width:1200px){
   body.vv-app{padding-left:var(--sbw)}
   body.vv-app nav.top{display:none}
   body.vv-app section[id]{scroll-margin-top:22px}
   body.vv-app #nubeBtn{left:calc(var(--sbw) + 14px)}
-  #vvSide{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:var(--sbw);z-index:40;background:#0C1F2C;color:#C9D6DF;border-right:1px solid #0A1822}
-  #vvSide .sb-top{padding:20px 18px 12px}
-  #vvSide .sb-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
-  #vvSide .sb-brand img{height:22px}#vvSide .sb-brand span{font-size:.62rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E9B44C;line-height:1.25;border-left:1px solid rgba(255,255,255,.18);padding-left:10px}
-  #vvSide .sb-search{display:flex;align-items:center;gap:10px;width:100%;margin-top:18px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#AFC0CC;font:inherit;font-size:.88rem;cursor:pointer;text-align:left}
-  #vvSide .sb-search:hover{background:rgba(255,255,255,.09);color:#fff}
-  #vvSide .sb-search kbd{margin-left:auto;font:inherit;font-size:.7rem;font-weight:700;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:2px 6px;color:#C9D6DF}
-  #vvSide nav{flex:1;overflow-y:auto;padding:6px 10px 16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
-  #vvSide .sb-g{font-size:.64rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#7F95A5;padding:16px 10px 6px}
-  #vvSide a{display:flex;align-items:center;gap:11px;min-height:38px;padding:0 10px;border-radius:9px;color:#C9D6DF;text-decoration:none;font-size:.9rem;font-weight:500;position:relative}
-  #vvSide a svg{width:18px;height:18px;flex:none;opacity:.8}
-  #vvSide a:hover{background:rgba(255,255,255,.06);color:#fff}
-  #vvSide a.on{background:rgba(255,255,255,.1);color:#fff;font-weight:700}
-  #vvSide a.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#E9B44C}
-  #vvSide a .ct{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:.72rem;font-weight:800;display:grid;place-items:center}
-  #vvSide a .ct.hot{background:#B83A28}
-  #vvSide details summary{list-style:none;cursor:pointer}#vvSide details summary::-webkit-details-marker{display:none}
-  #vvSide details summary.sb-g{display:flex;align-items:center;justify-content:space-between}
-  #vvSide details summary.sb-g::after{content:"+";font-size:.9rem;letter-spacing:0}#vvSide details[open] summary.sb-g::after{content:"−"}
-  #vvSide .sb-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:.74rem;color:#7F95A5;line-height:1.45}
-  #vvSide a:focus-visible,#vvSide .sb-search:focus-visible,#vvSide summary:focus-visible{outline:2px solid #E9B44C;outline-offset:2px}
+  #vvTop,#vvBar,#vvVelo,#vvSide .sb-x{display:none!important}
 }
+@media (max-width:1199.98px){
+  #vvSide{width:min(86vw,320px);z-index:130;transform:translateX(-102%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+  #vvSide.abierto{transform:none;visibility:visible;transition:transform .22s ease;box-shadow:12px 0 40px rgba(0,0,0,.3)}
+  #vvSide .sb-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#vvSide .sb-x{margin-left:auto;min-width:44px;min-height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+  #vvSide .sb-search{margin-top:12px}#vvSide .sb-search kbd{display:none}#vvSide a{min-height:46px;font-size:.98rem}
+  #vvVelo{position:fixed;inset:0;z-index:125;background:rgba(6,14,20,.5);display:none}#vvVelo.on{display:block}
+  body.vv-app nav.top{display:none}
+  #vvTop{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;min-height:56px;padding:0 6px 0 14px;background:#0C1F2C;color:#fff}
+  #vvTop img{height:19px;flex:none}#vvTop .t{flex:1;min-width:0;font-size:.8rem;font-weight:600;color:#E9B44C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid rgba(255,255,255,.2);padding-left:10px;margin-left:4px}
+  #vvTop button{min-width:44px;min-height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#fff;cursor:pointer}#vvTop button svg{width:22px;height:22px}
+  #vvBar{position:fixed;left:0;right:0;bottom:0;z-index:58;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #vvBar button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:0;background:none;color:var(--muted);font:inherit;font-size:.7rem;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #vvBar button svg{width:22px;height:22px}#vvBar button[aria-current="page"]{color:var(--sea)}#vvBar button[aria-current="page"] svg{stroke-width:2.2}
+  #vvBar button.pri span.ic{width:42px;height:30px;border-radius:10px;background:var(--sea);color:#fff;display:grid;place-items:center}#vvBar button.pri svg{width:20px;height:20px}
+  body.vv-app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  body.vv-app #vvFab{display:none}
+  body.vv-app #nubeBtn,body.vv-app #demoBar{bottom:calc(env(safe-area-inset-bottom,0px) + 72px)!important}
+}
+/* dentro de la herramienta el título de cada pantalla basta: sin rótulos encima ni textos de presentación grandes */
+body.vv-app main section .sec-head > .eyebrow,body.vv-app main section > .eyebrow:first-child{display:none}
+body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-width:72ch}
 /* buscador universal */
 #vvCmd{position:fixed;inset:0;z-index:200;background:rgba(6,14,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
 #vvCmd.on{display:flex;animation:cmdIn .16s ease-out}
@@ -57,7 +78,7 @@
 .vv-flash{animation:vvFlash 2.2s ease-out}
 @keyframes vvFlash{0%,30%{background:var(--sun-soft);box-shadow:0 0 0 3px var(--sun)}100%{background:inherit;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){#vvCmd.on,.vv-flash{animation:none}}
-@media print{#vvSide,#vvCmd,#vvFab{display:none!important}body.vv-app{padding-left:0}}
+@media print{#vvSide,#vvCmd,#vvFab,#vvTop,#vvBar,#vvVelo{display:none!important}body.vv-app{padding-left:0}}
 </style>
 <script>
 /* Interfaz tipo app: barra lateral por tareas, buscador universal (Ctrl+K) y accesos rápidos. Diseño y desarrollo: Pedrojose Andrade Paredes */
@@ -80,9 +101,11 @@
     plantillas: '<path d="M4 5h16v11H8l-4 4z"/>', objeciones: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.5-1.5 1-1.5 2M12 17h.01"/>',
     gestion: '<path d="M12 3l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/>', conectar: '<path d="M9 7V3m6 4V3M7 7h10v4a5 5 0 01-10 0z"/><path d="M12 16v5"/>',
     datos: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 01-4 0v-.1a1.6 1.6 0 00-2.7-1.1l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 003 15.3H3a2 2 0 010-4h.1A1.6 1.6 0 004.6 9l-.1-.1a2 2 0 112.8-2.8l.1.1A1.6 1.6 0 0010 5.1V5a2 2 0 014 0v.1a1.6 1.6 0 002.7 1.1l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00.3 1.8"/>',
+    contenido: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', mas: '<path d="M4 7h16M4 12h16M4 17h16"/>', nuevo: '<path d="M12 5v14M5 12h14"/>',
     marketing: '<path d="M3 11v2a2 2 0 002 2h2l5 4V5L7 9H5a2 2 0 00-2 2z"/><path d="M16 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>', analisis: '<path d="M4 20h16M7 16v-4m5 4V8m5 8v-6"/>'
   };
+  I.buscar = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>';
   const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || I.analisis}</svg>`;
   const GROUPS0 = [
     ["Gerencia", [["direccion", "Tablero de dirección"], ["marketing", "Marketing y campañas"], ["hoy", "Agenda de hoy"]]],
@@ -121,6 +144,7 @@
       h += fold ? `<details><summary class="sb-g">${g}</summary>${links}</details>` : `<div class="sb-g">${g}</div>${links}`; });
     const EV = window.VV_ESP; if (EV && EV.puedeCambiar()) { const ns = EV.nombres(); h = h.replace('<nav', `<div style="padding:0 18px"><div class="sb-esp" role="group" aria-label="Espacio de trabajo">${Object.entries(ns).map(([k, n]) => `<button type="button" data-esp="${k}" aria-pressed="${k === EV.actual()}">${n}</button>`).join("")}</div></div><nav`); }
     else if (EV) h = h.replace('<nav', `<div style="padding:0 18px" class="sb-who">${E(EV.yo() || "")}</div><nav`);
+    h = h.replace('</a>\n      <button type="button" class="sb-search"', '</a><button type="button" class="sb-x" id="vvSideX" aria-label="Cerrar menú">Cerrar</button>\n      <button type="button" class="sb-search"');
     side.innerHTML = h + `</nav><div class="sb-foot">Vivaldi Inmobiliaria · Diseño y desarrollo: Pedrojose Andrade Paredes</div>`;
     document.body.prepend(side); document.body.classList.add("vv-app");
     // la sección que se está viendo queda marcada
@@ -129,14 +153,37 @@
     io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; marks.forEach(a => a.classList.toggle("on", a.dataset.s === en.target.id));
       const a = byId[en.target.id]; if (a) { const d = a.closest("details"); if (d && !d.open) d.open = true; } }), {rootMargin: "-30% 0px -65% 0px"});
     all.forEach(s => io.observe(s));
-    side.addEventListener("click", e => { const be = e.target.closest("[data-esp]"); if (be && window.VV_ESP) return window.VV_ESP.cambiar(be.dataset.esp); const a = e.target.closest("a[data-s]"); if (!a) return; e.preventDefault(); go(a.dataset.s); });
-    side.querySelector("#vvSearchBtn").addEventListener("click", open);
+    side.addEventListener("click", e => { if (e.target.closest("#vvSideX")) return menu(false); const be = e.target.closest("[data-esp]"); if (be && window.VV_ESP) { menu(false); return window.VV_ESP.cambiar(be.dataset.esp); } const a = e.target.closest("a[data-s]"); if (!a) return; e.preventDefault(); menu(false); go(a.dataset.s); });
+    side.querySelector("#vvSearchBtn").addEventListener("click", () => { menu(false); open(); });
+    movil();
     counts(); setInterval(counts, 20000); document.addEventListener("vivaldi:datos", counts); addEventListener("storage", counts);
     // botón flotante de búsqueda en celular
     if (document.getElementById("vvFab")) return;
     const fab = document.createElement("button"); fab.id = "vvFab"; fab.type = "button"; fab.setAttribute("aria-label", "Buscar o ir a una sección");
     fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'; fab.addEventListener("click", open); document.body.appendChild(fab);
   }
+  // ---------- celular y tablet: barra superior, menú deslizable y barra inferior por área ----------
+  const BARRA = {ventas: [["inicio", "Inicio"], ["pipeline", "Embudo"], ["+", "Nuevo"], ["hoy", "Agenda"]], audiovisual: [["inicio", "Inicio"], ["contenido", "Contenido"], ["experiencia3d", "3D"], ["accesos", "Web"]],
+    analitica: [["inicio", "Inicio"], ["marketing", "Canales"], ["segmentos", "Segmentos"], ["direccion", "Tablero"]], gerencia: [["inicio", "Inicio"], ["direccion", "Tablero"], ["pipeline", "Embudo"], ["descuentos", "Aprobar"]]};
+  function menu(on) { const sd = document.getElementById("vvSide"), v = document.getElementById("vvVelo"); if (!sd) return; sd.classList.toggle("abierto", on); if (v) v.classList.toggle("on", on);
+    document.documentElement.style.overflow = on && innerWidth < 1200 ? "hidden" : ""; if (on) setTimeout(() => (sd.querySelector("a.on") || sd.querySelector("a[data-s]"))?.focus(), 50); else if (menu.from) menu.from.focus(); }
+  function movil() { const logo = document.querySelector("nav.top .brand img"), EV = window.VV_ESP;
+    let top = document.getElementById("vvTop"); if (!top) { top = document.createElement("header"); top.id = "vvTop";
+      top.innerHTML = `${logo ? `<img src="${logo.src}" alt="Vivaldi Inmobiliaria">` : "<b>Vivaldi</b>"}<span class="t"></span><button type="button" data-a="buscar" aria-label="Buscar cliente, lote o sección">${icon("buscar")}</button><button type="button" data-a="menu" aria-label="Abrir menú" aria-controls="vvSide">${icon("mas")}</button>`;
+      document.body.prepend(top); top.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "buscar") open(); else { menu.from = b; menu(true); } }); }
+    top.querySelector(".t").textContent = EV && EV.nombre ? EV.nombre() : "Herramienta de ventas";
+    let velo = document.getElementById("vvVelo"); if (!velo) { velo = document.createElement("div"); velo.id = "vvVelo"; velo.addEventListener("click", () => menu(false)); document.body.appendChild(velo); }
+    let bar = document.getElementById("vvBar"); if (!bar) { bar = document.createElement("nav"); bar.id = "vvBar"; bar.setAttribute("aria-label", "Accesos principales"); document.body.appendChild(bar);
+      bar.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.s;
+        if (k === "menu") { menu.from = b; return menu(true); }
+        if (k === "+") return go("clientes", () => { const n = document.getElementById("cName"); if (n) { n.scrollIntoView({block: "center"}); n.focus(); } });
+        go(k); marcar(); }); }
+    const area = EV ? EV.actual() : "gerencia", its = (BARRA[area] || BARRA.gerencia).filter(([k]) => k === "+" || document.getElementById(k));
+    bar.innerHTML = its.map(([k, t]) => k === "+" ? `<button type="button" class="pri" data-s="+"><span class="ic">${icon("nuevo")}</span>${t}</button>` : `<button type="button" data-s="${k}">${icon(I[k] ? k : "analisis")}${t}</button>`).join("") + `<button type="button" data-s="menu" aria-controls="vvSide">${icon("mas")}Menú</button>`;
+    bar.style.gridTemplateColumns = `repeat(${its.length + 1},1fr)`; marcar(); }
+  function marcar() { const v = window.VV_ESP ? VV_ESP.vista : ""; document.querySelectorAll("#vvBar button[data-s]").forEach(b => b.dataset.s === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); }
+  addEventListener("hashchange", marcar); document.addEventListener("click", () => setTimeout(marcar, 0));
+  addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("vvSide")?.classList.contains("abierto")) menu(false); });
   function counts() { const set = (k, n, hot) => { const el = document.querySelector(`#vvSide [data-ct="${k}"]`); if (!el) return; el.hidden = !n; el.textContent = n; el.classList.toggle("hot", !!hot); };
     const nb = document.getElementById("hoyNb"); set("hoy", nb && !nb.hidden ? +nb.textContent || 0 : 0, true);
     if (typeof CLIENTS !== "undefined") set("clientes", CLIENTS.filter(c => c.stage !== "Vendido" && c.stage !== "Descartado").length);

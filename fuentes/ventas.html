@@ -18,10 +18,13 @@
 .vt-mini{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;margin-right:4px}
 .vt-nota{font-size:.82rem;color:var(--muted);margin:8px 0 0}
 @media (max-width:720px){.vt-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.vt-tw{border:0;overflow:visible}.vt-tw table{min-width:0}.vt-tw thead{display:none}.vt-tw tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--surface)}
+  .vt-tw td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.vt-tw td[data-l]::before{content:attr(data-l);font-size:.8rem;font-weight:600;color:var(--muted);text-align:left}
+  .vt-tw td:empty{display:none}.vt-tw td[colspan]{display:block;text-align:left}.vt-tw td .vt-mini{min-height:40px}.vt-f{grid-template-columns:1fr 1fr}.vt-f label[style*="span 2"]{grid-column:1/-1}.vt-f button{grid-column:1/-1;min-height:46px}}
 </style>
 <script id="ventas-js">
 // Venta de lotes: metas y pronóstico, aprobación de descuentos, postventa (título, independización, entrega, cuotas)
-// y referidos o brokers con su comisión por lote. Cada rol ve lo suyo. Diseño y desarrollo: Pedrojose Andrade Paredes
+// referidos o brokers con su comisión por lote y calendario de contenido (marketing audiovisual). Cada área ve lo suyo. Diseño y desarrollo: Pedrojose Andrade Paredes
 (function () {
   if (typeof CLIENTS === "undefined") return;
   const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -34,7 +37,7 @@
   const rol = () => (window.VV_ESP ? VV_ESP.actual() : "gerencia");
   const yo = () => (window.VV_ESP && VV_ESP.yo ? VV_ESP.yo() : "");
   const esJefe = () => rol() === "gerencia";
-  const mios = L => rol() === "asesor" && yo() ? L.filter(x => x.adv === yo()) : L;
+  const mios = L => rol() === "ventas" && yo() ? L.filter(x => x.adv === yo()) : L;
   const PRECIO = {"La Planicie de Asia": 29000, "Las Terrazas de Cerro Azul": 25000, "La Portada del Sol": 37900, "Lirios del Mar de Asia": 60000, "La Esmeralda de Cerro Azul": 38000};
   const precio = c => +c.budget || PRECIO[c.proj] || 0;
   const asesores = () => [...new Set(CLIENTS.map(c => c.adv).filter(Boolean))].sort();
@@ -44,16 +47,21 @@
   // probabilidad de que el cliente separe este mes según su etapa (referencial: se ajusta con la historia real de Vivaldi)
   const PROB = {"Nuevo": .05, "Contactado": .15, "Visita agendada": .35, "Separado": 1, "Vendido": 1};
   const sec = (id, eyebrow, t, lead, cuerpo) => { const s = document.createElement("section"); s.id = id; s.setAttribute("aria-labelledby", id + "T");
-    s.innerHTML = `<div class="sec-head"><div class="eyebrow">${eyebrow}</div><h2 id="${id}T">${t}</h2><p class="lead">${lead}</p></div>${cuerpo}`; return s; };
+    s.innerHTML = `<div class="sec-head"><h2 id="${id}T">${t}</h2><p>${lead}</p></div>${cuerpo}`; return s; };
   const tabla = (id, cap, cols) => `<div class="vt-tw" tabindex="0" role="region" aria-label="${cap} (se desplaza)"><table><caption class="cx-sr">${cap}</caption><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody id="${id}"></tbody></table></div>`;
 
   // ---------- datos (en la nube van a sus tablas; sin nube, en este equipo) ----------
-  const K = {metas: "vivaldi-metas-v1", desc: "vivaldi-descuentos-v1", post: "vivaldi-postventa-v1", ref: "vivaldi-referidos-v1"};
-  let METAS = leer(K.metas, {}), DESC = leer(K.desc, []), POST = leer(K.post, []), REF = leer(K.ref, {socios: [], ventas: []});
+  const K = {metas: "vivaldi-metas-v1", desc: "vivaldi-descuentos-v1", post: "vivaldi-postventa-v1", ref: "vivaldi-referidos-v1", cont: "vivaldi-contenido-v1"};
+  let METAS = leer(K.metas, {}), DESC = leer(K.desc, []), POST = leer(K.post, []), REF = leer(K.ref, {socios: [], ventas: []}), CONT = leer(K.cont, []);
   function demo() { if (!CLIENTS.some(c => c.demo)) return; const n = c => (CLIENTS.find(x => x.demo && x.stage === c) || {}).name;
     if (!Object.keys(METAS).length) { asesores().forEach(a => METAS[a] = 4); escribir(K.metas, METAS); }
     if (!DESC.length && n("Visita agendada")) { DESC = [{id: 1, cli: n("Visita agendada"), lote: "Mz B · Lt 14", pct: 5, motivo: "Paga la inicial al contado", por: (cliente(n("Visita agendada")) || {}).adv || "", estado: "Pendiente", f: hoy()}]; escribir(K.desc, DESC); }
     if (!POST.length && n("Vendido")) { POST = [{id: 1, cli: n("Vendido"), lote: "Mz A · Lt 3", tipo: "Título e independización", det: "Pregunta cuándo recibe su título independizado", prio: "Media", estado: "En proceso", f: hoy(), vence: sumar(hoy(), 7)}]; escribir(K.post, POST); }
+    if (!CONT.length) { const P = Object.keys(PRECIO); CONT = [
+        {id: 1, f: sumar(hoy(), 1), red: "Instagram", formato: "Reel", proj: P[0], tema: "Recorrido con dron por las calles y el parque", resp: "Audiovisual", estado: "Por aprobar", url: ""},
+        {id: 2, f: sumar(hoy(), 3), red: "TikTok", formato: "Video corto", proj: P[3], tema: "Cuánto cuesta un lote frente al mar en 2026", resp: "Audiovisual", estado: "En producción", url: ""},
+        {id: 3, f: sumar(hoy(), 5), red: "Facebook", formato: "Carrusel", proj: P[1], tema: "Separa tu lote con S/ 1,000: cómo funciona", resp: "Audiovisual", estado: "Idea", url: ""},
+        {id: 4, f: hoy().slice(0, 8) + "01", red: "Instagram", formato: "Testimonio", proj: P[2], tema: "Familia propietaria cuenta su compra", resp: "Audiovisual", estado: "Publicado", url: ""}]; escribir(K.cont, CONT); }
     if (!REF.socios.length) { REF.socios = [{n: "Inmobiliaria Sur Brokers", t: "Broker", pct: 3}, {n: "Programa Refiere y gana", t: "Cliente referido", pct: 1}]; escribir(K.ref, REF); } }
   function sumar(f, d) { const x = new Date(f + "T12:00:00"); let k = 0; while (k < d) { x.setDate(x.getDate() + 1); if (x.getDay() % 6) k++; } return x.toISOString().slice(0, 10); }
 
@@ -62,7 +70,7 @@
     `<div class="vt-k" id="mtK"></div>${tabla("mtB", "Metas por asesor", ["Asesor", "Meta (lotes)", "Separados y vendidos", "Avance", "Pronóstico al cierre", "Ventas esperadas"])}
     <p class="vt-nota">Pronóstico = lotes ya separados + la probabilidad de cada cliente según su etapa (Visita agendada 35 %, Contactado 15 %, Nuevo 5 %). Las probabilidades son referenciales y se ajustan con la historia de Vivaldi.</p>`);
   function renderMt() { const ms = mes(), L = CLIENTS.filter(c => !window.VV_FILTRO || !VV_FILTRO.estado.proj || c.proj === VV_FILTRO.estado.proj);
-    const ver = rol() === "asesor" && yo() ? [yo()] : asesores(); let T = {g: 0, c: 0, p: 0, s: 0};
+    const ver = rol() === "ventas" && yo() ? [yo()] : asesores(); let T = {g: 0, c: 0, p: 0, s: 0};
     const filas = ver.map(a => { const A = L.filter(c => c.adv === a), hechos = A.filter(c => CIERRE.includes(c.stage) && String(c.stageAt || c.created || "").slice(0, 7) === ms);
       const abiertos = A.filter(c => !CIERRE.includes(c.stage)), pr = hechos.length + abiertos.reduce((s, c) => s + (PROB[c.stage] || 0), 0);
       const soles = hechos.reduce((s, c) => s + precio(c), 0) + abiertos.reduce((s, c) => s + precio(c) * (PROB[c.stage] || 0), 0), g = +METAS[a] || 0;
@@ -82,7 +90,7 @@
       <button class="cx-b pri" type="submit">Pedir descuento</button></form>
     ${tabla("dsB", "Pedidos de descuento", ["Fecha", "Cliente y lote", "Precio", "Descuento", "Precio final", "Motivo", "Pidió", "Estado", ""])}</div>`);
   function renderDs() { ds.querySelector("[name=cli]").innerHTML = opCli(c => !CIERRE.includes(c.stage) || c.stage === "Separado");
-    const L = rol() === "asesor" && yo() ? DESC.filter(d => d.por === yo()) : DESC;
+    const L = rol() === "ventas" && yo() ? DESC.filter(d => d.por === yo()) : DESC;
     ds.querySelector("#dsB").innerHTML = L.slice().reverse().map(d => { const c = cliente(d.cli) || {}, p = precio(c), cls = {Aprobado: "ok", Pendiente: "pend", Rechazado: "no"}[d.estado] || "";
       return `<tr><td>${E(d.f)}</td><td><b>${E(d.cli)}</b><br><small>${E(c.proj || "")}${d.lote ? " · " + E(d.lote) : ""}</small></td><td>${S(p)}</td><td>${d.pct} %<br><small>${S(p * d.pct / 100)}</small></td><td><b>${S(p * (1 - d.pct / 100))}</b></td>
         <td>${E(d.motivo)}</td><td>${E(d.por || "—")}</td><td><span class="vt-st ${cls}">${E(d.estado)}</span></td>
@@ -102,7 +110,7 @@
       <label style="grid-column:span 2">Detalle<input name="det" required maxlength="200" placeholder="Qué necesita el cliente"></label><button class="cx-b pri" type="submit">Abrir caso</button></form>
     ${tabla("pvB", "Casos de postventa", ["Abierto", "Propietario y lote", "Tipo", "Detalle", "Plazo", "Estado", ""])}</div>`);
   function renderPv() { pv.querySelector("[name=cli]").innerHTML = opCli(c => CIERRE.includes(c.stage));
-    const nombres = new Set(mios(CLIENTS).map(c => c.name)), L = POST.filter(p => rol() !== "asesor" || !yo() || nombres.has(p.cli)), h = hoy();
+    const nombres = new Set(mios(CLIENTS).map(c => c.name)), L = POST.filter(p => rol() !== "ventas" || !yo() || nombres.has(p.cli)), h = hoy();
     pv.querySelector("#pvB").innerHTML = L.slice().sort((a, b) => (a.estado === "Resuelto") - (b.estado === "Resuelto") || a.vence.localeCompare(b.vence)).map(p => { const v = p.estado !== "Resuelto" && p.vence < h;
       return `<tr><td>${E(p.f)}</td><td><b>${E(p.cli)}</b><br><small>${E((cliente(p.cli) || {}).proj || "")}${p.lote ? " · " + E(p.lote) : ""}</small></td><td>${E(p.tipo)}${p.prio === "Alta" ? ' <span class="vt-st no">alta</span>' : ""}</td><td>${E(p.det)}</td>
         <td>${v ? `<span class="vt-st venc">vencido ${E(p.vence)}</span>` : E(p.vence)}</td><td><span class="vt-st ${p.estado === "Resuelto" ? "ok" : "pend"}">${E(p.estado)}</span></td>
@@ -135,6 +143,37 @@
     escribir(K.ref, REF); e.target.reset(); renderRf(); });
   rf.addEventListener("click", e => { const b = e.target.closest("[data-rf]"); if (!b || !esJefe()) return; const v = REF.ventas.find(x => x.id === +b.dataset.rf); if (!v) return; v.pagado = hoy(); escribir(K.ref, REF); renderRf(); say("Comisión marcada como pagada"); });
 
+  // ---------- 5. calendario de contenido (marketing audiovisual) ----------
+  const ESTADOS = ["Idea", "En producción", "Por aprobar", "Programado", "Publicado"], REDES = ["Instagram", "Facebook", "TikTok", "YouTube", "Estados de WhatsApp", "Web"];
+  const FORMATOS = ["Reel", "Video corto", "Video con dron", "Recorrido 3D", "Foto", "Carrusel", "Historia", "Testimonio", "En vivo"];
+  const ct = sec("contenido", "", "Calendario de contenido", "Cada pieza con su fecha, red, proyecto y estado. Gerencia aprueba antes de publicar; al publicar se guarda el enlace para medir resultados.",
+    `<div class="vt-k" id="ctK"></div><div class="cx-card"><form class="vt-f" id="ctF"><label>Fecha de publicación<input name="f" type="date" required></label><label>Red<select name="red">${REDES.map(x => `<option>${x}</option>`).join("")}</select></label>
+      <label>Formato<select name="formato">${FORMATOS.map(x => `<option>${x}</option>`).join("")}</select></label><label>Proyecto<select name="proj">${Object.keys(PRECIO).map(x => `<option>${E(x)}</option>`).join("")}</select></label>
+      <label style="grid-column:span 2">Tema de la pieza<input name="tema" required maxlength="120" placeholder="Recorrido con dron por el proyecto"></label><label>Responsable<input name="resp" maxlength="40" placeholder="Nombre"></label>
+      <button class="cx-b pri" type="submit">Agregar pieza</button></form>
+    ${tabla("ctB", "Piezas de contenido", ["Fecha", "Pieza", "Red y formato", "Proyecto", "Responsable", "Estado", ""])}</div>`);
+  function renderCt() { const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
+    ct.querySelector("[name=f]").value ||= h;
+    ct.querySelector("#ctB").innerHTML = L.map(x => { const i = ESTADOS.indexOf(x.estado), atr = x.estado !== "Publicado" && x.f < h, sig = ESTADOS[i + 1];
+      const accion = x.estado === "Por aprobar" ? (esJefe() ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="Programado">Aprobar</button><button type="button" class="vt-mini" data-ct="${x.id}" data-a="En producción">Pedir cambios</button>` : "<small>Espera a gerencia</small>")
+        : sig ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="${sig}">${{"En producción": "Empezar", "Por aprobar": "Enviar a aprobar", "Publicado": "Marcar publicada"}[sig] || sig}</button>` : x.url ? `<a href="${E(x.url)}" target="_blank" rel="noopener">Ver publicación</a>` : "";
+      return `<tr><td>${atr ? `<span class="vt-st venc">${E(x.f)}</span>` : E(x.f)}</td><td><b>${E(x.tema)}</b></td><td>${E(x.red)}<br><small>${E(x.formato)}</small></td><td>${E(x.proj)}</td><td>${E(x.resp || "—")}</td>
+        <td><span class="vt-st ${x.estado === "Publicado" ? "ok" : x.estado === "Por aprobar" ? "pend" : ""}">${E(x.estado)}</span></td><td>${accion}</td></tr>`; }).join("") || `<tr><td colspan="7">Aún no hay piezas.</td></tr>`;
+    const fin = (() => { const d = new Date(h + "T12:00:00"); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); })();
+    ct.querySelector("#ctK").innerHTML = [[CONT.filter(x => x.estado !== "Publicado" && x.f >= h && x.f <= fin).length, "por publicar en 7 días"], [CONT.filter(x => x.estado === "En producción").length, "en producción"],
+      [CONT.filter(x => x.estado === "Por aprobar").length, "por aprobar"], [CONT.filter(x => x.estado === "Publicado" && x.f.slice(0, 7) === mes()).length, "publicadas este mes"]].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join(""); }
+  ct.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
+    CONT.push({id: Date.now(), f: f.get("f"), red: f.get("red"), formato: f.get("formato"), proj: f.get("proj"), tema: String(f.get("tema")).trim(), resp: String(f.get("resp") || "").trim(), estado: "Idea", url: ""});
+    escribir(K.cont, CONT); e.target.reset(); renderCt(); renderIni(); say("Pieza agregada al calendario"); if (window.VV_ESP) VV_ESP.render(); });
+  ct.addEventListener("click", e => { const b = e.target.closest("[data-ct]"); if (!b) return; const x = CONT.find(y => y.id === +b.dataset.ct); if (!x) return;
+    if (b.dataset.a === "Programado" && !esJefe()) return;
+    if (b.dataset.a === "Publicado") { const u = prompt("Enlace de la publicación (opcional, para medir resultados)", "") || ""; x.url = /^https:\/\//.test(u.trim()) ? u.trim() : ""; }
+    x.estado = b.dataset.a; escribir(K.cont, CONT); renderCt(); renderIni(); say(`${x.tema}: ${x.estado.toLowerCase()}`); if (window.VV_ESP) VV_ESP.render(); });
+
+  // en celular las tablas se leen como fichas: cada dato con su título
+  function fichas(root) { root.querySelectorAll(".vt-tw table").forEach(t => { const th = [...t.querySelectorAll("thead th")].map(x => x.textContent);
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (th[i]) td.setAttribute("data-l", th[i]); })); }); }
+
   // ---------- en el inicio de cada rol: lo pendiente ----------
   function renderIni() { const ini = document.getElementById("inicio"); if (!ini) return; let box = ini.querySelector("#vtIni");
     // CRM vacío y sin conexión a la nube: un botón para mostrarlo con datos de ejemplo (en una reunión)
@@ -145,21 +184,23 @@
     if (!vacio && dm) dm.remove();
     if (!box) { box = document.createElement("div"); box.id = "vtIni"; box.className = "cx-card"; box.style.marginTop = "14px"; ini.appendChild(box); }
     const nombres = new Set(mios(CLIENTS).map(c => c.name)), h = hoy();
-    const dp = DESC.filter(d => d.estado === "Pendiente" && (esJefe() || d.por === yo() || !yo())).length, pvA = POST.filter(p => p.estado !== "Resuelto" && (rol() !== "asesor" || !yo() || nombres.has(p.cli))), pvV = pvA.filter(p => p.vence < h).length;
-    const it = rol() === "marketing" ? [[`${REF.ventas.length} lotes traídos por aliados`, "comisiones"]] : [[`${dp} descuento${dp === 1 ? "" : "s"} ${esJefe() ? "por aprobar" : "esperando aprobación"}`, "descuentos"], [`${pvA.length} caso${pvA.length === 1 ? "" : "s"} de postventa abiertos${pvV ? ` · ${pvV} vencido${pvV === 1 ? "" : "s"}` : ""}`, "postventa"], [esJefe() ? "Metas y pronóstico del mes" : "Mi meta del mes", "metas"]];
+    const dp = DESC.filter(d => d.estado === "Pendiente" && (esJefe() || d.por === yo() || !yo())).length, pvA = POST.filter(p => p.estado !== "Resuelto" && (rol() !== "ventas" || !yo() || nombres.has(p.cli))), pvV = pvA.filter(p => p.vence < h).length;
+    const it = rol() === "audiovisual" ? [[`${CONT.filter(x => x.estado === "Por aprobar").length} piezas por aprobar`, "contenido"]] : rol() === "analitica" ? [[`${REF.ventas.length} lotes traídos por aliados`, "comisiones"]] : [[`${dp} descuento${dp === 1 ? "" : "s"} ${esJefe() ? "por aprobar" : "esperando aprobación"}`, "descuentos"], [`${pvA.length} caso${pvA.length === 1 ? "" : "s"} de postventa abiertos${pvV ? ` · ${pvV} vencido${pvV === 1 ? "" : "s"}` : ""}`, "postventa"], [esJefe() ? "Metas y pronóstico del mes" : "Mi meta del mes", "metas"]];
     box.innerHTML = `<h3 style="margin:0 0 8px">Venta de lotes</h3><div class="cx-chips">${it.map(([t, v]) => `<button type="button" data-vt="${v}">${E(t)}</button>`).join("")}</div>`; }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-vt]"); if (!b) return; if (window.VV_ESP) VV_ESP.ver(b.dataset.vt); else document.getElementById(b.dataset.vt).scrollIntoView(); });
 
   // ubicación: después de separaciones y cobranza
   const ref = document.getElementById("cobranza") || document.getElementById("pipeline"); ref.after(rf); ref.after(pv); ref.after(ds); ref.after(mt);
-  const todo = () => { demo(); renderMt(); renderDs(); renderPv(); renderRf(); renderIni(); };
+  (document.getElementById("marketing") || rf).after(ct);
+  const todo = () => { demo(); renderMt(); renderDs(); renderPv(); renderRf(); renderCt(); renderIni(); };
+  [mt, ds, pv, rf, ct].forEach(x => { fichas(x); x.querySelectorAll("tbody").forEach(tb => new MutationObserver(() => fichas(x)).observe(tb, {childList: true})); });
   // el inicio de cada rol se vuelve a dibujar: se repone lo pendiente de la venta de lotes cada vez
   let cola = 0; function vigilar() { const i = document.getElementById("inicio"); if (!i || i.__vt || !window.MutationObserver) return; i.__vt = true;
     new MutationObserver(() => { if (cola || i.querySelector("#vtIni")) return; cola = requestAnimationFrame(() => { cola = 0; renderIni(); }); }).observe(i, {childList: true, subtree: true}); renderIni(); }
   document.addEventListener("vv:espacio", vigilar); document.addEventListener("DOMContentLoaded", vigilar); setTimeout(vigilar, 0);
   todo(); document.addEventListener("vivaldi:datos", todo); document.addEventListener("vv:filtro", renderMt); document.addEventListener("vv:espacio", todo);
-  addEventListener("storage", e => { if (Object.values(K).includes(e.key)) { METAS = leer(K.metas, {}); DESC = leer(K.desc, []); POST = leer(K.post, []); REF = leer(K.ref, {socios: [], ventas: []}); todo(); } });
-  window.vvVentas = {render: todo, get metas() { return METAS; }, get descuentos() { return DESC; }, get postventa() { return POST; }, get referidos() { return REF; }, TOPE_ASESOR};
+  addEventListener("storage", e => { if (Object.values(K).includes(e.key)) { METAS = leer(K.metas, {}); DESC = leer(K.desc, []); POST = leer(K.post, []); REF = leer(K.ref, {socios: [], ventas: []}); CONT = leer(K.cont, []); todo(); } });
+  window.vvVentas = {render: todo, get metas() { return METAS; }, get descuentos() { return DESC; }, get postventa() { return POST; }, get referidos() { return REF; }, get contenido() { return CONT; }, TOPE_ASESOR};
 })();
 </script>
 <!--ventas-end-->

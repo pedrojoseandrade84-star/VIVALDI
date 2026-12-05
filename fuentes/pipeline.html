@@ -167,7 +167,7 @@
     box.innerHTML = `<h3 id="plSegT">A quién escribir hoy</h3><p>El sistema detecta a los clientes que se están enfriando y te deja el mensaje listo según su etapa.</p>` +
       (lista.length ? `<ul>${lista.map(([c, m]) => `<li data-id="${E(c.id)}"><div><b>${E(c.name)}</b><small><span class="why">${E(m[0])}</span>${E(c.stage)} · ${E(c.proj || "")}</small></div>
         <div class="acts">${tel9(c.phone).length === 9 ? `<button type="button" class="wa" data-s="wa">Escribir</button>` : ""}<button type="button" data-s="ok">Hecho</button><button type="button" data-s="ver">Ficha</button></div></li>`).join("")}</ul>`
-        : `<p class="ok">Todos tus clientes están al día. 👌</p>`); }
+        : `<p class="ok">Todos tus clientes están al día.</p>`); }
   sec.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; const c = porId(b.closest("[data-id]").dataset.id); if (!c) return; e.stopPropagation();
     if (b.dataset.s === "wa" && typeof sendWa === "function") { sendWa(sugerido(c), c.phone); c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: "Seguimiento por WhatsApp (mensaje sugerido)"}]); }
     if (b.dataset.s === "wa" || b.dataset.s === "ok") { const n = new Date(hoy() + "T12:00"); n.setDate(n.getDate() + (PLAZO[c.stage] || 3)); c.next = n.toISOString().slice(0, 10); if (typeof crmSave === "function") crmSave(); if (typeof renderCrm === "function") renderCrm(); else render(); say(`Próximo contacto con ${c.name.split(" ")[0]}: ${c.next}`); }

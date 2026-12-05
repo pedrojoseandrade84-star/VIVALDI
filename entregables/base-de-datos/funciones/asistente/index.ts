@@ -166,7 +166,7 @@ async function turno(ctx: any, texto: string, ref: string | null = null) {
     p_tope: Math.max(0, +env("ASISTENTE_TOPE_DIA", "600") || 0)}));
   if (t.duplicado) return {respuesta: null, estado: t.estado, duplicado: true};
   if (t.tope) return {respuesta: "Gracias por escribirnos. En este momento te atiende directamente un asesor de Vivaldi: escríbenos por WhatsApp al +51 922 549 723 o déjanos tu número y te llamamos.", estado: "asistente", limite: true};
-  if (t.limite) return {respuesta: "Por hoy ya conversamos bastante 🙂 Un asesor de Vivaldi puede seguir contigo: escríbenos mañana o pide que te llamen.", estado: t.estado, limite: true};
+  if (t.limite) return {respuesta: "Por hoy ya conversamos bastante. Un asesor de Vivaldi puede seguir contigo: escríbenos mañana o pide que te llamen.", estado: t.estado, limite: true};
   if (t.estado !== "asistente") return {respuesta: null, estado: t.estado};   // lo atiende una persona
   Object.assign(ctx, {nombre: t.nombre || null, solicitud: t.solicitud || null});
   let respuesta: string;

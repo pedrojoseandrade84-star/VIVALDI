@@ -239,9 +239,9 @@
       ["Vendido en el mes", S(cur.ven), delta(cur.ven, prev.ven), ser("ven"), "#D08A12"],
       ["Cotizado en el mes", S(cur.cot), delta(cur.cot, prev.cot), ser("cot"), "#1F6FAE"],
       ["Cobrado en el mes", S(cur.cob), delta(cur.cob, prev.cob), ser("cob"), "#14966A"],
-      ["Cuotas vencidas", S(late), late ? `<span class="dn"><b>● ${d.age.nLate} ${d.age.nLate === 1 ? "cuota" : "cuotas"}</b></span><span>por cobrar ya</span>` : `<span class="up"><b>✓ Al día</b></span>`, null, null, !!late],
+      ["Cuotas vencidas", S(late), late ? `<span class="dn"><b>● ${d.age.nLate} ${d.age.nLate === 1 ? "cuota" : "cuotas"}</b></span><span>por cobrar ya</span>` : `<span class="up"><b>Al día</b></span>`, null, null, !!late],
       ["Lotes disponibles", tl ? String(avail) : "—", tl ? `<span>de ${tl} · ${Math.round(placed / tl * 100)}% vendido o separado</span>` : `<span>Sin inventario cargado</span>`, null, null],
-      ["Meta del mes", `${meta.c} de ${meta.g}`, meta.c >= meta.g ? `<span class="up"><b>✓ Meta cumplida</b></span>` : `<span>lotes separados o vendidos · faltan ${meta.g - meta.c}</span>`, null, null]
+      ["Meta del mes", `${meta.c} de ${meta.g}`, meta.c >= meta.g ? `<span class="up"><b>Meta cumplida</b></span>` : `<span>lotes separados o vendidos · faltan ${meta.g - meta.c}</span>`, null, null]
     ];
     const kb = document.getElementById("dxKpis"); kb.innerHTML = "";
     K5.forEach(([l, v, dl, sp, col, bad]) => { const k = document.createElement("div"); k.className = "dx-k"; k.innerHTML = `<span class="l">${E(l)}</span><span class="v${bad ? " bad" : ""}">${E(v)}</span><span class="d">${dl}</span>`;
@@ -261,8 +261,8 @@
     // alertas
     const h = typeof hoyItems === "function" ? hoyItems() : {cl: [], se: [], vi: []}, al = [];
     if (late) al.push(["cr", "!", "Cuotas vencidas", `${A.nLate} ${A.nLate === 1 ? "cuota" : "cuotas"} sin pagar; la más antigua requiere gestión de cobranza`, K(late)]);
-    const lateCl = h.cl.filter(i => i.late).length; if (lateCl) al.push(["wa", "☎", "Clientes sin seguimiento", `${lateCl} ${lateCl === 1 ? "cliente tiene" : "clientes tienen"} la fecha de contacto vencida`, String(lateCl)]);
-    if (h.se.length) al.push(["wa", "✎", "Firmas de contrato por vencer", `${h.se.length} ${h.se.length === 1 ? "separación vence" : "separaciones vencen"} en los próximos 3 días`, String(h.se.length)]);
+    const lateCl = h.cl.filter(i => i.late).length; if (lateCl) al.push(["wa", "!", "Clientes sin seguimiento", `${lateCl} ${lateCl === 1 ? "cliente tiene" : "clientes tienen"} la fecha de contacto vencida`, String(lateCl)]);
+    if (h.se.length) al.push(["wa", "!", "Firmas de contrato por vencer", `${h.se.length} ${h.se.length === 1 ? "separación vence" : "separaciones vencen"} en los próximos 3 días`, String(h.se.length)]);
     const sinRes = h.vi.filter(i => i.late).length; if (sinRes) al.push(["wa", "◷", "Visitas sin resultado", `${sinRes} ${sinRes === 1 ? "visita pasada no tiene" : "visitas pasadas no tienen"} resultado registrado`, String(sinRes)]);
     if (tl && avail / tl < .2) al.push(["wa", "▦", "Inventario por agotarse", `Quedan ${avail} lotes disponibles; conviene preparar la siguiente etapa`, `${avail}`]);
     if (cur.ven > prev.ven && prev.ven) al.push(["ok", "▲", "Ventas al alza", `Van ${Math.round((cur.ven - prev.ven) / prev.ven * 100)}% por encima del mismo periodo de ${d.M[4].L}`, K(cur.ven)]);
@@ -311,7 +311,7 @@
     const frios = cl.filter(c => !["Vendido", "Descartado"].includes(c.stage) && c.next && c.next < H.toISOString().slice(0, 10)).length;
     const canal = {}; nuevos.forEach(c => { const k = c.src || "Sin origen"; canal[k] = (canal[k] || 0) + 1; }); const top = Object.entries(canal).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} (${n})`).join(", ");
     const f = x => x.toLocaleDateString("es-PE", {day: "numeric", month: "short"});
-    return `*VIVALDI · Resumen de la semana* (${f(new Date(H - 6 * 864e5))} al ${f(H)})\n\n• Interesados nuevos: *${nuevos.length}*${top ? ` (más: ${top})` : ""}\n• Clientes que avanzaron de etapa: *${avanzaron.length}*\n• Visitas agendadas: *${visitas}*\n• Separaciones: *${sep}*\n• Ventas: *${ven}*\n• Clientes con contacto atrasado: *${frios}*${frios ? " ⚠️" : ""}\n\nDetalle en la herramienta: Tablero de dirección y CRM.`; }
+    return `*VIVALDI · Resumen de la semana* (${f(new Date(H - 6 * 864e5))} al ${f(H)})\n\n• Interesados nuevos: *${nuevos.length}*${top ? ` (más: ${top})` : ""}\n• Clientes que avanzaron de etapa: *${avanzaron.length}*\n• Visitas agendadas: *${visitas}*\n• Separaciones: *${sep}*\n• Ventas: *${ven}*\n• Clientes con contacto atrasado: *${frios}*${frios ? " (revisar)" : ""}\n\nDetalle en la herramienta: Tablero de dirección y CRM.`; }
   document.getElementById("dxSem").addEventListener("click", () => { const t = semana(), u = "https://wa.me/?text=" + encodeURIComponent(t), w = window.open(u, "_blank"); if (w) { try { w.opener = null; } catch (e) {} } else location.href = u; });
   window.vvSemana = semana;
   document.getElementById("dxWa").addEventListener("click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(sec.dataset.resumen || ""), w = window.open(u, "_blank"); if (w) { try { w.opener = null; } catch (e) {} } else location.href = u; });

@@ -5,7 +5,7 @@ p.on('request',r=>{if(r.url().startsWith('http://127.0.0.1:54321/rest'))reqs.pus
 await p.addInitScript(cfg=>{if(!localStorage.getItem('nube-config'))localStorage.setItem('nube-config',cfg)},JSON.stringify({url:M,key:'anon-test-key'}));
 const F=String(process.argv[2]||'final');await p.goto(F.endsWith('.html')?'file://'+F:'file:///home/user/VIVALDI/entregables/software/planicie-herramienta-'+F+'.html');await p.waitForTimeout(1500);
 await p.evaluate(()=>document.querySelector('#nubeBtn').click());await p.fill('#nubeMail','ana@vivaldi.pe');await p.fill('#nubePass','clave-ana');await p.click('#nubeGo');await p.waitForTimeout(3000);await p.keyboard.press('Escape');await p.waitForTimeout(300);await p.evaluate(()=>{const d=document.getElementById('nubeDlg');if(d&&!d.hidden){const x=d.querySelector('[data-close],.close,button[aria-label*="errar"]');x?x.click():d.hidden=true}});const st=await p.evaluate(()=>document.querySelector('#nubeBtn').innerText);console.log('estado',st);
-await p.fill('#cName','Cliente Para Borrar');await p.fill('#cPhone','999111222');await p.click('#cSave');await p.waitForTimeout(3500);
+await p.evaluate(()=>window.VV_ESP&&VV_ESP.ver('clientes'));await p.waitForTimeout(200);await p.fill('#cName','Cliente Para Borrar');await p.fill('#cPhone','999111222');await p.click('#cSave');await p.waitForTimeout(3500);
 const id=await p.evaluate(()=>CLIENTS.find(c=>c.name==='Cliente Para Borrar').id);
 const s0=q(`select eliminado from registros where contenido->>'id'='${id}'`);
 await p.locator(`#crmList .crm-item[data-id="${id}"] button[data-a="del"]`).click();await p.waitForTimeout(500);

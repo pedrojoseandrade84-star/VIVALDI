@@ -4,19 +4,22 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
 const T = 'file:///home/user/VIVALDI/entregables/software/planicie-herramienta-final.html?demo=1';
 const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf55e/scratchpad/npmdl/axe/package/axe.min.js';
 (async () => { const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 1440, height: 900}}); await c.route(/^https?:/, r => r.abort()); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(T + '&espacio=asesor'); await p.waitForTimeout(3500);
+  await p.goto(T + '&espacio=ventas'); await p.waitForTimeout(3500);
   // espacios
   // cada rol tiene su conjunto de pantallas (una a la vez): las que no son de su rol quedan apagadas
   const ver = async () => p.evaluate(() => [VV_ESP.vista, ...[...document.querySelectorAll('section[id]')].filter(s => !s.classList.contains('esp-off')).map(s => s.id)]);
-  let v = await ver(); ok(v[0] === 'inicio' && v.includes('pipeline') && v.includes('chatbot') && v.includes('experiencia3d') && !v.includes('direccion') && !v.includes('conectar'), 'asesor: su inicio, embudo, chatbot y 3D; sin tablero de dirección ni administración');
-  await p.evaluate(() => VV_ESP.cambiar('marketing')); await p.waitForTimeout(500); v = await ver();
-  ok(v.includes('marketing') && v.includes('segmentos') && !v.includes('proforma') && !v.includes('cobranza'), 'marketing: campañas y segmentos; sin proformas ni cobranza');
+  let v = await ver(); ok(v[0] === 'inicio' && v.includes('pipeline') && v.includes('chatbot') && v.includes('experiencia3d') && !v.includes('direccion') && !v.includes('conectar'), 'ventas: su inicio, embudo, chatbot y 3D; sin tablero de dirección ni administración');
+  await p.evaluate(() => VV_ESP.cambiar('analitica')); await p.waitForTimeout(500); v = await ver();
+  ok(v.includes('marketing') && v.includes('segmentos') && v.includes('direccion') && !v.includes('proforma') && !v.includes('cobranza'), 'marketing analítica: canales, segmentos y tablero; sin proformas ni cobranza');
+  await p.evaluate(() => VV_ESP.cambiar('audiovisual')); await p.waitForTimeout(500); v = await ver();
+  ok(v.includes('contenido') && v.includes('experiencia3d') && v.includes('accesos') && !v.includes('pipeline') && !v.includes('cobranza'), 'marketing audiovisual: calendario de contenido, 3D y web; sin embudo ni cobranza');
+  ok(/Para esta semana/.test(await p.textContent('#inicio')), 'audiovisual: su inicio con las piezas de la semana');
   await p.evaluate(() => VV_ESP.cambiar('gerencia')); await p.waitForTimeout(500); v = await ver();
-  ok(v.includes('direccion') && v.includes('conectar') && v.includes('segmentos') && v.includes('cobranza'), 'analista: todo el negocio, incluido conectar Evolta');
-  ok(/Analista/.test(await p.textContent('#vvSide .sb-esp')), 'los tres espacios: Asesor, Marketing y Analista');
+  ok(v.includes('direccion') && v.includes('conectar') && v.includes('segmentos') && v.includes('cobranza'), 'gerencia: todo el negocio, incluido conectar Evolta');
+  const s0 = await p.textContent('#vvSide .sb-esp'); ok(['Ventas', 'Audiovisual', 'Analítica', 'Gerencia'].every(x => new RegExp(x).test(s0)), 'las áreas: Ventas, Audiovisual, Analítica y Gerencia');
   ok(!(await p.isVisible('header.hero')), 'el CRM abre directo en el inicio del rol (sin portada)');
   // chatbot
-  await p.evaluate(() => VV_ESP.cambiar('asesor')); const n0 = await p.evaluate(() => CLIENTS.length);
+  await p.evaluate(() => VV_ESP.cambiar('asesor')); ok(await p.evaluate(() => VV_ESP.actual()) === 'ventas', 'los enlaces antiguos (?espacio=asesor) abren Ventas'); const n0 = await p.evaluate(() => CLIENTS.length);
   for (const t of ['Hola, me interesa La Planicie', '¿Cuánto es la cuota?', 'Quiero visitar el sábado, es para inversión', 'Carla Mendoza Ruiz', '987654321']) { await p.evaluate(t => vvCRMplus.enviar(t), t); await p.waitForTimeout(650); }
   const bot = await p.$$eval('#cbLog .cb-m.bot', a => a.map(x => x.textContent));
   ok(/lotes de 200 m² desde S\/ 29,000/.test(bot[1] || '') && /36 cuotas de S\/ 644/.test(bot[2] || ''), 'chatbot: responde con el precio y la cuota reales');

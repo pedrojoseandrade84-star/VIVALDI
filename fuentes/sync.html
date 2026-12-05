@@ -168,7 +168,7 @@
       L.set("nube-ultima", new Date().toISOString());
       const hoyIso = todayIso(), rtxt = RECL.length ? ` Libro de Reclamaciones: ${RECL.length} sin responder; el más próximo vence el ${RECL[0].vence.split("-").reverse().join("/")} (${RECL[0].codigo}, ${RECL[0].nombre})${RECL.some(r => r.vence <= hoyIso) ? ". Hay plazos vencidos o que vencen hoy." : "."}` : "";
       status(ALERTA || RECL.some(r => r.vence <= hoyIso) ? "busy" : "ok", ALERTA ? "Clientes sin atender" : "Sincronizado");
-      msg(`Conectado como ${ses.nombre} (${ses.rol}). Última sincronización: ${new Date().toLocaleTimeString("es-PE", {hour: "2-digit", minute: "2-digit"}).replace(/\.$/, "")}.` + (ALERTA ? "\n\n⚠ " + ALERTA : "") + (rtxt ? "\n\n" + rtxt.trim() : ""));
+      msg(`Conectado como ${ses.nombre} (${ses.rol}). Última sincronización: ${new Date().toLocaleTimeString("es-PE", {hour: "2-digit", minute: "2-digit"}).replace(/\.$/, "")}.` + (ALERTA ? "\n\nAviso: " + ALERTA : "") + (rtxt ? "\n\n" + rtxt.trim() : ""));
     } catch (e) {
       const off = !navigator.onLine || /fetch|network|Failed/i.test(e.message);
       status(off ? "" : "err", off ? "Sin señal: guardado en el equipo" : "Error al sincronizar"); msg(off ? "No hay conexión. Todo queda guardado en este equipo y se subirá al volver la señal." : "No se pudo sincronizar: " + e.message);

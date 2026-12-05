@@ -12,6 +12,7 @@ const F = process.argv[2] && process.argv[2].endsWith('.html') ? process.argv[2]
     localStorage.setItem('vivaldi-marketing-v1', JSON.stringify({[ym]: {meta: 1000, google: 1500, tiktok: 300}})); }, ym);
   await p.reload(); await p.waitForTimeout(1800);
   ok(!!(await p.$('#marketing')) && await p.evaluate(() => !!document.querySelector('#vvSide a[data-s="marketing"]')), 'la sección está y aparece en la barra lateral');
+  await p.evaluate(() => window.VV_ESP && VV_ESP.ver('marketing')); await p.waitForTimeout(200);
   const k = await p.textContent('#mkK'); ok(/S\/ 2,800/.test(k) && /S\/ 350/.test(k) && /S\/ 933/.test(k), 'inversión S/ 2,800; costo por interesado S/ 350 (8); costo por cierre S/ 933 (3 cierres): ' + k.replace(/\s+/g, ' '));
   const meta = await p.$$eval('#mkTb tbody tr', rs => rs.map(r => r.innerText.replace(/\s+/g, ' ')).find(t => /^Meta/.test(t)) || '');
   ok(/Meta \(Facebook e Instagram\).* 3 2 1 33% S\/ 1,000 S\/ 333 S\/ 1,000/.test(meta), 'Meta suma Facebook e Instagram: 3 interesados, 2 visitas, 1 cierre, S/ 333 por interesado: ' + meta);

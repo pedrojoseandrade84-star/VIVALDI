@@ -6,9 +6,9 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
 (async () => { const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 1440, height: 900}}); await c.route(/^https?:/, r => r.abort()); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(T + '&espacio=gerencia'); await p.waitForTimeout(3500);
   const on = async () => p.evaluate(() => [...document.querySelectorAll('section[id]')].filter(s => !s.classList.contains('esp-off')).map(s => s.id));
-  let v = await on(); ok(['metas', 'descuentos', 'postventa', 'comisiones'].every(x => v.includes(x)), 'analista: metas, descuentos, postventa y comisiones');
-  await p.evaluate(() => VV_ESP.cambiar('marketing')); await p.waitForTimeout(300); v = await on(); ok(v.includes('comisiones') && !v.includes('descuentos') && !v.includes('postventa'), 'marketing: referidos y brokers; sin descuentos ni postventa');
-  await p.evaluate(() => VV_ESP.cambiar('asesor')); await p.waitForTimeout(300); v = await on(); ok(v.includes('metas') && v.includes('descuentos') && v.includes('postventa') && !v.includes('comisiones'), 'asesor: su meta, descuentos y postventa');
+  let v = await on(); ok(['metas', 'descuentos', 'postventa', 'comisiones'].every(x => v.includes(x)), 'gerencia: metas, descuentos, postventa y comisiones');
+  await p.evaluate(() => VV_ESP.cambiar('analitica')); await p.waitForTimeout(300); v = await on(); ok(v.includes('comisiones') && !v.includes('descuentos') && !v.includes('postventa'), 'marketing analítica: referidos y brokers; sin descuentos ni postventa');
+  await p.evaluate(() => VV_ESP.cambiar('ventas')); await p.waitForTimeout(300); v = await on(); ok(v.includes('metas') && v.includes('descuentos') && v.includes('postventa') && !v.includes('comisiones') && !v.includes('contenido'), 'ventas: su meta, descuentos y postventa');
   // descuentos
   await p.evaluate(() => VV_ESP.ver('descuentos')); await p.waitForTimeout(200);
   const pedir = async pct => { await p.selectOption('#dsF [name=cli]', {index: 0}); await p.fill('#dsF [name=pct]', String(pct)); await p.fill('#dsF [name=motivo]', 'Paga al contado'); await p.fill('#dsF [name=lote]', 'Mz C · Lt 9'); await p.click('#dsF button[type=submit]'); await p.waitForTimeout(150); };
@@ -36,11 +36,29 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
   const cm = await p.evaluate(() => { const v = vvVentas.referidos.ventas.at(-1), cl = CLIENTS.find(c => c.name === v.cli); return [document.querySelector('#rfB tr').textContent, cl.budget, cl.proj]; });
   ok(/3 %/.test(cm[0]) && /Por pagar/.test(cm[0]), 'comisión del broker por lote: 3 % del precio, por pagar');
   await p.click('#rfB [data-rf]'); await p.waitForTimeout(150); ok(/Pagada/.test(await p.$eval('#rfB tr', r => r.textContent)), 'la gerencia marca la comisión como pagada');
+  // calendario de contenido: audiovisual crea y envía a aprobar; solo gerencia aprueba
+  await p.evaluate(() => VV_ESP.cambiar('audiovisual')); await p.evaluate(() => VV_ESP.ver('contenido')); await p.waitForTimeout(200);
+  await p.fill('#ctF [name=tema]', 'Reel del parque central'); await p.click('#ctF button[type=submit]'); await p.waitForTimeout(150);
+  const pz = async () => p.evaluate(() => vvVentas.contenido.find(x => x.tema === 'Reel del parque central'));
+  ok((await pz()).estado === 'Idea', 'audiovisual agrega una pieza al calendario');
+  for (let k = 0; k < 2; k++) { await p.click(`#ctB [data-ct="${(await pz()).id}"]`); await p.waitForTimeout(120); }
+  ok((await pz()).estado === 'Por aprobar' && !(await p.$(`#ctB [data-ct="${(await pz()).id}"][data-a="Programado"]`)), 'la pieza pasa a producción y a aprobación; audiovisual no puede aprobarla');
+  await p.evaluate(() => VV_ESP.cambiar('gerencia')); await p.evaluate(() => VV_ESP.ver('contenido')); await p.waitForTimeout(200);
+  await p.click(`#ctB [data-ct="${(await pz()).id}"][data-a="Programado"]`); await p.waitForTimeout(120); ok((await pz()).estado === 'Programado', 'gerencia aprueba la pieza');
   // inicio
   await p.evaluate(() => VV_ESP.ver('inicio')); await p.waitForTimeout(200); ok(/Venta de lotes/.test(await p.$eval('#vtIni', x => x.textContent)), 'el inicio muestra lo pendiente de la venta de lotes');
   if (fs.existsSync(AXE)) { await p.addScriptTag({content: fs.readFileSync(AXE, 'utf8')});
-    for (const s of ['metas', 'descuentos', 'postventa', 'comisiones']) { await p.evaluate(x => VV_ESP.ver(x), s); await p.waitForTimeout(150);
+    for (const s of ['metas', 'descuentos', 'postventa', 'comisiones', 'contenido']) { await p.evaluate(x => VV_ESP.ver(x), s); await p.waitForTimeout(150);
       const ax = await p.evaluate(async x => (await axe.run({include: [['#' + x]]}, {runOnly: ['wcag2a', 'wcag2aa']})).violations.map(v => v.id + ':' + v.nodes.length), s); ok(ax.length === 0, `accesibilidad de ${s}: ` + (ax.join(', ') || 'sin problemas')); } }
   await p.setViewportSize({width: 390, height: 844}); for (const s of ['metas', 'descuentos', 'postventa', 'comisiones']) { await p.evaluate(x => VV_ESP.ver(x), s); await p.waitForTimeout(150); }
   ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'en celular no se desborda');
+  // celular: barra inferior por área y menú deslizable
+  await p.evaluate(() => VV_ESP.cambiar('ventas')); await p.waitForTimeout(300);
+  ok(await p.isVisible('#vvBar') && /Embudo/.test(await p.textContent('#vvBar')) && /Nuevo/.test(await p.textContent('#vvBar')) && !(await p.isVisible('nav.top')), 'celular: barra inferior de ventas (Inicio, Embudo, Nuevo, Agenda, Menú)');
+  await p.click('#vvBar [data-s="pipeline"]'); await p.waitForTimeout(200); ok(await p.evaluate(() => VV_ESP.vista) === 'pipeline' && await p.getAttribute('#vvBar [data-s="pipeline"]', 'aria-current') === 'page', 'celular: un toque abre el embudo y queda marcado');
+  await p.click('#vvBar [data-s="menu"]'); await p.waitForTimeout(350); ok(await p.isVisible('#vvSide a[data-s="postventa"]'), 'celular: el menú muestra todas las pantallas del área');
+  await p.click('#vvSide a[data-s="postventa"]'); await p.waitForTimeout(350); ok(await p.evaluate(() => VV_ESP.vista) === 'postventa' && !(await p.evaluate(() => document.getElementById('vvSide').classList.contains('abierto'))), 'celular: elegir una pantalla cierra el menú');
+  await p.click('#vvBar [data-s="+"]'); await p.waitForTimeout(400); ok(await p.evaluate(() => document.activeElement && document.activeElement.id === 'cName'), 'celular: «Nuevo» abre el registro de prospecto listo para escribir');
+  await p.evaluate(() => VV_ESP.cambiar('audiovisual')); await p.waitForTimeout(300); ok(/Contenido/.test(await p.textContent('#vvBar')), 'celular: audiovisual tiene su propia barra');
+  await p.evaluate(() => VV_ESP.ver('contenido')); await p.waitForTimeout(200); ok(await p.evaluate(() => getComputedStyle(document.querySelector('#ctB td[data-l]')).display) === 'flex', 'celular: las tablas se leen como fichas');
   ok(errs.length === 0, 'sin errores: ' + errs.join(' | ')); await b.close(); })();

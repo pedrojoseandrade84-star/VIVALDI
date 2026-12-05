@@ -37,7 +37,7 @@
 #chatbot .cb-q button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid #2A3942;background:#1F2C33;color:#D1D7DB;font:inherit;font-size:.78rem;cursor:pointer}
 #chatbot form{display:flex;gap:8px;padding-top:10px}
 #chatbot form input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#2A3942;color:#E9EDEF}
-#chatbot form button{width:44px;height:44px;border-radius:50%;border:0;background:#00A884;color:#fff;cursor:pointer;font-size:1.1rem}
+#chatbot form button{min-width:76px;height:44px;padding:0 14px;border-radius:22px;border:0;background:#00A884;color:#fff;cursor:pointer;font:inherit;font-size:.88rem;font-weight:700}
 #chatbot .cb-side h3{margin:0 0 8px;font-size:1rem}
 #chatbot .cb-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.88rem;margin:0}#chatbot .cb-dl dt{color:var(--muted)}#chatbot .cb-dl dd{margin:0;font-weight:700}
 #chatbot .cb-ok{margin-top:12px;padding:12px;border-radius:12px;background:var(--sea-soft);font-size:.88rem;display:none}#chatbot .cb-ok.on{display:block}
@@ -144,19 +144,19 @@
     <div class="cb-w"><div class="cb-ph"><div class="cb-top"><i>V</i><div><b>Vivaldi Inmobiliaria</b><small id="cbEst">asesor virtual · en línea</small></div></div>
       <div class="cb-log" id="cbLog" tabindex="0" role="log" aria-live="polite" aria-label="Conversación con el chatbot"></div>
       <div class="cb-q" id="cbQ"></div>
-      <form id="cbF"><label class="cx-sr" for="cbIn">Escribe como cliente</label><input id="cbIn" autocomplete="off" placeholder="Escribe como si fueras el cliente…"><button type="submit" aria-label="Enviar">➤</button></form></div>
+      <form id="cbF"><label class="cx-sr" for="cbIn">Escribe como cliente</label><input id="cbIn" autocomplete="off" placeholder="Escribe como si fueras el cliente…"><button type="submit">Enviar</button></form></div>
     <div class="cb-side cx-card"><h3>Lo que el chatbot entendió</h3><dl class="cb-dl" id="cbDl"></dl><div class="cb-ok" id="cbOk"></div>
       <div class="cx-chips" style="margin-top:14px"><button type="button" id="cbNuevo">Nueva conversación</button></div>
       <p class="cb-mode" id="cbMode"></p></div></div>`;
   const P = () => (typeof VIV !== "undefined" ? VIV : []), lotes = () => (typeof INV !== "undefined" ? INV : []);
   let st = {}; const log = () => cb.querySelector("#cbLog");
   const N = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  function msg(t, q) { const m = document.createElement("div"); m.className = "cb-m " + (q ? "yo" : "bot"); m.textContent = t; log().append(m); log().scrollTop = log().scrollHeight; }
+  function msg(t, q) { const m = document.createElement("div"); m.className = "cb-m " + (q ? "yo" : "bot"); m.textContent = t; log().append(m); if (!msg.r) msg.r = requestAnimationFrame(() => { msg.r = 0; log().scrollTop = log().scrollHeight; }); }
   function rapidas(a) { cb.querySelector("#cbQ").innerHTML = a.map(x => `<button type="button">${E(x)}</button>`).join(""); }
   function panel() { const d = [["Proyecto", st.proj], ["Interés", st.interes], ["Nombre", st.nombre], ["Celular", st.cel], ["Día de visita", st.visita], ["Origen", "Asesor virtual 24/7 (WhatsApp)"]];
     cb.querySelector("#cbDl").innerHTML = d.map(([k, v]) => `<dt>${k}</dt><dd>${E(v || "—")}</dd>`).join(""); }
   function reiniciar() { st = {paso: "inicio"}; log().innerHTML = ""; cb.querySelector("#cbOk").classList.remove("on");
-    msg("¡Hola! 👋 Soy el asesor virtual de Vivaldi. Te ayudo con precios, lotes disponibles, cuotas sin intereses y visitas. ¿Qué proyecto te interesa?");
+    msg("Hola, soy el asesor virtual de Vivaldi. Te ayudo con precios, lotes disponibles, cuotas sin intereses y visitas. ¿Qué proyecto te interesa?");
     rapidas([...P().map(p => p.name.replace(/ de (Asia|Cerro Azul)$/, "")), "¿Cuánto es la cuota?", "Quiero visitar"]); panel(); }
   function proyectoDe(t) { const n = N(t); return P().find(p => N(p.name).split(" ").some(w => w.length > 4 && n.includes(w))); }
   function cuota(p, ini = .2, n = 36) { return Math.round(p.pen * (1 - ini) / n); }
@@ -185,15 +185,15 @@
     return "Te puedo ayudar con precios, lotes disponibles, cuotas sin intereses, ubicación y visitas. ¿Qué te gustaría saber?";
   }
   function registrar() {
-    if (st.listo) return "Ya quedaste registrado ✅. Tu asesor te escribirá por aquí para confirmar.";
+    if (st.listo) return "Ya quedaste registrado. Tu asesor te escribirá por aquí para confirmar.";
     const n = new Date(); n.setDate(n.getDate() + 1); n.setMinutes(n.getMinutes() - n.getTimezoneOffset());
     let adv = ""; try { adv = localStorage.getItem("vivaldi-asesor") || ""; } catch (e) {}
     const c = {id: Date.now().toString(36), created: hoyI(), stageAt: hoyI(), name: st.nombre, phone: st.cel, proj: st.proj || (P()[0] || {}).name || "", stage: st.visita ? "Visita agendada" : "Nuevo",
       next: n.toISOString().slice(0, 10), budget: 0, src: "Asesor virtual 24/7", camp: "", contacto: "Asesor virtual 24/7", interes: st.interes || "", adv,
       notes: `Registrado por el chatbot${st.visita ? " · visita: " + st.visita : ""}${st.interes ? " · interés: " + st.interes : ""}`, hist: [{d: new Date().toISOString(), t: "Llegó por el chatbot 24/7 (WhatsApp)"}]};
     CLIENTS.unshift(c); guardar(); st.listo = true; st.paso = "fin";
-    const ok = cb.querySelector("#cbOk"); ok.innerHTML = `✅ <b>${E(c.name)}</b> quedó registrado en el CRM como <b>${E(c.stage)}</b> en ${E(c.proj)}, con origen «Asesor virtual 24/7». Ya aparece en <a href="#pipeline">Leads y embudo</a> y en <a href="#segmentos">Segmentos</a>.`; ok.classList.add("on");
-    return `¡Listo, ${c.name.split(" ")[0]}! ✅ ${st.visita ? `Tu visita del ${st.visita} quedó registrada.` : "Quedaste registrado."} Un asesor de Vivaldi te escribe por aquí para confirmar. ¡Gracias por elegirnos!`; }
+    const ok = cb.querySelector("#cbOk"); ok.innerHTML = `<b>${E(c.name)}</b> quedó registrado en el CRM como <b>${E(c.stage)}</b> en ${E(c.proj)}, con origen «Asesor virtual 24/7». Ya aparece en <a href="#pipeline">Leads y embudo</a> y en <a href="#segmentos">Segmentos</a>.`; ok.classList.add("on");
+    return `¡Listo, ${c.name.split(" ")[0]}. ${st.visita ? `Tu visita del ${st.visita} quedó registrada.` : "Quedaste registrado."} Un asesor de Vivaldi te escribe por aquí para confirmar. ¡Gracias por elegirnos!`; }
   async function enviar(t) { t = String(t || "").trim(); if (!t) return; msg(t, true); cb.querySelector("#cbEst").textContent = "escribiendo…";
     const r = responder(t); setTimeout(() => { msg(r); panel(); cb.querySelector("#cbEst").textContent = "asesor virtual · en línea";
       rapidas(st.listo ? ["Gracias"] : st.paso === "visita" || st.paso === "nombre" ? ["Sábado", "Domingo"] : ["¿Cuánto es la cuota?", "¿Qué lotes quedan?", "Quiero visitar", "Hablar con un asesor"]); }, 450); }
