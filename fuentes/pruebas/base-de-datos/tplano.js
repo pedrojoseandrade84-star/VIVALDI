@@ -123,6 +123,7 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
     c2.hist = (c2.hist || []).concat([{d, t: 'Llamada · No contestó', tipo: 'Llamada', res: 'No contestó', por: 'Equipo Prueba'}, {d: '2020-01-01T10:00:00Z', t: 'Llamada · Contestó', tipo: 'Llamada', por: 'Equipo Prueba'}]); crmSave(); VV_ESP.ver('direccion'); });
   await p.waitForTimeout(600);
   ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#dxAct tr')].find(r => /Equipo Prueba/.test(r.textContent)); if (!r) return false; const t = [...r.children].map(x => x.textContent); return t[1] === '2' && t[3] === '1' && t[6] === '3' && t[7] === '2' && t[8] === '2'; }), 'tablero: actividad de la semana por asesor (llamadas, visitas, clientes y con interés)');
+  ok(await p.evaluate(() => /Lotes bloqueados/.test(document.getElementById('dxAl').textContent) && /Clientes PEP con separación/.test(document.getElementById('dxAl').textContent)), 'tablero: alerta de lotes bloqueados y de clientes PEP con separación');
   // inicio de ventas: lotes bloqueados del asesor
   await p.evaluate(() => { const l = INV.find(l => l.id === 'pz1'); l.st = 'Bloqueado'; l.client = 'Lucía Torres'; l.bloq = {hasta: Date.now() + 5 * 3600e3, por: VV_ESP.yo() || ''}; invSave(); renderInv(); VV_ESP.cambiar('ventas'); VV_ESP.ver('inicio'); });
   await p.waitForTimeout(400);

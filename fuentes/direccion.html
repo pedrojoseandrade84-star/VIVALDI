@@ -278,9 +278,13 @@
     const sinRes = h.vi.filter(i => i.late).length; if (sinRes) al.push(["wa", "◷", "Visitas sin resultado", `${sinRes} ${sinRes === 1 ? "visita pasada no tiene" : "visitas pasadas no tienen"} resultado registrado`, String(sinRes)]);
     if (tl && avail / tl < .2) al.push(["wa", "▦", "Inventario por agotarse", `Quedan ${avail} lotes disponibles; conviene preparar la siguiente etapa`, `${avail}`]);
     if (cur.ven > prev.ven && prev.ven) al.push(["ok", "▲", "Ventas al alza", `Van ${Math.round((cur.ven - prev.ven) / prev.ven * 100)}% por encima del mismo periodo de ${d.M[4].L}`, K(cur.ven)]);
+    const blq = (typeof INV !== "undefined" ? INV : []).filter(l => l.st === "Bloqueado" && l.bloq), blqV = blq.filter(l => l.bloq.hasta - Date.now() < 864e5);
+    if (blq.length) al.push(["wa", "◷", "Lotes bloqueados", `${blq.length} ${blq.length === 1 ? "lote bloqueado" : "lotes bloqueados"} por asesores${blqV.length ? `; ${blqV.length} ${blqV.length === 1 ? "vence" : "vencen"} en menos de 24 h` : ""}`, String(blq.length)]);
+    const pep = (typeof SEPS !== "undefined" ? SEPS : []).filter(x => x.kyc && x.kyc.pep === "Sí" && !x.liberada).length;
+    if (pep) al.push(["wa", "!", "Clientes PEP con separación", `${pep} ${pep === 1 ? "separación es" : "separaciones son"} de personas expuestas políticamente: revisar la debida diligencia reforzada`, String(pep)]);
     void prevFull;
     if (!al.length) al.push(["ok", "✓", "Todo al día", "No hay cuotas vencidas, firmas por vencer ni clientes atrasados", ""]);
-    const IR = {"Cuotas vencidas": "cobranza", "Clientes sin seguimiento": "clientes", "Firmas de contrato por vencer": "cobranza", "Visitas sin resultado": "visitas", "Inventario por agotarse": "inventario"};
+    const IR = {"Cuotas vencidas": "cobranza", "Clientes sin seguimiento": "clientes", "Firmas de contrato por vencer": "cobranza", "Visitas sin resultado": "visitas", "Inventario por agotarse": "inventario", "Lotes bloqueados": "inventario", "Clientes PEP con separación": "cobranza"};
     document.getElementById("dxAl").innerHTML = al.map(([c, ic, t, s, v]) => { const sec2 = IR[t] && document.getElementById(IR[t]) ? IR[t] : "", body = `<span class="ic" aria-hidden="true">${ic}</span><div><b>${E(t)}</b><span>${E(s)}</span></div><em>${E(v)}</em>`;
       return sec2 ? `<li class="${c} go"><a href="#${sec2}" aria-label="${E(t)}: ${E(s)}. Ir a resolver">${body}</a></li>` : `<li class="${c}">${body}</li>`; }).join("");
     // resumen en palabras (y texto para compartir con el directorio)
