@@ -128,6 +128,7 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.evaluate(() => { const l = INV.find(l => l.id === 'pz1'); l.st = 'Bloqueado'; l.client = 'Lucía Torres'; l.bloq = {hasta: Date.now() + 5 * 3600e3, por: VV_ESP.yo() || ''}; invSave(); renderInv(); VV_ESP.cambiar('ventas'); VV_ESP.ver('inicio'); });
   await p.waitForTimeout(400);
   ok(await p.isVisible('#esBloq') && /Mz Z lote 1/.test(await p.textContent('#esBloq')) && /se libera en/.test(await p.textContent('#esBloq')), 'inicio de ventas: lotes bloqueados y cuánto falta para que se liberen');
+  ok(await p.isVisible('#esAct') && /actividad/i.test(await p.textContent('#esAct')), 'inicio de ventas: resumen de actividades de la semana');
   await p.evaluate(() => VV_ESP.cambiar('gerencia'));
   // buscador general (Ctrl+K): un lote se abre en el plano con su ficha
   await p.evaluate(() => { VV_ESP.ver('inicio'); }); await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.fill('#vvCmdIn', 'Z-4'); await p.waitForTimeout(250); await p.keyboard.press('Enter'); await p.waitForTimeout(700);

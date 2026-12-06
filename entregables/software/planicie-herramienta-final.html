@@ -8165,7 +8165,7 @@ body[data-esp] #vvFiltro.on{display:flex}
   // navegación por pantallas: se ve una sección a la vez (como una app), no un scroll largo
   let actual = (location.hash || "").slice(1) || "inicio";
   const permitidas = () => new Set(ESP[esp].grupos.flatMap(g => g[1].map(x => x[0])));
-  function ver(id, sinScroll) { if (!permitidas().has(id)) return false; actual = id;
+  function ver(id, sinScroll) { if (!permitidas().has(id)) return false; if (id === "inicio" && actual !== "inicio") { try { render(); } catch (e) {} } actual = id;
     document.querySelectorAll("section.esp-act").forEach(s => s.classList.remove("esp-act")); const el = document.getElementById(id); if (!el) return false; el.classList.add("esp-act");
     if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id); if (!sinScroll) scrollTo({top: 0});
     document.querySelectorAll("#vvSide a[data-s]").forEach(a => a.classList.toggle("on", a.dataset.s === id)); fb.classList.toggle("on", FILTRABLES.has(id) && !(id === "inicio" && (esp === "ventas" || esp === "audiovisual"))); dispatchEvent(new Event("resize")); return true; }
@@ -8182,6 +8182,10 @@ body[data-esp] #vvFiltro.on{display:flex}
   function bloqueados() { if (typeof INV === "undefined") return ""; const n = yo(), L = INV.filter(l => l.st === "Bloqueado" && l.bloq && (!n || l.bloq.por === n)).sort((a, b) => a.bloq.hasta - b.bloq.hasta); if (!L.length) return "";
     const falta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? Math.floor(m / 60) + " h" : m + " min"; };
     return `<div class="es-c" id="esBloq"><h3>${n ? "Tus lotes bloqueados" : "Lotes bloqueados"}</h3><ul>${L.slice(0, 6).map(l => `<li><div><b>${E(l.proj)} · Mz ${E(l.mz)} lote ${E(l.lt)}</b><small>${E(l.client || "")} · se libera en ${falta(l.bloq.hasta)}</small></div><span class="es-tel"><button type="button" data-ir="inventario" aria-label="Ver el lote ${E(l.mz)}-${E(l.lt)} en el plano">Ver</button></span></li>`).join("")}</ul></div>`; }
+  // actividades que el asesor registró esta semana (llamadas, WhatsApp, visitas, reuniones, correos)
+  function actividad() { if (typeof window.vvActividades !== "function") return ""; const n = yo(), A = vvActividades(7).filter(a => !n || a.por === n), T = ["Llamada", "WhatsApp", "Visita", "Reunión", "Correo"];
+    const k = t => A.filter(a => a.tipo === t).length, pl = {Llamada: "llamadas", WhatsApp: "WhatsApp", Visita: "visitas", "Reunión": "reuniones", Correo: "correos"};
+    return `<div class="es-c" id="esAct"><h3>${n ? "Tu actividad" : "Actividad del equipo"} en los últimos 7 días</h3>${A.length ? `<p><b>${A.length}</b> ${A.length === 1 ? "actividad registrada" : "actividades registradas"} con ${new Set(A.map(a => a.id)).size} clientes: ${T.filter(k).map(t => k(t) + " " + (k(t) === 1 ? t.toLowerCase().replace("whatsapp", "WhatsApp") : pl[t])).join(", ")}.</p>` : `<p>Aún no registras actividades esta semana. Hazlo desde «Historial» en Mis clientes: tipo, resultado y próximo contacto.</p>`}</div>`; }
   function acciones(arr) { return `<div class="es-c"><h3>Accesos rápidos</h3><div class="es-acc">${arr.map(([t, id, extra]) => `<button type="button" data-ir="${id}" data-x="${extra || ""}">${t}</button>`).join("")}</div></div>`; }
   function render() {
     const t = hoyI(), mes = t.slice(0, 7), cl = mios(), act = cl.filter(c => !["Vendido", "Descartado"].includes(c.stage));
@@ -8198,7 +8202,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       h += `<div class="es-g"><div class="es-c"><h3>Tus prioridades de hoy</h3>${lista.length ? `<ul>${lista.map(c => `<li><div><b>${E(c.name)}</b><small>${E(c.stage)} · ${E(c.proj || "")}${c.next && c.next < t ? " · <span class=es-atr>atrasado</span>" : ""}${temp(c) ? " · interés " + temp(c) : ""}</small></div>${tel(c)}</li>`).join("")}</ul>` : "<p>No tienes pendientes para hoy.</p>"}
         <div class="es-bar" aria-hidden="true"><i style="width:${Math.min(100, vend / meta * 100)}%"></i></div><p class="es-priv">Meta del mes: ${vend} de ${meta} ventas.</p></div>
         ${acciones([["Nuevo prospecto", "clientes", "nuevo"], ["Nueva proforma", "proforma"], ["Ver mi embudo", "pipeline"], ["Mostrar en 3D", "experiencia3d"], ["Consulta de stock", "inventario"], ["Probar el chatbot", "chatbot"]])}</div>
-        ${bloqueados()}<p class="es-priv">Con usuario en la nube, cada asesor ve solo sus prospectos, cotizaciones y ventas.</p>`;
+        ${bloqueados()}${actividad()}<p class="es-priv">Con usuario en la nube, cada asesor ve solo sus prospectos, cotizaciones y ventas.</p>`;
     } else if (esp === "analitica") {
       const delMes = cl.filter(c => String(c.created || "").slice(0, 7) === mes), canal = {};
       delMes.forEach(c => { const k = c.src || "Sin origen"; canal[k] = (canal[k] || 0) + 1; });
