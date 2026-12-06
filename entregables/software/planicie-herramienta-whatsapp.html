@@ -7825,6 +7825,9 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   const cuando = t => new Date(t).toLocaleString("es-PE", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   const resta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`; };
   const num = v => parseFloat(String(v).replace(/[^\d.]/g, "")) || 0;
+  // lo que pasa con el lote también queda en el historial del cliente
+  const alCliente = (nom, t) => { if (!nom || typeof CLIENTS === "undefined") return; const c = CLIENTS.find(x => x.name && x.name.toLowerCase() === String(nom).toLowerCase()); if (!c) return;
+    c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t}]).slice(-200); try { crmSave(); } catch (e) {} };
   const bit = (l, t) => { l.log = (l.log || []).concat([{d: new Date().toISOString(), t, por: yo()}]).slice(-20); };
   let modo = "estado"; const QC = ["#E8F1FA", "#C9DFF3", "#8FBCE6", "#2F6EA8"];
   let vista = "plano", sel = null; try { vista = localStorage.getItem(KEY) || "plano"; } catch (e) {}
@@ -7911,9 +7914,9 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
       if (l.st === "Disponible" && por && mios >= MAXB) { toast(`Ya tienes ${MAXB} lotes bloqueados. Libera uno antes de bloquear otro.`); return; }
       const h = a === "b48" ? 48 : 24, desde = l.st === "Bloqueado" && l.bloq ? Math.max(l.bloq.hasta, Date.now()) : Date.now();
       bit(l, `${l.st === "Bloqueado" ? "Bloqueo extendido" : "Bloqueado"} ${h} h para ${cli || l.client}`); l.st = "Bloqueado"; l.client = cli || l.client; l.bloq = {hasta: desde + h * H, por: por, desde: Date.now()};
-      guardar(l, `Lote ${lote} bloqueado ${h} h para ${l.client}`); return; }
+      alCliente(l.client, `Lote ${l.proj} ${lote} bloqueado ${h} h (hasta ${cuando(l.bloq.hasta)})`); guardar(l, `Lote ${lote} bloqueado ${h} h para ${l.client}`); return; }
     if (a === "separar") { if (!cli) { toast("Escribe el nombre del cliente que separa el lote"); document.getElementById("plCli").focus(); return; }
-      l.st = "Separado"; l.client = cli; delete l.bloq; bit(l, "Separado para " + cli); guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
+      l.st = "Separado"; l.client = cli; delete l.bloq; bit(l, "Separado para " + cli); alCliente(cli, `Lote ${l.proj} ${lote} separado`); guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
     if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; bit(l, "Vendido" + (l.client ? " a " + l.client : "")); guardar(l, `Lote ${lote} vendido`); return; }
     if (a === "liberar") { if (l.st === "Separado" && !confirm(`El lote ${lote} está separado${l.client ? " por " + l.client : ""}. ¿Liberarlo de todos modos?`)) return;
       bit(l, "Liberado" + (l.client ? " (era de " + l.client + ")" : "")); l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }

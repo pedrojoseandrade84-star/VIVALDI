@@ -31,6 +31,10 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   ok(l2.st === 'Bloqueado' && l2.client === 'Lucía Torres' && Math.abs(l2.bloq.hasta - Date.now() - 48 * 3600e3) < 60e3, 'bloqueo de 48 h con cliente y fecha de vencimiento');
   ok(/Se libera solo/.test(await p.textContent('#plFicha')) && /h/.test(await p.textContent('#plMapa [data-id="pz2"] small')), 'la ficha y el plano muestran cuánto falta');
   ok(await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('vivaldi-lotes-v1')).find(l => l.id === 'pz2'); return r && r.bloq && r.st === 'Bloqueado'; }), 'el bloqueo queda guardado');
+  // el bloqueo queda en el historial del cliente
+  const cn = await p.evaluate(() => CLIENTS[0].name); await p.evaluate(() => vvPlano.elegir('pz6')); await p.fill('#plCli', cn); await p.click('#plFicha [data-pa="b24"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(n => (CLIENTS.find(c => c.name === n).hist || []).some(h => /Lote .* Z-6 bloqueado 24 h/.test(h.t)), cn), 'el bloqueo queda en el historial del cliente');
+  await p.click('#plFicha [data-pa="liberar"]'); await p.waitForTimeout(100);
   // límite de lotes bloqueados por asesor
   await p.evaluate(() => VV_ESP.cambiar && VV_ESP.cambiar('gerencia'));
   const lim = await p.evaluate(() => { const n = 'Asesor Prueba'; INV.filter(l => /^pz[1-3]$/.test(l.id)).forEach(l => { l.st = 'Bloqueado'; l.client = 'X'; l.bloq = {hasta: Date.now() + 3600e3, por: n}; });
