@@ -7763,6 +7763,8 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 #inventario .pl-fil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;width:100%}
 #inventario .pl-fil label{font-size:.78rem;color:var(--muted);flex:1 1 150px;max-width:220px}
 #inventario .pl-fil select,#inventario .pl-fil input{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#inventario .pl-sh{margin-left:auto;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid #1E7A4C;background:#E3F4EA;color:#0F4D2E;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+@media (max-width:600px){#inventario .pl-sh{margin-left:0;width:100%}}
 #inventario .pl-cum{margin:0;font-size:.86rem;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:42px}#inventario .pl-cum b{color:var(--ink)}
 #inventario .pl-cum button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 @media (max-width:600px){#inventario .pl-fil label{max-width:none;flex-basis:40%}}
@@ -7825,7 +7827,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   const top = document.querySelector("#inventario .inv-top"), tabla = document.querySelector("#inventario .tbl.inv");
   const bar = document.createElement("div"); bar.className = "pl-bar";
   bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-ley" id="plLey"></div>
-    <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p></div>`;
+    <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p><button type="button" class="pl-sh" data-pf="compartir">Enviar disponibles por WhatsApp</button></div>`;
   const wrap = document.createElement("div"); wrap.className = "pl-wrap"; wrap.id = "plWrap";
   wrap.innerHTML = `<div class="pl-mapa" id="plMapa" role="region" aria-label="Plano de lotes por manzana"></div><aside class="pl-ficha" id="plFicha" aria-live="polite"></aside>`;
   const comp = document.createElement("div"); comp.className = "pl-comp"; comp.id = "plComp"; comp.hidden = true; comp.setAttribute("role", "region"); comp.setAttribute("aria-label", "Comparación de lotes");
@@ -7916,6 +7918,15 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   // si en la lista se cambia el estado a mano, se quita el vencimiento del bloqueo
   document.getElementById("invBody").addEventListener("change", e => { const s = e.target.closest("[data-st]"); if (!s) return; const l = INV.find(x => x.id === s.closest("tr").dataset.id); if (l && l.st !== "Bloqueado" && l.bloq) { delete l.bloq; invSave(); renderInv(); } });
   bar.addEventListener("input", e => { if (e.target.closest(".pl-fil")) dibujar(); });
+  // lista de lotes disponibles (con los filtros puestos) para enviarla al cliente
+  function compartir(){ const proj = document.getElementById("invProj").value, fLoc = document.getElementById("plLoc").value, fMax = num(document.getElementById("plMax").value), fMin = num(document.getElementById("plMin").value);
+    const L = INV.filter(l => l.proj === proj && l.st === "Disponible" && (!fLoc || l.loc === fLoc) && (!fMax || num(l.price) <= fMax) && (!fMin || num(l.area) >= fMin)).sort((a, b) => num(a.price) - num(b.price));
+    if (!L.length) { toast("No hay lotes disponibles con esos filtros"); return null; }
+    const nom = ((document.getElementById("plCli") || {}).value || "").trim(), c = nom && typeof CLIENTS !== "undefined" ? CLIENTS.find(x => x.name.toLowerCase() === nom.toLowerCase()) : null, top = L.slice(0, 12);
+    const txt = `Hola${c ? " " + c.name.split(" ")[0] : ""}, estos son los lotes disponibles hoy en ${proj}${fLoc ? " (" + fLoc.toLowerCase() + ")" : ""}:\n\n` + top.map(l => `Mz ${l.mz} lote ${l.lt}: ${l.area} m², ${fmt(num(l.price))}${l.loc && !fLoc ? ", " + l.loc : ""}`).join("\n")
+      + (L.length > top.length ? `\ny ${L.length - top.length} lotes más.` : "") + `\n\nLos precios pueden cambiar y los lotes se separan por orden de llegada. ¿Coordinamos una visita?`;
+    sendWa(txt, c ? c.phone : ""); return txt; }
+  bar.addEventListener("click", e => { if (e.target.closest('[data-pf="compartir"]')) { compartir(); return; } });
   bar.addEventListener("click", e => { if (e.target.closest('[data-pf="limpiar"]')) { ["plLoc", "plMax", "plMin"].forEach(id => document.getElementById(id).value = ""); dibujar(); return; } });
   bar.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; vista = b.dataset.pv; try { localStorage.setItem(KEY, vista); } catch (err) {} dibujar(); });
   wrap.addEventListener("click", e => { const b = e.target.closest(".pl-l"); if (b) { sel = b.dataset.id; dibujar(); if (matchMedia("(max-width:900px)").matches) document.getElementById("plFicha").scrollIntoView({block: "nearest", behavior: "smooth"}); return; }
@@ -8148,6 +8159,10 @@ body[data-esp] #vvFiltro.on{display:flex}
   // llamar o escribir por WhatsApp con un toque
   const tel = c => { const n = String(c.phone || "").replace(/\D/g, "").slice(-9); return n.length === 9 ? `<span class="es-tel"><a href="tel:+51${n}" aria-label="Llamar a ${E(c.name)}">Llamar</a><button type="button" data-wa="${E(c.id)}" aria-label="WhatsApp a ${E(c.name)}">WhatsApp</button></span>` : ""; };
   function kpis(arr) { return `<div class="es-k">${arr.map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${s || ""}</small></div>`).join("")}</div>`; }
+  // lotes que el asesor tiene bloqueados para sus clientes, con cuánto falta para que se liberen
+  function bloqueados() { if (typeof INV === "undefined") return ""; const n = yo(), L = INV.filter(l => l.st === "Bloqueado" && l.bloq && (!n || l.bloq.por === n)).sort((a, b) => a.bloq.hasta - b.bloq.hasta); if (!L.length) return "";
+    const falta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? Math.floor(m / 60) + " h" : m + " min"; };
+    return `<div class="es-c" id="esBloq"><h3>${n ? "Tus lotes bloqueados" : "Lotes bloqueados"}</h3><ul>${L.slice(0, 6).map(l => `<li><div><b>${E(l.proj)} · Mz ${E(l.mz)} lote ${E(l.lt)}</b><small>${E(l.client || "")} · se libera en ${falta(l.bloq.hasta)}</small></div><span class="es-tel"><button type="button" data-ir="inventario" aria-label="Ver el lote ${E(l.mz)}-${E(l.lt)} en el plano">Ver</button></span></li>`).join("")}</ul></div>`; }
   function acciones(arr) { return `<div class="es-c"><h3>Accesos rápidos</h3><div class="es-acc">${arr.map(([t, id, extra]) => `<button type="button" data-ir="${id}" data-x="${extra || ""}">${t}</button>`).join("")}</div></div>`; }
   function render() {
     const t = hoyI(), mes = t.slice(0, 7), cl = mios(), act = cl.filter(c => !["Vendido", "Descartado"].includes(c.stage));
@@ -8164,7 +8179,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       h += `<div class="es-g"><div class="es-c"><h3>Tus prioridades de hoy</h3>${lista.length ? `<ul>${lista.map(c => `<li><div><b>${E(c.name)}</b><small>${E(c.stage)} · ${E(c.proj || "")}${c.next && c.next < t ? " · <span class=es-atr>atrasado</span>" : ""}${temp(c) ? " · interés " + temp(c) : ""}</small></div>${tel(c)}</li>`).join("")}</ul>` : "<p>No tienes pendientes para hoy.</p>"}
         <div class="es-bar" aria-hidden="true"><i style="width:${Math.min(100, vend / meta * 100)}%"></i></div><p class="es-priv">Meta del mes: ${vend} de ${meta} ventas.</p></div>
         ${acciones([["Nuevo prospecto", "clientes", "nuevo"], ["Nueva proforma", "proforma"], ["Ver mi embudo", "pipeline"], ["Mostrar en 3D", "experiencia3d"], ["Consulta de stock", "inventario"], ["Probar el chatbot", "chatbot"]])}</div>
-        <p class="es-priv">Con usuario en la nube, cada asesor ve solo sus prospectos, cotizaciones y ventas.</p>`;
+        ${bloqueados()}<p class="es-priv">Con usuario en la nube, cada asesor ve solo sus prospectos, cotizaciones y ventas.</p>`;
     } else if (esp === "analitica") {
       const delMes = cl.filter(c => String(c.created || "").slice(0, 7) === mes), canal = {};
       delMes.forEach(c => { const k = c.src || "Sin origen"; canal[k] = (canal[k] || 0) + 1; });

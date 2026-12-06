@@ -143,6 +143,10 @@ body[data-esp] #vvFiltro.on{display:flex}
   // llamar o escribir por WhatsApp con un toque
   const tel = c => { const n = String(c.phone || "").replace(/\D/g, "").slice(-9); return n.length === 9 ? `<span class="es-tel"><a href="tel:+51${n}" aria-label="Llamar a ${E(c.name)}">Llamar</a><button type="button" data-wa="${E(c.id)}" aria-label="WhatsApp a ${E(c.name)}">WhatsApp</button></span>` : ""; };
   function kpis(arr) { return `<div class="es-k">${arr.map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${s || ""}</small></div>`).join("")}</div>`; }
+  // lotes que el asesor tiene bloqueados para sus clientes, con cuánto falta para que se liberen
+  function bloqueados() { if (typeof INV === "undefined") return ""; const n = yo(), L = INV.filter(l => l.st === "Bloqueado" && l.bloq && (!n || l.bloq.por === n)).sort((a, b) => a.bloq.hasta - b.bloq.hasta); if (!L.length) return "";
+    const falta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? Math.floor(m / 60) + " h" : m + " min"; };
+    return `<div class="es-c" id="esBloq"><h3>${n ? "Tus lotes bloqueados" : "Lotes bloqueados"}</h3><ul>${L.slice(0, 6).map(l => `<li><div><b>${E(l.proj)} · Mz ${E(l.mz)} lote ${E(l.lt)}</b><small>${E(l.client || "")} · se libera en ${falta(l.bloq.hasta)}</small></div><span class="es-tel"><button type="button" data-ir="inventario" aria-label="Ver el lote ${E(l.mz)}-${E(l.lt)} en el plano">Ver</button></span></li>`).join("")}</ul></div>`; }
   function acciones(arr) { return `<div class="es-c"><h3>Accesos rápidos</h3><div class="es-acc">${arr.map(([t, id, extra]) => `<button type="button" data-ir="${id}" data-x="${extra || ""}">${t}</button>`).join("")}</div></div>`; }
   function render() {
     const t = hoyI(), mes = t.slice(0, 7), cl = mios(), act = cl.filter(c => !["Vendido", "Descartado"].includes(c.stage));
@@ -159,7 +163,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       h += `<div class="es-g"><div class="es-c"><h3>Tus prioridades de hoy</h3>${lista.length ? `<ul>${lista.map(c => `<li><div><b>${E(c.name)}</b><small>${E(c.stage)} · ${E(c.proj || "")}${c.next && c.next < t ? " · <span class=es-atr>atrasado</span>" : ""}${temp(c) ? " · interés " + temp(c) : ""}</small></div>${tel(c)}</li>`).join("")}</ul>` : "<p>No tienes pendientes para hoy.</p>"}
         <div class="es-bar" aria-hidden="true"><i style="width:${Math.min(100, vend / meta * 100)}%"></i></div><p class="es-priv">Meta del mes: ${vend} de ${meta} ventas.</p></div>
         ${acciones([["Nuevo prospecto", "clientes", "nuevo"], ["Nueva proforma", "proforma"], ["Ver mi embudo", "pipeline"], ["Mostrar en 3D", "experiencia3d"], ["Consulta de stock", "inventario"], ["Probar el chatbot", "chatbot"]])}</div>
-        <p class="es-priv">Con usuario en la nube, cada asesor ve solo sus prospectos, cotizaciones y ventas.</p>`;
+        ${bloqueados()}<p class="es-priv">Con usuario en la nube, cada asesor ve solo sus prospectos, cotizaciones y ventas.</p>`;
     } else if (esp === "analitica") {
       const delMes = cl.filter(c => String(c.created || "").slice(0, 7) === mes), canal = {};
       delMes.forEach(c => { const k = c.src || "Sin origen"; canal[k] = (canal[k] || 0) + 1; });

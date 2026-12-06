@@ -53,6 +53,10 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.fill('#plMax', ''); await p.fill('#plMin', '130'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => !document.querySelector('#plMapa [data-id="py1"]').classList.contains('fuera') && document.querySelector('#plMapa [data-id="pz2"]').classList.contains('fuera')), 'filtro por área mínima');
   await p.click('[data-pf="limpiar"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => !document.querySelector('#plMapa .pl-l.fuera')), 'quitar filtros muestra todo de nuevo');
+  // compartir disponibles por WhatsApp (respeta filtros)
+  await p.evaluate(() => { window.__wa = []; window.__sw = window.sendWa; window.sendWa = (t, n) => __wa.push([t, n]); }); await p.fill('#plMax', '50000'); await p.click('[data-pf="compartir"]');
+  ok(await p.evaluate(() => __wa.length === 1 && /lotes disponibles hoy/.test(__wa[0][0]) && /Mz Z lote 4/.test(__wa[0][0]) && !/Mz Y lote 1/.test(__wa[0][0]) && __wa[0][0].indexOf('S/ 30,000') < __wa[0][0].indexOf('S/ 48,000')), 'enviar disponibles por WhatsApp: con filtros y del más barato al más caro');
+  await p.fill('#plMax', ''); await p.evaluate(() => { window.sendWa = window.__sw; });
   // comparador de lotes
   for (const id of ['pz1', 'pz4', 'py1']) { await p.evaluate(i => vvPlano.elegir(i), id); await p.click('#plFicha [data-pa="comparar"]'); await p.waitForTimeout(80); }
   ok(await p.isVisible('#plComp') && (await p.$$('#plComp thead th')).length === 4, 'comparador: 3 lotes lado a lado');
@@ -107,6 +111,11 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
     c2.hist = (c2.hist || []).concat([{d, t: 'Llamada · No contestó', tipo: 'Llamada', res: 'No contestó', por: 'Equipo Prueba'}, {d: '2020-01-01T10:00:00Z', t: 'Llamada · Contestó', tipo: 'Llamada', por: 'Equipo Prueba'}]); crmSave(); VV_ESP.ver('direccion'); });
   await p.waitForTimeout(600);
   ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#dxAct tr')].find(r => /Equipo Prueba/.test(r.textContent)); if (!r) return false; const t = [...r.children].map(x => x.textContent); return t[1] === '2' && t[3] === '1' && t[6] === '3' && t[7] === '2' && t[8] === '2'; }), 'tablero: actividad de la semana por asesor (llamadas, visitas, clientes y con interés)');
+  // inicio de ventas: lotes bloqueados del asesor
+  await p.evaluate(() => { const l = INV.find(l => l.id === 'pz1'); l.st = 'Bloqueado'; l.client = 'Lucía Torres'; l.bloq = {hasta: Date.now() + 5 * 3600e3, por: VV_ESP.yo() || ''}; invSave(); renderInv(); VV_ESP.cambiar('ventas'); VV_ESP.ver('inicio'); });
+  await p.waitForTimeout(400);
+  ok(await p.isVisible('#esBloq') && /Mz Z lote 1/.test(await p.textContent('#esBloq')) && /se libera en/.test(await p.textContent('#esBloq')), 'inicio de ventas: lotes bloqueados y cuánto falta para que se liberen');
+  await p.evaluate(() => VV_ESP.cambiar('gerencia'));
   // celular
   const m = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}); await m.route(/^https?:/, r => r.abort()); const pm = await m.newPage(); pm.on('pageerror', e => errs.push('celular: ' + e.message));
   await pm.goto('file://' + H + '?espacio=ventas'); await pm.waitForTimeout(1500); await pm.evaluate(() => { vivaldiDemo.load(); }); await pm.waitForTimeout(800); await pm.evaluate(() => VV_ESP.ver('inventario')); await pm.waitForTimeout(300);
