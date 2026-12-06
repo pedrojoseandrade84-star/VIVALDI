@@ -44,6 +44,15 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   // cotizar lleva el lote a la proforma
   await p.evaluate(() => vvPlano.elegir('pz4')); await p.click('#plFicha [data-pa="cotizar"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.getElementById('pfMz').value === 'Z' && document.getElementById('pfLt').value === '4' && VV_ESP.vista === 'proforma' || document.getElementById('pfMz').value === 'Z'), 'cotizar carga el lote en la proforma');
+  // filtros rápidos del plano
+  await p.evaluate(() => { VV_ESP.ver('inventario'); const l = INV.find(l => l.id === 'pz6'); l.st = 'Disponible'; l.client = ''; INV.find(l => l.id === 'pz1').loc = 'Esquina'; INV.find(l => l.id === 'pz4').price = 30000; invSave(); renderInv(); });
+  await p.selectOption('#plLoc', 'Esquina'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !document.querySelector('#plMapa [data-id="pz1"]').classList.contains('fuera') && document.querySelector('#plMapa [data-id="pz2"]').classList.contains('fuera')), 'filtro por ubicación (esquina) resalta solo esos lotes');
+  await p.selectOption('#plLoc', ''); await p.fill('#plMax', '40000'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !document.querySelector('#plMapa [data-id="pz4"]').classList.contains('fuera') && document.querySelector('#plMapa [data-id="pz2"]').classList.contains('fuera')) && /1 lote disponible cumple/.test(await p.textContent('#plCum')), 'filtro por precio máximo con el conteo de lotes que cumplen');
+  await p.fill('#plMax', ''); await p.fill('#plMin', '130'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !document.querySelector('#plMapa [data-id="py1"]').classList.contains('fuera') && document.querySelector('#plMapa [data-id="pz2"]').classList.contains('fuera')), 'filtro por área mínima');
+  await p.click('[data-pf="limpiar"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => !document.querySelector('#plMapa .pl-l.fuera')), 'quitar filtros muestra todo de nuevo');
   // filtro por estado atenúa los demás; vista lista
   await p.evaluate(() => VV_ESP.ver('inventario')); await p.click('#invCounts [data-v="Vendido"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => document.querySelector('#plMapa [data-id="pz1"]').classList.contains('fuera') && !document.querySelector('#plMapa [data-id="pz5"]').classList.contains('fuera')), 'el filtro de estado resalta esos lotes en el plano');

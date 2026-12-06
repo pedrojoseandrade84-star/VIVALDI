@@ -8,6 +8,12 @@
 #inventario .pl-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);align-items:center}
 #inventario .pl-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
 #inventario .pl-ley b{color:var(--ink)}
+#inventario .pl-fil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;width:100%}
+#inventario .pl-fil label{font-size:.78rem;color:var(--muted);flex:1 1 150px;max-width:220px}
+#inventario .pl-fil select,#inventario .pl-fil input{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#inventario .pl-cum{margin:0;font-size:.86rem;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:42px}#inventario .pl-cum b{color:var(--ink)}
+#inventario .pl-cum button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+@media (max-width:600px){#inventario .pl-fil label{max-width:none;flex-basis:40%}}
 #inventario .pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start;margin-bottom:14px}
 #inventario .pl-wrap[hidden]{display:none}
 #inventario .pl-mapa{display:grid;gap:12px}
@@ -60,7 +66,8 @@
   // interfaz: selector Plano / Lista, leyenda y el plano con su ficha
   const top = document.querySelector("#inventario .inv-top"), tabla = document.querySelector("#inventario .tbl.inv");
   const bar = document.createElement("div"); bar.className = "pl-bar";
-  bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-ley" id="plLey"></div>`;
+  bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-ley" id="plLey"></div>
+    <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p></div>`;
   const wrap = document.createElement("div"); wrap.className = "pl-wrap"; wrap.id = "plWrap";
   wrap.innerHTML = `<div class="pl-mapa" id="plMapa" role="region" aria-label="Plano de lotes por manzana"></div><aside class="pl-ficha" id="plFicha" aria-live="polite"></aside>`;
   top.after(bar); bar.after(wrap);
@@ -78,13 +85,19 @@
 
   function dibujar(){ const proj = document.getElementById("invProj").value, mine = INV.filter(l => l.proj === proj);
     bar.querySelectorAll("[data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === vista)));
-    wrap.hidden = vista !== "plano"; if (tabla) tabla.style.display = vista === "plano" ? "none" : ""; ley(mine);
+    wrap.hidden = vista !== "plano"; bar.querySelector(".pl-fil").style.display = vista === "plano" ? "" : "none"; if (tabla) tabla.style.display = vista === "plano" ? "none" : ""; ley(mine);
     const mapa = document.getElementById("plMapa");
     if (!mine.length) { mapa.innerHTML = `<div class="pl-vacio">Aún no hay lotes cargados para este proyecto. Créalos en «Crear lotes en bloque» o importa tu Excel.</div>`; sel = null; ficha(); return; }
+    const locs = [...new Set(mine.map(l => l.loc).filter(Boolean))].sort(), ls0 = document.getElementById("plLoc"), lv = ls0.value;
+    ls0.innerHTML = `<option value="">Todas</option>` + locs.map(x => `<option${x === lv ? " selected" : ""}>${E(x)}</option>`).join("");
+    const fLoc = ls0.value, fMax = num(document.getElementById("plMax").value), fMin = num(document.getElementById("plMin").value), filtra = !!(fLoc || fMax || fMin);
+    const cumple = l => (!fLoc || l.loc === fLoc) && (!fMax || num(l.price) <= fMax) && (!fMin || num(l.area) >= fMin) && (invF === "all" || l.st === invF);
+    const nC = mine.filter(l => cumple(l) && l.st === "Disponible").length;
+    document.getElementById("plCum").innerHTML = filtra ? `<b>${nC}</b> ${nC === 1 ? "lote disponible cumple" : "lotes disponibles cumplen"} <button type="button" data-pf="limpiar">Quitar filtros</button>` : "";
     const mz = {}; mine.forEach(l => (mz[normLot(l.mz)] = mz[normLot(l.mz)] || []).push(l));
     mapa.innerHTML = Object.keys(mz).sort((a, b) => a.localeCompare(b, "es", {numeric: true})).map(k => { const ls = mz[k].sort((a, b) => num(a.lt) - num(b.lt) || String(a.lt).localeCompare(String(b.lt)));
       return `<div class="pl-mz"><h4>Manzana ${E(k)} <span>${ls.length} lotes · ${ls.filter(l => l.st === "Disponible").length} disponibles</span></h4><div class="pl-g">`
-        + ls.map(l => `<button type="button" class="pl-l st-${E(l.st)}${invF !== "all" && l.st !== invF ? " fuera" : ""}" data-id="${E(l.id)}" aria-current="${l.id === sel}" aria-label="Manzana ${E(l.mz)} lote ${E(l.lt)}: ${E(l.st)}, ${E(l.area)} m², ${fmt(num(l.price))}">${E(l.lt)}${l.st === "Bloqueado" && l.bloq ? `<small>${resta(l.bloq.hasta)}</small>` : ""}</button>`).join("") + `</div></div>`; }).join("");
+        + ls.map(l => `<button type="button" class="pl-l st-${E(l.st)}${cumple(l) ? "" : " fuera"}" data-id="${E(l.id)}" aria-current="${l.id === sel}" aria-label="Manzana ${E(l.mz)} lote ${E(l.lt)}: ${E(l.st)}, ${E(l.area)} m², ${fmt(num(l.price))}">${E(l.lt)}${l.st === "Bloqueado" && l.bloq ? `<small>${resta(l.bloq.hasta)}</small>` : ""}</button>`).join("") + `</div></div>`; }).join("");
     if (sel && !mine.some(l => l.id === sel)) sel = null; ficha(); }
 
   function ficha(){ const f = document.getElementById("plFicha"), l = INV.find(x => x.id === sel);
@@ -128,6 +141,8 @@
     dibujar(); };
   // si en la lista se cambia el estado a mano, se quita el vencimiento del bloqueo
   document.getElementById("invBody").addEventListener("change", e => { const s = e.target.closest("[data-st]"); if (!s) return; const l = INV.find(x => x.id === s.closest("tr").dataset.id); if (l && l.st !== "Bloqueado" && l.bloq) { delete l.bloq; invSave(); renderInv(); } });
+  bar.addEventListener("input", e => { if (e.target.closest(".pl-fil")) dibujar(); });
+  bar.addEventListener("click", e => { if (e.target.closest('[data-pf="limpiar"]')) { ["plLoc", "plMax", "plMin"].forEach(id => document.getElementById(id).value = ""); dibujar(); return; } });
   bar.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; vista = b.dataset.pv; try { localStorage.setItem(KEY, vista); } catch (err) {} dibujar(); });
   wrap.addEventListener("click", e => { const b = e.target.closest(".pl-l"); if (b) { sel = b.dataset.id; dibujar(); if (matchMedia("(max-width:900px)").matches) document.getElementById("plFicha").scrollIntoView({block: "nearest", behavior: "smooth"}); return; }
     const a = e.target.closest("[data-pa]"); if (a) accion(a.dataset.pa); });

@@ -11,6 +11,10 @@
 #clientes .bz-vacio{padding:18px;text-align:center}#clientes .bz-vacio p{margin:0 0 10px;color:var(--muted)}
 #clientes .bz-dup{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:#FFF1D6;color:#5A3D00;font-size:.88rem;grid-column:1/-1}
 #clientes .bz-dup button{margin-left:8px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid #B07A10;background:#fff;color:#5A3D00;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#crmTop .bz-tras{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#crmTop .bz-tras[hidden]{display:none}
+#crmTop .bz-tras label{font-size:.8rem;color:var(--muted);flex:1 1 180px}#crmTop .bz-tras select{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:42px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#crmTop .bz-tras .bz-ck{display:flex;gap:8px;align-items:center;min-height:42px;color:var(--ink);flex:0 1 auto}#crmTop .bz-tras .bz-ck input{width:20px;height:20px}
 @media (max-width:900px){#crmTop .bz-f{grid-template-columns:1fr 1fr}}
 </style>
 <script id="buscador-js">
@@ -112,6 +116,26 @@
     const carga = Object.fromEntries(ases.map(a => [a, CLIENTS.filter(c => c.adv === a && activo(c)).length])), quien = {};
     libres.forEach(c => { const a = ases.slice().sort((x, y) => carga[x] - carga[y])[0]; c.adv = a; carga[a]++; quien[a] = (quien[a] || 0) + 1; c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: "Asignado a " + a + " (reparto automático)"}]); });
     if (typeof crmSave === "function") crmSave(); renderCrm(); verRep(); (typeof toast === "function" ? toast : alert)("Repartidos: " + Object.entries(quien).map(([a, n]) => `${a} ${n}`).join(", ")); });
+  // ---------- traspaso de cartera entre asesores (gerencia): cuando un asesor sale o se reorganiza el equipo ----------
+  const tb = document.createElement("button"); tb.type = "button"; tb.dataset.bz = "traspasar"; tb.className = "btn ghost sm"; tb.textContent = "Traspasar cartera"; tb.style.display = "none"; tb.setAttribute("aria-expanded", "false"); top.appendChild(tb);
+  const tp = document.createElement("div"); tp.className = "bz-tras"; tp.id = "bzTras"; tp.hidden = true; tp.setAttribute("role", "group"); tp.setAttribute("aria-label", "Traspasar cartera de un asesor a otro"); top.appendChild(tp);
+  let soloAct = true; const ases = () => [...new Set(CLIENTS.map(c => c.adv).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  function pintarTras() { const A = ases(), de = (document.getElementById("bzDe") || {}).value || A[0] || "", a0 = (document.getElementById("bzA") || {}).value || "";
+    tp.innerHTML = `<label>De<select id="bzDe">${A.map(x => `<option${x === de ? " selected" : ""}>${E(x)}</option>`).join("")}</select></label>
+      <label>A<select id="bzA"><option value="*">Repartir entre el resto del equipo</option>${A.filter(x => x !== de).map(x => `<option${x === a0 ? " selected" : ""}>${E(x)}</option>`).join("")}</select></label>
+      <label class="bz-ck"><input type="checkbox" id="bzAct"${soloAct ? " checked" : ""}> Solo clientes en seguimiento</label>
+      <button type="button" class="btn pri sm" data-bz="hacerTras">Traspasar ${CLIENTS.filter(c => c.adv === de && (!soloAct || activo(c))).length} clientes</button>`; }
+  const verTras = () => { const jefe = !window.VV_ESP || VV_ESP.actual() === "gerencia"; tb.style.display = jefe && ases().length > 1 ? "" : "none"; if (!jefe) { tp.hidden = true; tb.setAttribute("aria-expanded", "false"); } };
+  tb.addEventListener("click", () => { tp.hidden = !tp.hidden; tb.setAttribute("aria-expanded", String(!tp.hidden)); if (!tp.hidden) pintarTras(); });
+  tp.addEventListener("change", e => { if (e.target.id === "bzAct") soloAct = e.target.checked; if (e.target.id === "bzDe" || e.target.id === "bzAct") pintarTras(); });
+  tp.addEventListener("click", e => { if (!e.target.closest('[data-bz="hacerTras"]')) return; const de = document.getElementById("bzDe").value, a = document.getElementById("bzA").value;
+    const lista = CLIENTS.filter(c => c.adv === de && (!soloAct || activo(c))), resto = ases().filter(x => x !== de); if (!lista.length || !resto.length) return;
+    if (!confirm(`¿Traspasar ${lista.length} cliente${lista.length === 1 ? "" : "s"} de ${de} a ${a === "*" ? "el resto del equipo" : a}?`)) return;
+    const carga = Object.fromEntries(resto.map(x => [x, CLIENTS.filter(c => c.adv === x && activo(c)).length])), quien = {};
+    lista.forEach(c => { const n = a === "*" ? resto.slice().sort((x, y) => carga[x] - carga[y])[0] : a; c.adv = n; carga[n] = (carga[n] || 0) + 1; quien[n] = (quien[n] || 0) + 1; c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: `Traspasado de ${de} a ${n}`}]); });
+    if (typeof crmSave === "function") crmSave(); renderCrm(); opciones(); tp.hidden = true; tb.setAttribute("aria-expanded", "false"); verTras();
+    (typeof toast === "function" ? toast : alert)("Cartera traspasada: " + Object.entries(quien).map(([x, n]) => `${x} ${n}`).join(", ")); });
+  verTras(); document.addEventListener("vv:espacio", verTras); document.addEventListener("vivaldi:datos", verTras); setInterval(verTras, 5000);
   verRep(); document.addEventListener("vv:espacio", verRep); document.addEventListener("vivaldi:datos", verRep); setInterval(verRep, 5000);
 })();
 </script>

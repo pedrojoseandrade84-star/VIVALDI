@@ -44,6 +44,14 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.evaluate(() => VV_ESP.cambiar('ventas')); await p.evaluate(() => VV_ESP.ver('clientes')); await p.waitForTimeout(5300); ok(!(await p.isVisible('[data-bz="repartir"]')), 'ventas no ve el reparto de leads');
   await p.evaluate(() => VV_ESP.cambiar('gerencia')); await p.evaluate(() => VV_ESP.ver('clientes')); await p.waitForTimeout(5300);
   await p.click('[data-bz="repartir"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => ['l1', 'l2'].every(id => CLIENTS.find(c => c.id === id).adv)), 'el reparto asigna asesor a cada lead libre');
+  // traspaso de cartera entre asesores
+  ok(await p.isVisible('[data-bz="traspasar"]'), 'gerencia ve «Traspasar cartera»');
+  await p.evaluate(() => { CLIENTS.push({id: 't1', name: 'Tras Uno', phone: '911000011', proj: 'La Planicie de Asia', stage: 'Contactado', adv: 'Asesor Saliente', created: '2026-12-01'}, {id: 't2', name: 'Tras Dos', phone: '911000012', proj: 'La Planicie de Asia', stage: 'Vendido', adv: 'Asesor Saliente', created: '2026-12-01'}); crmSave(); renderCrm(); });
+  await p.click('[data-bz="traspasar"]'); await p.waitForTimeout(150); await p.selectOption('#bzDe', 'Asesor Saliente'); await p.waitForTimeout(100);
+  ok(/Traspasar 1 clientes/.test(await p.textContent('[data-bz="hacerTras"]')), 'cuenta solo los clientes en seguimiento');
+  const dest = await p.evaluate(() => [...document.querySelectorAll('#bzA option')].map(o => o.value).find(v => v !== '*')); await p.selectOption('#bzA', dest);
+  p.once('dialog', d => d.accept()); await p.click('[data-bz="hacerTras"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(d => { const a = CLIENTS.find(c => c.id === 't1'), b = CLIENTS.find(c => c.id === 't2'); return a.adv === d && b.adv === 'Asesor Saliente' && /Traspasado de Asesor Saliente/.test(a.hist.slice(-1)[0].t); }, dest), 'traspasa la cartera activa y lo deja en el historial');
   // buscador general
   await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.fill('#vvCmdIn', 'nahui'); await p.waitForTimeout(200);
   ok(/José Ñahui Pérez/.test(await p.textContent('#vvCmdList')) && /<mark>/.test(await p.innerHTML('#vvCmdList')), 'buscador general (Ctrl+K): encuentra sin tildes y resalta'); await p.keyboard.press('Escape');
