@@ -825,6 +825,11 @@ nav.top .brand span{font-family:var(--f-body);font-size:.66rem;font-weight:800;l
     <h2>Mis clientes</h2>
     <p class="lead">Registra a cada interesado, marca en qué etapa está y la fecha del próximo contacto. Los que toca llamar hoy aparecen primero. Se guarda en este navegador; exporta a Excel cuando quieras reportar.</p>
   </div>
+  <div class="crm-top" id="crmTop">
+    <input class="crm-search" id="crmSearch" type="search" placeholder="Buscar cliente por nombre, celular o proyecto" aria-label="Buscar cliente">
+    <div class="seg" id="crmFilter" role="group" aria-label="Filtrar por etapa"></div>
+  </div>
+  <style>#crmTop{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:10px;padding:12px;margin:0 0 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}#crmTop .crm-search{width:100%;box-sizing:border-box;font-size:16px;min-height:46px}@media (max-width:1199.98px){#crmTop{top:56px}}@media (max-width:900px){#clientes .g2.crm > form{order:2}}</style>
   <div class="crm-stats" id="crmStats"></div>
   <div class="g2 crm">
     <form class="panel" id="crmForm" autocomplete="off">
@@ -841,10 +846,6 @@ nav.top .brand span{font-family:var(--f-body);font-size:.66rem;font-weight:800;l
       <div class="acts"><button class="btn pri" type="submit" id="cSave">Guardar cliente</button><button class="btn ghost" type="button" id="cCancel" hidden>Cancelar</button></div>
     </form>
     <div class="panel">
-      <div class="crm-top">
-        <div class="seg" id="crmFilter" role="group" aria-label="Filtrar por etapa"></div>
-        <input class="crm-search" id="crmSearch" type="search" placeholder="Buscar por nombre o celular" aria-label="Buscar cliente">
-      </div>
       <div class="crm-list" id="crmList"></div>
       <div class="acts"><button class="btn ghost sm" type="button" id="crmCsv">Exportar a Excel</button><button class="btn ghost sm" type="button" id="crmJson">Respaldo</button><button class="btn ghost sm" type="button" id="crmLoad">Cargar respaldo</button><input type="file" id="crmFile" accept=".json,application/json" hidden></div>
     </div>
@@ -4199,7 +4200,7 @@ function renderCrm(){
   $("crmStats").innerHTML = [["Activos", act.length], ["Para hoy", due.length, "due"], ["Visitas", CLIENTS.filter(c => c.stage === "Visita agendada").length], ["Separados", CLIENTS.filter(c => c.stage === "Separado").length], ["Vendidos", CLIENTS.filter(c => c.stage === "Vendido").length]]
     .map(([l, n, cls]) => `<div class="${cls || ""}"><b class="num">${n}</b><span>${l}</span></div>`).join("");
   let list = CLIENTS.filter(c => crmF === "todos" ? true : crmF === "activos" ? isActive(c) : crmF === "hoy" ? isActive(c) && c.next && c.next <= t : c.stage === crmF);
-  if (q) list = list.filter(c => (c.name + " " + c.phone).toLowerCase().includes(q));
+  if (q) list = list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "") + " " + (c.adv || "")).toLowerCase().includes(q));
   list.sort((a,b) => (isActive(b) - isActive(a)) || (a.next || "9999").localeCompare(b.next || "9999"));
   $("crmList").innerHTML = list.length ? list.map(c => {
     const late = isActive(c) && c.next && c.next < t, due = isActive(c) && c.next === t;
@@ -5321,6 +5322,8 @@ section[id]{scroll-margin-top:76px}
 #direccion .dx-k svg.sp{width:100%;height:34px;display:block;margin-top:4px}
 #direccion .dx-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 #direccion .dx-c{background:var(--dx-card);border-radius:16px;padding:18px 18px 14px;box-shadow:0 1px 0 var(--dx-line),0 6px 18px rgba(6,43,68,.06);min-width:0;display:flex;flex-direction:column}
+#direccion .dx-ie{display:grid;grid-template-columns:1fr 1fr;gap:18px}#direccion .dx-ie h4{margin:0 0 8px;font-size:.82rem;font-weight:700;color:var(--dx-mute)}
+@media (max-width:1400px){#direccion .dx-ie{grid-template-columns:1fr}}
 #direccion .c8{grid-column:span 8} #direccion .c4{grid-column:span 4} #direccion .c6{grid-column:span 6} #direccion .c12{grid-column:span 12}
 #direccion .dx-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
 #direccion .dx-ch h3{font-size:1rem;margin:0;color:var(--dx-ink);font-weight:700}
@@ -5393,11 +5396,11 @@ section[id]{scroll-margin-top:76px}
     <div class="dx-acts"><button type="button" class="pri" id="dxFull"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Presentar en pantalla</button><button type="button" id="dxPrint"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2V7h12v5h-2M5 10h6v4H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Imprimir o PDF</button></div></div></div>
     <div class="dx-body"><div class="dx-kpis" id="dxKpis"></div><div class="dx-grid">
       <div class="dx-c c12 dx-res"><div class="dx-ch"><div><h3>Resumen del mes</h3><p>Lo esencial para la gerencia, en un minuto</p></div><div class="dx-shr"><button type="button" id="dxSem">Resumen de la semana</button><button type="button" id="dxCopy">Copiar resumen</button><button type="button" class="wa" id="dxWa">Enviar por WhatsApp</button></div></div><ul id="dxRes"></ul></div>
-      <div class="dx-c c8"><div class="dx-ch"><div><h3>Cotizado y vendido por mes</h3><p>Monto de proformas emitidas y de ventas cerradas, últimos 6 meses</p></div><button type="button" class="dx-lnk" data-tbl="dxTrend" aria-expanded="false" style="margin-top:0">Ver tabla</button></div><div class="dx-leg" id="dxTrendLeg"></div><div id="dxTrend" class="dx-scroll"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Inventario de lotes</h3><p>Estado por proyecto</p></div></div><div id="dxInv"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Embudo comercial</h3><p>Clientes que llegaron a cada etapa</p></div></div><div id="dxFun"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Cartera por cobrar</h3><p>Cuotas pendientes según antigüedad</p></div></div><div id="dxAge"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Origen de los clientes</h3><p>Clientes y cierres por canal</p></div></div><div id="dxSrc"></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Cotizado y vendido por mes</h3><p>Monto de proformas emitidas y de ventas cerradas, últimos 6 meses</p></div><button type="button" class="dx-lnk" data-tbl="dxTrend" aria-expanded="false" style="margin-top:0">Ver tabla</button></div><div class="dx-leg" id="dxTrendLeg"></div><div id="dxTrend" class="dx-scroll"></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Inventario y embudo comercial</h3><p>Lotes por estado en cada proyecto y clientes que llegaron a cada etapa</p></div></div>
+        <div class="dx-ie"><div><h4>Inventario de lotes</h4><div id="dxInv"></div></div><div><h4>Embudo comercial</h4><div id="dxFun"></div></div></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Cartera por cobrar</h3><p>Cuotas pendientes según antigüedad</p></div></div><div id="dxAge"></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Origen de los clientes</h3><p>Clientes y cierres por canal</p></div></div><div id="dxSrc"></div></div>
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Equipo comercial</h3><p id="dxTeamSub">Monto cotizado por asesor</p></div><div class="dx-seg" role="group" aria-label="Periodo del equipo"><button type="button" data-p="mes" aria-pressed="true">Este mes</button><button type="button" data-p="todo" aria-pressed="false">Todo</button></div></div><div id="dxTeam"></div></div>
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Atención de la gerencia</h3><p>Lo que requiere una decisión o seguimiento</p></div></div><ul class="dx-al" id="dxAl"></ul></div>
     </div><p class="dx-foot" id="dxFoot"></p></div>`;
@@ -7021,6 +7024,21 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 #segmentos td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
 #segmentos .sg-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 #segmentos .sg-res{font-weight:800;margin:0 0 8px}
+#segmentos .sg-pre{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#segmentos .sg-pre button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer}
+#segmentos .sg-pre button span{color:var(--muted);font-weight:500;margin-left:6px}#segmentos .sg-pre button[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}#segmentos .sg-pre button[aria-pressed="true"] span{color:#C9D6DF}
+#segmentos .sg-wa{border:1px solid #17733F;border-radius:14px;padding:14px;margin:0 0 14px;background:var(--surface)}
+#segmentos .sg-wa h3{margin:0 0 10px;font-size:1rem}#segmentos .sg-wa .sw-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#segmentos .sg-wa label{display:grid;gap:5px;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:8px}
+#segmentos .sg-wa select,#segmentos .sg-wa textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#segmentos .sg-wa .sw-prev{background:#E7F6EC;color:#11351F;border-radius:10px;padding:10px 12px;font-size:.9rem;white-space:pre-wrap;margin:0 0 8px}
+#segmentos .sg-wa .sw-n{font-size:.82rem;color:var(--muted);margin:0}
+#segmentos .sg-wa ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:340px;overflow:auto}
+#segmentos .sg-wa li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:.88rem}
+#segmentos .sg-wa li div{flex:1;min-width:0}#segmentos .sg-wa li small{display:block;color:var(--muted)}#segmentos .sg-wa li.ok{opacity:.6}
+#segmentos .sg-wa li button{min-height:36px;padding:0 12px;border-radius:8px;border:0;background:#17733F;color:#fff;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#segmentos .sg-wa li.ok button{background:var(--line);color:var(--ink)}
+#segmentos .sg-wa .sw-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 /* ---------- chatbot ---------- */
 #chatbot .cb-w{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px}
 #chatbot .cb-ph{background:#0B141A;border-radius:28px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
@@ -7076,7 +7094,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 #accesos .ac-fr{border:1px solid var(--line);border-radius:16px;overflow:hidden;height:min(74vh,760px);background:var(--bg);margin-top:8px}
 #accesos .ac-fr iframe{width:100%;height:100%;border:0}
 #accesos .ac-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}#accesos .ac-bar span{font-size:.84rem;color:var(--muted);margin-right:auto}
-@media (max-width:900px){#segmentos .sg-g{grid-template-columns:1fr}#chatbot .cb-w{grid-template-columns:1fr}#experiencia3d .x3-fr{height:70vh}}
+@media (max-width:900px){#segmentos .sg-g{grid-template-columns:1fr}#segmentos .sg-wa .sw-g{grid-template-columns:1fr}#chatbot .cb-w{grid-template-columns:1fr}#experiencia3d .x3-fr{height:70vh}}
 </style>
 <script id="crmplus-js">
 /* CRM: segmentación de clientes (proyecto, interés, cómo se enteró, forma de contacto, distrito, edad, etapa y temperatura),
@@ -7107,33 +7125,65 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 
   // ============ segmentos ============
   const sg = document.createElement("section"); sg.id = "segmentos"; sg.setAttribute("aria-labelledby", "sgT");
-  sg.innerHTML = `<div class="sec-head"><div class="eyebrow">CRM · Segmentos</div><h2 id="sgT">Segmentos de clientes</h2>
-    <p class="lead">Ramifica a tus clientes por proyecto, interés, cómo se enteraron, forma de contacto, distrito, edad, etapa y temperatura. Elige un segmento y escríbeles o descárgalo.</p></div>
-    <div class="sg-f" id="sgF"></div><div class="sg-g" id="sgG"></div>
-    <div class="cx-card"><p class="sg-res" id="sgN"></p><div class="sg-acts"><button type="button" class="cx-b wa" id="sgWa">Mensaje por WhatsApp al segmento</button><button type="button" class="cx-b" id="sgCsv">Descargar Excel (CSV)</button><button type="button" class="cx-b" id="sgLimpiar">Quitar filtros</button></div>
+  sg.innerHTML = `<div class="sec-head"><h2 id="sgT">Segmentos de leads</h2>
+    <p class="lead">Elige un grupo listo o combina proyecto, interés, cómo se enteraron, contacto, distrito, edad, etapa y temperatura. Luego escríbeles por WhatsApp uno por uno o descarga la lista.</p></div>
+    <div class="sg-pre" id="sgPre" role="group" aria-label="Grupos listos"></div><div class="sg-f" id="sgF"></div><div class="sg-g" id="sgG"></div>
+    <div class="cx-card"><p class="sg-res" id="sgN"></p><div class="sg-acts"><button type="button" class="cx-b wa" id="sgWa" aria-expanded="false" aria-controls="sgWaP">WhatsApp al segmento</button><button type="button" class="cx-b" id="sgCsv">Descargar Excel (CSV)</button><button type="button" class="cx-b" id="sgLimpiar">Quitar filtros</button></div>
+    <div class="sg-wa" id="sgWaP" hidden><h3>WhatsApp al segmento</h3><div class="sw-g"><div>
+      <label>Plantilla<select id="swPl"></select></label><label>Mensaje ({nombre}, {proyecto} y {asesor} se completan solos)<textarea id="swTx" rows="5"></textarea></label>
+      <p class="sw-n">Así le llega al primero:</p><div class="sw-prev" id="swPrev"></div></div>
+      <div><ol id="swCola" aria-label="Clientes por escribir"></ol><div class="sw-bar"><button type="button" class="cx-b wa" id="swSig">Enviar al siguiente</button><span class="sw-n" id="swN" aria-live="polite"></span></div>
+      <p class="sw-n">Cada envío abre WhatsApp con el mensaje listo y queda anotado en la ficha del cliente.</p></div></div></div>
     <div class="sg-tw" tabindex="0" role="region" aria-label="Clientes del segmento (se desplaza)"><table><caption class="cx-sr">Clientes del segmento</caption><thead><tr><th>Cliente</th><th>Proyecto</th><th>Interés</th><th>Cómo se enteró</th><th>Contacto</th><th>Distrito</th><th>Edad</th><th>Etapa</th><th>Temperatura</th></tr></thead><tbody id="sgB"></tbody></table></div></div>`;
   const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp"];
-  const filtrados = () => CLIENTS.filter(c => (!window.VV_FILTRO || VV_FILTRO.ok(c)) && KEYS.every(k => !F[k] || val(c, k) === F[k]));
+  const hoyS = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const haceDias = n => { const d = new Date(); d.setDate(d.getDate() - n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const activo = c => !["Vendido", "Descartado"].includes(c.stage), tnum = c => (window.vvCRM && vvCRM.temperatura ? (vvCRM.temperatura(c) || {}).t || 0 : 0);
+  // grupos listos de leads (los más usados por el equipo comercial)
+  const PRE = [["calientes", "Calientes", c => activo(c) && tnum(c) >= 60], ["atrasados", "Contacto atrasado", c => activo(c) && c.next && c.next < hoyS()],
+    ["frios", "Sin avance hace 7 días", c => activo(c) && String(c.stageAt || c.created || "").slice(0, 10) < haceDias(7)], ["nuevos", "Nuevos de la semana", c => String(c.created || "").slice(0, 10) >= haceDias(7)],
+    ["visita", "Visita agendada", c => c.stage === "Visita agendada"], ["separados", "Separados por firmar", c => c.stage === "Separado"], ["propietarios", "Propietarios", c => c.stage === "Vendido"]];
+  let pre = "";
+  const filtrados = () => CLIENTS.filter(c => (!window.VV_FILTRO || VV_FILTRO.ok(c)) && (!pre || PRE.find(x => x[0] === pre)[2](c)) && KEYS.every(k => !F[k] || val(c, k) === F[k]));
   function renderSeg() {
     const opts = k => [...new Set(CLIENTS.map(c => val(c, k)))].sort();
+    sg.querySelector("#sgPre").innerHTML = PRE.map(([k, t, f]) => `<button type="button" data-pre="${k}" aria-pressed="${pre === k}">${t}<span>${CLIENTS.filter(c => (!window.VV_FILTRO || VV_FILTRO.ok(c)) && f(c)).length}</span></button>`).join("");
     sg.querySelector("#sgF").innerHTML = KEYS.map(k => `<label>${ETQ[k]}<select data-k="${k}"><option value="">Todos</option>${opts(k).map(o => `<option${F[k] === o ? " selected" : ""}>${E(o)}</option>`).join("")}</select></label>`).join("");
     const L = filtrados();
     const bloque = (k, t) => { const m = {}; L.forEach(c => { const v = val(c, k); m[v] = (m[v] || 0) + 1; }); const a = Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 6), mx = Math.max(1, ...a.map(x => x[1]));
       return `<div class="cx-card"><h3>${t}</h3>${a.map(([v, n]) => `<button type="button" class="sg-r" data-k="${k}" data-v="${E(v)}"><b>${E(v)}</b><span>${n}</span><span class="sg-bar"><i style="width:${n / mx * 100}%"></i></span></button>`).join("") || "<p>—</p>"}</div>`; };
     sg.querySelector("#sgG").innerHTML = bloque("proj", "Por proyecto") + bloque("entero", "Cómo se enteró") + bloque("interes", "Por interés");
-    sg.querySelector("#sgN").textContent = `${L.length} cliente${L.length === 1 ? "" : "s"} en este segmento`;
+    sg.querySelector("#sgN").textContent = `${L.length} lead${L.length === 1 ? "" : "s"} en este segmento`; if (typeof cola === "function") setTimeout(cola, 0);
     sg.querySelector("#sgB").innerHTML = L.slice(0, 200).map(c => `<tr><td><b>${E(c.name)}</b></td><td>${E(c.proj || "")}</td><td>${E(val(c, "interes"))}</td><td>${E(val(c, "entero"))}</td><td>${E(val(c, "contacto"))}</td><td>${E(val(c, "distrito"))}</td><td>${E(val(c, "edad"))}</td><td>${E(c.stage || "")}</td><td>${E(temp(c))}</td></tr>`).join("") || `<tr><td colspan="9">Nadie en este segmento.</td></tr>`;
   }
   sg.addEventListener("change", e => { const s = e.target.closest("select[data-k]"); if (s) { F[s.dataset.k] = s.value; renderSeg(); } });
   sg.addEventListener("click", e => { const r = e.target.closest(".sg-r"); if (r) { F[r.dataset.k] = r.dataset.v; renderSeg(); return; }
-    if (e.target.id === "sgLimpiar") { KEYS.forEach(k => delete F[k]); renderSeg(); }
+    if (e.target.id === "sgLimpiar") { KEYS.forEach(k => delete F[k]); pre = ""; renderSeg(); }
     if (e.target.id === "sgCsv") { const L = filtrados(), cab = ["Cliente", "Celular", "Proyecto", "Interés", "Cómo se enteró", "Forma de contacto", "Distrito", "Edad", "Etapa", "Temperatura", "Asesor"];
       const filas = L.map(c => [c.name, c.phone, c.proj, val(c, "interes"), val(c, "entero"), val(c, "contacto"), val(c, "distrito"), val(c, "edad"), c.stage, temp(c), c.adv].map(x => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";"));
       const b = new Blob(["﻿" + [cab.join(";"), ...filas].join("\n")], {type: "text/csv"}), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "segmento-clientes-vivaldi.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    if (e.target.id === "sgWa") { const L = filtrados().filter(c => String(c.phone || "").replace(/\D/g, "").length >= 9); if (!L.length) return say("Nadie con celular en este segmento");
-      const txt = prompt(`Mensaje para ${L.length} cliente(s). Se abrirá WhatsApp uno por uno ({nombre} se reemplaza):`, "Hola {nombre}, te saluda tu asesor de Vivaldi. Este fin de semana tenemos visitas guiadas a {proyecto}: ¿te reservo un horario?");
-      if (!txt) return; let i = 0; const sig = () => { if (i >= L.length) return say("Mensajes listos"); const c = L[i++]; if (typeof sendWa === "function") sendWa(txt.replace(/\{nombre\}/g, (c.name || "").split(" ")[0]).replace(/\{proyecto\}/g, c.proj || "nuestros proyectos"), c.phone);
-        c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: "Mensaje de segmento por WhatsApp"}]); if (i < L.length && confirm(`Enviado a ${c.name}. ¿Abrir el siguiente (${L[i].name})?`)) sig(); else { guardar(); say("Listo"); } }; sig(); } });
+    if (e.target.id === "sgWa") { const P = sg.querySelector("#sgWaP"); P.hidden = !P.hidden; e.target.setAttribute("aria-expanded", String(!P.hidden)); if (!P.hidden) { cola(); P.scrollIntoView({block: "nearest"}); } }
+    const pb = e.target.closest("[data-pre]"); if (pb) { pre = pre === pb.dataset.pre ? "" : pb.dataset.pre; renderSeg(); }
+    if (e.target.id === "swSig") { const c = filtrados().filter(conCel).find(c => !ENV[c.id]); if (c) enviarA(c); else say("Ya se escribió a todo el segmento"); }
+    const en = e.target.closest("[data-env]"); if (en) { const c = CLIENTS.find(x => String(x.id) === en.dataset.env); if (c) enviarA(c); } });
+  // ---------- WhatsApp al segmento: plantilla, vista previa y cola de envío ----------
+  const PLANT = [["Invitación a visita", "Hola {nombre}, te saluda {asesor} de Vivaldi Inmobiliaria. Este fin de semana tenemos visitas guiadas a {proyecto}. ¿Te reservo un horario el sábado o el domingo?"],
+    ["Promoción del mes", "Hola {nombre}, este mes en {proyecto} puedes separar tu lote con S/ 1,000 y pagar en cuotas sin intereses. ¿Te envío los lotes disponibles y sus precios?"],
+    ["Seguimiento", "Hola {nombre}, ¿pudiste revisar la información de {proyecto}? Si tienes dudas sobre el precio, las cuotas o la ubicación, te las resuelvo por aquí."],
+    ["Separados: firma de contrato", "Hola {nombre}, gracias por separar tu lote en {proyecto}. Coordinemos la firma del contrato: ¿qué día de esta semana te acomoda?"],
+    ["Propietarios: novedades", "Hola {nombre}, te escribimos de Vivaldi Inmobiliaria con novedades de las obras en {proyecto}. Cualquier consulta sobre tu lote, aquí estamos."]];
+  const ENV = {}; const conCel = c => String(c.phone || "").replace(/\D/g, "").length >= 9;
+  const quien = () => (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || "tu asesor";
+  const armar = (t, c) => t.replace(/\{nombre\}/g, String(c.name || "").split(" ")[0]).replace(/\{proyecto\}/g, c.proj || "nuestros proyectos").replace(/\{asesor\}/g, (c.adv || quien()).split(" ")[0]);
+  const swPl = sg.querySelector("#swPl"), swTx = sg.querySelector("#swTx");
+  swPl.innerHTML = PLANT.map(([t], i) => `<option value="${i}">${E(t)}</option>`).join(""); swTx.value = PLANT[0][1];
+  swPl.addEventListener("change", () => { swTx.value = PLANT[+swPl.value][1]; cola(); }); swTx.addEventListener("input", cola);
+  function cola() { const P = sg.querySelector("#sgWaP"); if (P.hidden) return; const L = filtrados().filter(conCel), env = L.filter(c => ENV[c.id]).length;
+    sg.querySelector("#swPrev").textContent = L[0] ? armar(swTx.value, L[0]) : "Nadie con celular en este segmento.";
+    sg.querySelector("#swCola").innerHTML = L.slice(0, 150).map(c => `<li class="${ENV[c.id] ? "ok" : ""}"><div><b>${E(c.name)}</b><small>${E(c.proj || "")} · ${E(c.stage || "")}${ENV[c.id] ? " · enviado " + ENV[c.id] : ""}</small></div><button type="button" data-env="${E(c.id)}">${ENV[c.id] ? "Reenviar" : "Enviar"}</button></li>`).join("") || "<li>Nadie con celular en este segmento.</li>";
+    sg.querySelector("#swN").textContent = `${env} de ${L.length} enviados`; sg.querySelector("#swSig").disabled = !L.length || env >= L.length; }
+  function enviarA(c) { const t = armar(swTx.value, c); if (typeof sendWa === "function") sendWa(t, c.phone); else window.open("https://wa.me/51" + String(c.phone).replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(t), "_blank");
+    ENV[c.id] = new Date().toLocaleTimeString("es-PE", {hour: "2-digit", minute: "2-digit"}); c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: `WhatsApp de segmento: ${PLANT[+swPl.value] ? PLANT[+swPl.value][0] : "mensaje"}`}]); guardar(); cola(); }
 
   // ============ chatbot ============
   const cb = document.createElement("section"); cb.id = "chatbot"; cb.setAttribute("aria-labelledby", "cbT");
@@ -7321,8 +7371,17 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 .vt-st.ok{background:#E3F2E8;color:#17643A}.vt-st.pend{background:#FFF1D6;color:#6B4A00}.vt-st.no{background:#FBE5E2;color:#8E2B1F}.vt-st.venc{background:#B4382B;color:#fff}
 .vt-mini{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;margin-right:4px}
 .vt-nota{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+.ct-cal{margin:4px 0 16px}.ct-mh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ct-mh h3{flex:1;margin:0;font-size:1.05rem}
+.ct-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ct-dn{font-size:.76rem;font-weight:600;color:var(--muted);padding:2px 4px}
+.ct-d{min-height:92px;border:1px solid var(--line);border-radius:10px;padding:4px;background:var(--surface);display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.ct-d.hoy{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.ct-n{align-self:flex-start;min-width:30px;min-height:28px;border:0;border-radius:7px;background:none;color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;text-align:left;padding:0 6px}.ct-n:hover{background:var(--bg)}
+.ct-d.hoy .ct-n{background:var(--sea);color:#fff}
+.ct-p{display:block;font-size:.72rem;line-height:1.25;padding:3px 5px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#EEF2F5;color:#33475B}.ct-p b{font-weight:800}
+.ct-p.e1{background:#E1ECF7;color:#1A4C7A}.ct-p.e2{background:#FFF1D6;color:#6B4A00}.ct-p.e3{background:#E8E2F6;color:#47307A}.ct-p.e4{background:#E3F2E8;color:#17643A}
 @media (max-width:720px){.vt-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.vt-tw{border:0;overflow:visible}.vt-tw table{min-width:0}.vt-tw thead{display:none}.vt-tw tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--surface)}
+@media (max-width:640px){.ct-d{min-height:58px;padding:2px}.ct-p{font-size:0;padding:0;height:6px;border-radius:3px}.ct-p b{display:none}.ct-dn{font-size:.68rem;padding:0;text-align:center}.ct-n{min-width:0;width:100%;text-align:center;padding:0}
+  .vt-tw{border:0;overflow:visible}.vt-tw table{min-width:0}.vt-tw thead{display:none}.vt-tw tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--surface)}
   .vt-tw td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.vt-tw td[data-l]::before{content:attr(data-l);font-size:.8rem;font-weight:600;color:var(--muted);text-align:left}
   .vt-tw td:empty{display:none}.vt-tw td[colspan]{display:block;text-align:left}.vt-tw td .vt-mini{min-height:40px}.vt-f{grid-template-columns:1fr 1fr}.vt-f label[style*="span 2"]{grid-column:1/-1}.vt-f button{grid-column:1/-1;min-height:46px}}
 </style>
@@ -7455,8 +7514,20 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
       <label>Formato<select name="formato">${FORMATOS.map(x => `<option>${x}</option>`).join("")}</select></label><label>Proyecto<select name="proj">${Object.keys(PRECIO).map(x => `<option>${E(x)}</option>`).join("")}</select></label>
       <label style="grid-column:span 2">Tema de la pieza<input name="tema" required maxlength="120" placeholder="Recorrido con dron por el proyecto"></label><label>Responsable<input name="resp" maxlength="40" placeholder="Nombre"></label>
       <button class="cx-b pri" type="submit">Agregar pieza</button></form>
+    <div class="ct-cal"><div class="ct-mh"><button type="button" class="vt-mini" data-mes="-1" aria-label="Mes anterior">Anterior</button><h3 id="ctMes" aria-live="polite"></h3><button type="button" class="vt-mini" data-mes="1" aria-label="Mes siguiente">Siguiente</button><button type="button" class="vt-mini" data-mes="0">Hoy</button></div>
+      <div class="ct-g" id="ctCal" role="group" aria-labelledby="ctMes"></div><p class="vt-nota">Toca un día para programar una pieza en esa fecha. Colores: gris idea, azul en producción, ámbar por aprobar, morado programada, verde publicada.</p></div>
     ${tabla("ctB", "Piezas de contenido", ["Fecha", "Pieza", "Red y formato", "Proyecto", "Responsable", "Estado", ""])}</div>`);
-  function renderCt() { const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
+  let vistaMes = mes();
+  const RED = {"Instagram": "IG", "Facebook": "FB", "TikTok": "TT", "YouTube": "YT", "Estados de WhatsApp": "WA", "Web": "Web"};
+  function renderCal() { const [y, m] = vistaMes.split("-").map(Number), d1 = new Date(y, m - 1, 1), dias = new Date(y, m, 0).getDate(), off = (d1.getDay() + 6) % 7, h = hoy();
+    ct.querySelector("#ctMes").textContent = d1.toLocaleDateString("es-PE", {month: "long", year: "numeric"}).replace(/^./, c => c.toUpperCase());
+    let g = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => `<div class="ct-dn" aria-hidden="true">${d}</div>`).join("") + "<div></div>".repeat(off);
+    for (let d = 1; d <= dias; d++) { const f = `${vistaMes}-${String(d).padStart(2, "0")}`, P = CONT.filter(x => x.f === f);
+      g += `<div class="ct-d${f === h ? " hoy" : ""}"><button type="button" class="ct-n" data-dia="${f}" aria-label="${d} de ${ct.querySelector("#ctMes").textContent}: ${P.length} pieza${P.length === 1 ? "" : "s"}. Programar una pieza">${d}</button>${P.map(x => `<span class="ct-p e${ESTADOS.indexOf(x.estado)}" title="${E(x.tema)} · ${E(x.red)} · ${E(x.estado)}"><b>${RED[x.red] || E(x.red)}</b> ${E(x.tema)}</span>`).join("")}</div>`; }
+    ct.querySelector("#ctCal").innerHTML = g; }
+  ct.addEventListener("click", e => { const b = e.target.closest("[data-mes]"); if (b) { const k = +b.dataset.mes; if (!k) vistaMes = mes(); else { const [y, m] = vistaMes.split("-").map(Number), n = new Date(y, m - 1 + k, 1); vistaMes = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; } renderCal(); return; }
+    const dd = e.target.closest("[data-dia]"); if (dd) { const f = ct.querySelector("#ctF"); f.querySelector("[name=f]").value = dd.dataset.dia; f.scrollIntoView({block: "center"}); f.querySelector("[name=tema]").focus(); } });
+  function renderCt() { renderCal(); const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
     ct.querySelector("[name=f]").value ||= h;
     ct.querySelector("#ctB").innerHTML = L.map(x => { const i = ESTADOS.indexOf(x.estado), atr = x.estado !== "Publicado" && x.f < h, sig = ESTADOS[i + 1];
       const accion = x.estado === "Por aprobar" ? (esJefe() ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="Programado">Aprobar</button><button type="button" class="vt-mini" data-ct="${x.id}" data-a="En producción">Pedir cambios</button>` : "<small>Espera a gerencia</small>")

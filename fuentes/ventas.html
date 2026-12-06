@@ -17,8 +17,17 @@
 .vt-st.ok{background:#E3F2E8;color:#17643A}.vt-st.pend{background:#FFF1D6;color:#6B4A00}.vt-st.no{background:#FBE5E2;color:#8E2B1F}.vt-st.venc{background:#B4382B;color:#fff}
 .vt-mini{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;margin-right:4px}
 .vt-nota{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+.ct-cal{margin:4px 0 16px}.ct-mh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ct-mh h3{flex:1;margin:0;font-size:1.05rem}
+.ct-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ct-dn{font-size:.76rem;font-weight:600;color:var(--muted);padding:2px 4px}
+.ct-d{min-height:92px;border:1px solid var(--line);border-radius:10px;padding:4px;background:var(--surface);display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.ct-d.hoy{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.ct-n{align-self:flex-start;min-width:30px;min-height:28px;border:0;border-radius:7px;background:none;color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;text-align:left;padding:0 6px}.ct-n:hover{background:var(--bg)}
+.ct-d.hoy .ct-n{background:var(--sea);color:#fff}
+.ct-p{display:block;font-size:.72rem;line-height:1.25;padding:3px 5px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#EEF2F5;color:#33475B}.ct-p b{font-weight:800}
+.ct-p.e1{background:#E1ECF7;color:#1A4C7A}.ct-p.e2{background:#FFF1D6;color:#6B4A00}.ct-p.e3{background:#E8E2F6;color:#47307A}.ct-p.e4{background:#E3F2E8;color:#17643A}
 @media (max-width:720px){.vt-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.vt-tw{border:0;overflow:visible}.vt-tw table{min-width:0}.vt-tw thead{display:none}.vt-tw tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--surface)}
+@media (max-width:640px){.ct-d{min-height:58px;padding:2px}.ct-p{font-size:0;padding:0;height:6px;border-radius:3px}.ct-p b{display:none}.ct-dn{font-size:.68rem;padding:0;text-align:center}.ct-n{min-width:0;width:100%;text-align:center;padding:0}
+  .vt-tw{border:0;overflow:visible}.vt-tw table{min-width:0}.vt-tw thead{display:none}.vt-tw tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--surface)}
   .vt-tw td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.vt-tw td[data-l]::before{content:attr(data-l);font-size:.8rem;font-weight:600;color:var(--muted);text-align:left}
   .vt-tw td:empty{display:none}.vt-tw td[colspan]{display:block;text-align:left}.vt-tw td .vt-mini{min-height:40px}.vt-f{grid-template-columns:1fr 1fr}.vt-f label[style*="span 2"]{grid-column:1/-1}.vt-f button{grid-column:1/-1;min-height:46px}}
 </style>
@@ -151,8 +160,20 @@
       <label>Formato<select name="formato">${FORMATOS.map(x => `<option>${x}</option>`).join("")}</select></label><label>Proyecto<select name="proj">${Object.keys(PRECIO).map(x => `<option>${E(x)}</option>`).join("")}</select></label>
       <label style="grid-column:span 2">Tema de la pieza<input name="tema" required maxlength="120" placeholder="Recorrido con dron por el proyecto"></label><label>Responsable<input name="resp" maxlength="40" placeholder="Nombre"></label>
       <button class="cx-b pri" type="submit">Agregar pieza</button></form>
+    <div class="ct-cal"><div class="ct-mh"><button type="button" class="vt-mini" data-mes="-1" aria-label="Mes anterior">Anterior</button><h3 id="ctMes" aria-live="polite"></h3><button type="button" class="vt-mini" data-mes="1" aria-label="Mes siguiente">Siguiente</button><button type="button" class="vt-mini" data-mes="0">Hoy</button></div>
+      <div class="ct-g" id="ctCal" role="group" aria-labelledby="ctMes"></div><p class="vt-nota">Toca un día para programar una pieza en esa fecha. Colores: gris idea, azul en producción, ámbar por aprobar, morado programada, verde publicada.</p></div>
     ${tabla("ctB", "Piezas de contenido", ["Fecha", "Pieza", "Red y formato", "Proyecto", "Responsable", "Estado", ""])}</div>`);
-  function renderCt() { const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
+  let vistaMes = mes();
+  const RED = {"Instagram": "IG", "Facebook": "FB", "TikTok": "TT", "YouTube": "YT", "Estados de WhatsApp": "WA", "Web": "Web"};
+  function renderCal() { const [y, m] = vistaMes.split("-").map(Number), d1 = new Date(y, m - 1, 1), dias = new Date(y, m, 0).getDate(), off = (d1.getDay() + 6) % 7, h = hoy();
+    ct.querySelector("#ctMes").textContent = d1.toLocaleDateString("es-PE", {month: "long", year: "numeric"}).replace(/^./, c => c.toUpperCase());
+    let g = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => `<div class="ct-dn" aria-hidden="true">${d}</div>`).join("") + "<div></div>".repeat(off);
+    for (let d = 1; d <= dias; d++) { const f = `${vistaMes}-${String(d).padStart(2, "0")}`, P = CONT.filter(x => x.f === f);
+      g += `<div class="ct-d${f === h ? " hoy" : ""}"><button type="button" class="ct-n" data-dia="${f}" aria-label="${d} de ${ct.querySelector("#ctMes").textContent}: ${P.length} pieza${P.length === 1 ? "" : "s"}. Programar una pieza">${d}</button>${P.map(x => `<span class="ct-p e${ESTADOS.indexOf(x.estado)}" title="${E(x.tema)} · ${E(x.red)} · ${E(x.estado)}"><b>${RED[x.red] || E(x.red)}</b> ${E(x.tema)}</span>`).join("")}</div>`; }
+    ct.querySelector("#ctCal").innerHTML = g; }
+  ct.addEventListener("click", e => { const b = e.target.closest("[data-mes]"); if (b) { const k = +b.dataset.mes; if (!k) vistaMes = mes(); else { const [y, m] = vistaMes.split("-").map(Number), n = new Date(y, m - 1 + k, 1); vistaMes = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; } renderCal(); return; }
+    const dd = e.target.closest("[data-dia]"); if (dd) { const f = ct.querySelector("#ctF"); f.querySelector("[name=f]").value = dd.dataset.dia; f.scrollIntoView({block: "center"}); f.querySelector("[name=tema]").focus(); } });
+  function renderCt() { renderCal(); const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
     ct.querySelector("[name=f]").value ||= h;
     ct.querySelector("#ctB").innerHTML = L.map(x => { const i = ESTADOS.indexOf(x.estado), atr = x.estado !== "Publicado" && x.f < h, sig = ESTADOS[i + 1];
       const accion = x.estado === "Por aprobar" ? (esJefe() ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="Programado">Aprobar</button><button type="button" class="vt-mini" data-ct="${x.id}" data-a="En producción">Pedir cambios</button>` : "<small>Espera a gerencia</small>")

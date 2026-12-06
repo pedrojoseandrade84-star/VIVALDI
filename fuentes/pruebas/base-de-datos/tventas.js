@@ -41,10 +41,22 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
   await p.fill('#ctF [name=tema]', 'Reel del parque central'); await p.click('#ctF button[type=submit]'); await p.waitForTimeout(150);
   const pz = async () => p.evaluate(() => vvVentas.contenido.find(x => x.tema === 'Reel del parque central'));
   ok((await pz()).estado === 'Idea', 'audiovisual agrega una pieza al calendario');
+  ok(await p.evaluate(() => document.querySelectorAll('#ctCal .ct-d').length >= 28 && /Reel del parque central/.test(document.getElementById('ctCal').textContent)), 'calendario del mes: los días del mes con sus piezas');
+  await p.click('#contenido [data-mes="1"]'); await p.waitForTimeout(100); const m2 = await p.textContent('#ctMes'); await p.click('#contenido [data-mes="0"]'); await p.waitForTimeout(100);
+  ok(m2 !== await p.textContent('#ctMes'), 'calendario: se pasa al mes siguiente y se vuelve a hoy');
+  await p.click('#ctCal .ct-d:last-child .ct-n'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => document.activeElement.name === 'tema' && document.querySelector('#ctF [name=f]').value === document.querySelector('#ctCal .ct-d:last-child .ct-n').dataset.dia), 'tocar un día programa una pieza en esa fecha');
   for (let k = 0; k < 2; k++) { await p.click(`#ctB [data-ct="${(await pz()).id}"]`); await p.waitForTimeout(120); }
   ok((await pz()).estado === 'Por aprobar' && !(await p.$(`#ctB [data-ct="${(await pz()).id}"][data-a="Programado"]`)), 'la pieza pasa a producción y a aprobación; audiovisual no puede aprobarla');
   await p.evaluate(() => VV_ESP.cambiar('gerencia')); await p.evaluate(() => VV_ESP.ver('contenido')); await p.waitForTimeout(200);
   await p.click(`#ctB [data-ct="${(await pz()).id}"][data-a="Programado"]`); await p.waitForTimeout(120); ok((await pz()).estado === 'Programado', 'gerencia aprueba la pieza');
+  // tablero: inventario del mismo ancho que cotizado y vendido, con el embudo adentro
+  await p.evaluate(() => VV_ESP.ver('direccion')); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => { const a = document.getElementById('dxTrend').closest('.dx-c'), b = document.getElementById('dxInv').closest('.dx-c'); return a.offsetWidth === b.offsetWidth && b.contains(document.getElementById('dxFun')) && a.offsetTop === b.offsetTop; }), 'tablero: inventario y embudo comercial al lado de cotizado y vendido, mismo tamaño');
+  // mis clientes: buscador arriba
+  await p.evaluate(() => VV_ESP.ver('clientes')); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const b = document.getElementById('crmSearch').getBoundingClientRect().top; return b < document.getElementById('crmForm').getBoundingClientRect().top && b < document.getElementById('crmStats').getBoundingClientRect().top; }), 'mis clientes: el buscador está arriba');
+  const pj = await p.evaluate(() => CLIENTS[0].proj); await p.fill('#crmSearch', pj.split(' ').slice(-1)[0]); await p.waitForTimeout(200); ok((await p.$$('#crmList [data-id]')).length > 0, 'mis clientes: busca también por proyecto'); await p.fill('#crmSearch', '');
   // inicio
   await p.evaluate(() => VV_ESP.ver('inicio')); await p.waitForTimeout(200); ok(/Venta de lotes/.test(await p.$eval('#vtIni', x => x.textContent)), 'el inicio muestra lo pendiente de la venta de lotes');
   if (fs.existsSync(AXE)) { await p.addScriptTag({content: fs.readFileSync(AXE, 'utf8')});

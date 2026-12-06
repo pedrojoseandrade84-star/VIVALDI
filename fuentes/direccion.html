@@ -26,6 +26,8 @@
 #direccion .dx-k svg.sp{width:100%;height:34px;display:block;margin-top:4px}
 #direccion .dx-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 #direccion .dx-c{background:var(--dx-card);border-radius:16px;padding:18px 18px 14px;box-shadow:0 1px 0 var(--dx-line),0 6px 18px rgba(6,43,68,.06);min-width:0;display:flex;flex-direction:column}
+#direccion .dx-ie{display:grid;grid-template-columns:1fr 1fr;gap:18px}#direccion .dx-ie h4{margin:0 0 8px;font-size:.82rem;font-weight:700;color:var(--dx-mute)}
+@media (max-width:1400px){#direccion .dx-ie{grid-template-columns:1fr}}
 #direccion .c8{grid-column:span 8} #direccion .c4{grid-column:span 4} #direccion .c6{grid-column:span 6} #direccion .c12{grid-column:span 12}
 #direccion .dx-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
 #direccion .dx-ch h3{font-size:1rem;margin:0;color:var(--dx-ink);font-weight:700}
@@ -98,11 +100,11 @@
     <div class="dx-acts"><button type="button" class="pri" id="dxFull"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Presentar en pantalla</button><button type="button" id="dxPrint"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2V7h12v5h-2M5 10h6v4H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Imprimir o PDF</button></div></div></div>
     <div class="dx-body"><div class="dx-kpis" id="dxKpis"></div><div class="dx-grid">
       <div class="dx-c c12 dx-res"><div class="dx-ch"><div><h3>Resumen del mes</h3><p>Lo esencial para la gerencia, en un minuto</p></div><div class="dx-shr"><button type="button" id="dxSem">Resumen de la semana</button><button type="button" id="dxCopy">Copiar resumen</button><button type="button" class="wa" id="dxWa">Enviar por WhatsApp</button></div></div><ul id="dxRes"></ul></div>
-      <div class="dx-c c8"><div class="dx-ch"><div><h3>Cotizado y vendido por mes</h3><p>Monto de proformas emitidas y de ventas cerradas, últimos 6 meses</p></div><button type="button" class="dx-lnk" data-tbl="dxTrend" aria-expanded="false" style="margin-top:0">Ver tabla</button></div><div class="dx-leg" id="dxTrendLeg"></div><div id="dxTrend" class="dx-scroll"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Inventario de lotes</h3><p>Estado por proyecto</p></div></div><div id="dxInv"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Embudo comercial</h3><p>Clientes que llegaron a cada etapa</p></div></div><div id="dxFun"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Cartera por cobrar</h3><p>Cuotas pendientes según antigüedad</p></div></div><div id="dxAge"></div></div>
-      <div class="dx-c c4"><div class="dx-ch"><div><h3>Origen de los clientes</h3><p>Clientes y cierres por canal</p></div></div><div id="dxSrc"></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Cotizado y vendido por mes</h3><p>Monto de proformas emitidas y de ventas cerradas, últimos 6 meses</p></div><button type="button" class="dx-lnk" data-tbl="dxTrend" aria-expanded="false" style="margin-top:0">Ver tabla</button></div><div class="dx-leg" id="dxTrendLeg"></div><div id="dxTrend" class="dx-scroll"></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Inventario y embudo comercial</h3><p>Lotes por estado en cada proyecto y clientes que llegaron a cada etapa</p></div></div>
+        <div class="dx-ie"><div><h4>Inventario de lotes</h4><div id="dxInv"></div></div><div><h4>Embudo comercial</h4><div id="dxFun"></div></div></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Cartera por cobrar</h3><p>Cuotas pendientes según antigüedad</p></div></div><div id="dxAge"></div></div>
+      <div class="dx-c c6"><div class="dx-ch"><div><h3>Origen de los clientes</h3><p>Clientes y cierres por canal</p></div></div><div id="dxSrc"></div></div>
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Equipo comercial</h3><p id="dxTeamSub">Monto cotizado por asesor</p></div><div class="dx-seg" role="group" aria-label="Periodo del equipo"><button type="button" data-p="mes" aria-pressed="true">Este mes</button><button type="button" data-p="todo" aria-pressed="false">Todo</button></div></div><div id="dxTeam"></div></div>
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Atención de la gerencia</h3><p>Lo que requiere una decisión o seguimiento</p></div></div><ul class="dx-al" id="dxAl"></ul></div>
     </div><p class="dx-foot" id="dxFoot"></p></div>`;

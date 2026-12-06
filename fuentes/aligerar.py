@@ -36,6 +36,18 @@ for f in ['planicie-herramienta-final.html', 'planicie-herramienta-whatsapp.html
         uno = re.sub(r'font-weight: \d+;', 'font-weight: 400 800;', caras[0].group(0))
         for c in reversed(caras[1:]): s = s[:c.start()] + s[c.end():]
         s = s.replace(caras[0].group(0), uno, 1)
+    # Mis clientes: el buscador y los filtros por etapa van arriba; en celular la lista sale antes que el formulario
+    top = '''      <div class="crm-top">
+        <div class="seg" id="crmFilter" role="group" aria-label="Filtrar por etapa"></div>
+        <input class="crm-search" id="crmSearch" type="search" placeholder="Buscar por nombre o celular" aria-label="Buscar cliente">
+      </div>
+'''
+    if top in s and 'id="crmTop"' not in s:
+        s = s.replace(top, '', 1)
+        s = s.replace('  <div class="crm-stats" id="crmStats"></div>\n', '  <div class="crm-top" id="crmTop">\n    <input class="crm-search" id="crmSearch" type="search" placeholder="Buscar cliente por nombre, celular o proyecto" aria-label="Buscar cliente">\n    <div class="seg" id="crmFilter" role="group" aria-label="Filtrar por etapa"></div>\n  </div>\n'
+          '  <style>#crmTop{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:10px;padding:12px;margin:0 0 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}#crmTop .crm-search{width:100%;box-sizing:border-box;font-size:16px;min-height:46px}'
+          '@media (max-width:1199.98px){#crmTop{top:56px}}@media (max-width:900px){#clientes .g2.crm > form{order:2}}</style>\n  <div class="crm-stats" id="crmStats"></div>\n', 1)
+    s = s.replace('if (q) list = list.filter(c => (c.name + " " + c.phone).toLowerCase().includes(q));', 'if (q) list = list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "") + " " + (c.adv || "")).toLowerCase().includes(q));')
     s = s.replace('w.textContent = `⚠ El lote', 'w.textContent = `Atención: el lote')   # sin emojis en los avisos
     s = re.sub(r'data:(image/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)', foto, s)
     open(p, 'w', encoding='utf-8').write(s); print(f, round(n0 / 1048576, 2), '->', round(len(s) / 1048576, 2), 'MB')

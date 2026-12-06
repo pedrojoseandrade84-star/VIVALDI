@@ -28,6 +28,12 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('vivaldi-clientes-v1')).some(c => c.name === 'Carla Mendoza Ruiz')), 'el cliente del chatbot queda guardado');
   // segmentos
   await p.evaluate(() => VV_ESP.ver('segmentos')); await p.waitForTimeout(200);
+  ok((await p.$$('#sgPre [data-pre]')).length === 7, 'segmentos: grupos listos de leads (calientes, atrasados, nuevos, visita, separados...)');
+  await p.click('#sgPre [data-pre="visita"]'); await p.waitForTimeout(150); ok(await p.evaluate(() => [...document.querySelectorAll('#sgB tr')].every(r => /Visita agendada/.test(r.textContent))), 'grupo «Visita agendada» filtra la lista');
+  await p.click('#sgWa'); await p.waitForTimeout(150); ok(await p.isVisible('#sgWaP') && /Hola /.test(await p.textContent('#swPrev')), 'WhatsApp al segmento: plantilla con vista previa personalizada');
+  await p.evaluate(() => { window.__wa = []; window.sendWa = (t, n) => __wa.push([t, n]); }); const nc = (await p.$$('#swCola li button')).length;
+  await p.click('#swSig'); await p.waitForTimeout(100); ok(await p.evaluate(() => __wa.length === 1 && __wa[0][0].indexOf('{nombre}') < 0) && /1 de/.test(await p.textContent('#swN')), 'enviar al siguiente: abre WhatsApp con el nombre ya puesto y cuenta el envío');
+  ok(nc >= 1, 'la cola lista a los leads con celular'); await p.click('#sgPre [data-pre="visita"]'); await p.click('#sgWa');
   await p.evaluate(() => { const s = document.querySelector('#segmentos select[data-k=interes]'); s.value = 'Inversión'; s.dispatchEvent(new Event('change', {bubbles: true})); }); await p.waitForTimeout(200);
   const filas = await p.$$eval('#sgB tr', a => a.map(x => x.textContent)); ok(filas.length > 0 && filas.every(f => /Inversión/.test(f)) && filas.some(f => /Carla Mendoza/.test(f)), 'segmentos: filtra por interés e incluye al cliente del chatbot');
   ok(await p.$$eval('#sgF select', a => a.length) === 8, 'segmentos por proyecto, interés, cómo se enteró, contacto, distrito, edad, etapa y temperatura');
