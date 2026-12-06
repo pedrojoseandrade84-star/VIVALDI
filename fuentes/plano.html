@@ -153,6 +153,9 @@
 
   function guardar(l, msg){ invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(msg); }
   function accion(a){ const l = INV.find(x => x.id === sel); if (!l) return; const cli = ((document.getElementById("plCli") || {}).value || "").trim(), lote = `${l.mz}-${l.lt}`;
+    // un lote bloqueado por otro asesor solo lo puede tocar quien lo bloqueó o gerencia (cotizar sí se puede)
+    const ajeno = l.st === "Bloqueado" && l.bloq && l.bloq.por && yo() && l.bloq.por !== yo() && !(window.VV_ESP && VV_ESP.actual && VV_ESP.actual() === "gerencia");
+    if (ajeno && ["b24", "b48", "separar", "liberar"].includes(a)) { toast(`Este lote lo bloqueó ${l.bloq.por} hasta el ${cuando(l.bloq.hasta)}. Coordina con esa persona o con gerencia.`); return; }
     if (a === "cotizar") { const i = VIV.findIndex(v => v.name === l.proj); if (i >= 0) pf("Proj").value = i;
       pf("Mz").value = l.mz; pf("Lt").value = l.lt; pf("Area").value = l.area; pf("Price").value = l.price; if (cli && pf("Name") && !pf("Name").value) pf("Name").value = cli; pfDirty();
       if (window.VV_ESP && VV_ESP.ver("proforma")) {} else document.getElementById("proforma").scrollIntoView({behavior: "smooth"}); toast(`Lote ${lote} cargado en la proforma`); return; }

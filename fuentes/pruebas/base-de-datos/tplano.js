@@ -40,6 +40,9 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   const lim = await p.evaluate(() => { const n = 'Asesor Prueba'; INV.filter(l => /^pz[1-3]$/.test(l.id)).forEach(l => { l.st = 'Bloqueado'; l.client = 'X'; l.bloq = {hasta: Date.now() + 3600e3, por: n}; });
     const VY = VV_ESP.yo; VV_ESP.yo = () => n; vvPlano.elegir('pz4'); document.getElementById('plCli').value = 'Otro'; document.querySelector('#plFicha [data-pa="b24"]').click(); VV_ESP.yo = VY; return INV.find(l => l.id === 'pz4').st; });
   ok(lim === 'Disponible', `cada asesor tiene como máximo ${await p.evaluate(() => vvPlano.MAXB)} lotes bloqueados`);
+  const ajeno = await p.evaluate(() => { const VY = VV_ESP.yo, VA = VV_ESP.actual; VV_ESP.yo = () => 'Otra Asesora'; VV_ESP.actual = () => 'ventas'; vvPlano.elegir('pz1'); document.getElementById('plCli').value = 'Alguien'; document.querySelector('#plFicha [data-pa="separar"]').click();
+    const r = INV.find(l => l.id === 'pz1').st; VV_ESP.yo = VY; VV_ESP.actual = VA; return r; });
+  ok(ajeno === 'Bloqueado', 'otro asesor no puede separar ni liberar un lote bloqueado por un compañero');
   // liberar y separar
   await p.evaluate(() => vvPlano.elegir('pz2')); await p.click('#plFicha [data-pa="liberar"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz2'); return l.st === 'Disponible' && !l.bloq && !l.client; }), 'liberar devuelve el lote a disponible');
