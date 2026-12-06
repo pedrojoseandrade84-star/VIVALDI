@@ -7816,6 +7816,15 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 #inventario .pl-ct th,#inventario .pl-ct td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}#inventario .pl-ct thead th{font-size:.84rem}
 #inventario .pl-ct tbody th{color:var(--muted);font-weight:600;white-space:nowrap}#inventario .pl-ct td.mejor{background:#E3F4EA;color:#0F4D2E;font-weight:700}
 #inventario .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#inventario .pl-imp{margin-left:auto;background:var(--surface);border-color:var(--line);color:var(--ink)}#inventario .pl-imp + .pl-sh{margin-left:0}
+.pl-prt{display:none}
+@media print{body.print-plano *{visibility:hidden!important}body.print-plano #plPrT,body.print-plano #plPrT *,body.print-plano #plMapa,body.print-plano #plMapa *,body.print-plano #plLey,body.print-plano #plLey *{visibility:visible!important}
+  body.print-plano .wrap > :not(#inventario){display:none!important}body.print-plano .wrap > #inventario{display:block!important;padding:0!important;border:0!important}
+  body.print-plano #inventario > :not(.pl-bar):not(.pl-wrap):not(.pl-prt){display:none!important}body.print-plano #inventario .pl-bar > :not(#plLey){display:none!important}
+  body.print-plano #inventario .pl-wrap{display:block!important}body.print-plano #inventario .pl-wrap > :not(#plMapa){display:none!important}
+  body.print-plano #vvSide,body.print-plano #vvTop,body.print-plano #vvBar,body.print-plano #vvVelo{display:none!important}
+  body.print-plano .pl-prt{display:block!important;margin:0 0 6px}body.print-plano .pl-prt b{display:block;font-size:20pt}body.print-plano .pl-prt span{font-size:10pt}
+  body.print-plano .pl-mz{break-inside:avoid}body.print-plano .pl-l{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.print-plano .pl-l.fuera{opacity:1}}
 @media (max-width:900px){#inventario .pl-wrap{grid-template-columns:1fr}#inventario .pl-ficha{position:static}}
 </style>
 <script id="plano-js">
@@ -7842,7 +7851,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   const top = document.querySelector("#inventario .inv-top"), tabla = document.querySelector("#inventario .tbl.inv");
   const bar = document.createElement("div"); bar.className = "pl-bar";
   bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-vista" role="group" aria-label="Colorear los lotes por"><button type="button" data-pm="estado">Estado</button><button type="button" data-pm="precio">Precio por m²</button></div><div class="pl-ley" id="plLey"></div>
-    <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p><button type="button" class="pl-sh" data-pf="compartir">Enviar disponibles por WhatsApp</button></div>`;
+    <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p><button type="button" class="pl-sh pl-imp" data-pf="imprimir">Imprimir plano</button><button type="button" class="pl-sh" data-pf="compartir">Enviar disponibles por WhatsApp</button></div>`;
   const wrap = document.createElement("div"); wrap.className = "pl-wrap"; wrap.id = "plWrap";
   wrap.innerHTML = `<div class="pl-mapa" id="plMapa" role="region" aria-label="Plano de lotes por manzana"></div><aside class="pl-ficha" id="plFicha" aria-live="polite"></aside>`;
   const comp = document.createElement("div"); comp.className = "pl-comp"; comp.id = "plComp"; comp.hidden = true; comp.setAttribute("role", "region"); comp.setAttribute("aria-label", "Comparación de lotes");
@@ -7950,6 +7959,10 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
       + (L.length > top.length ? `\ny ${L.length - top.length} lotes más.` : "") + `\n\nLos precios pueden cambiar y los lotes se separan por orden de llegada. ¿Coordinamos una visita?`;
     sendWa(txt, c ? c.phone : ""); return txt; }
   bar.addEventListener("click", e => { if (e.target.closest('[data-pf="compartir"]')) { compartir(); return; } });
+  // plano impreso para el cliente: proyecto, fecha, leyenda y manzanas, sin el resto de la herramienta
+  bar.addEventListener("click", e => { if (!e.target.closest('[data-pf="imprimir"]')) return; const t = document.getElementById("plPrT") || document.createElement("div"); t.id = "plPrT"; t.className = "pl-prt";
+    t.innerHTML = `<b>${E(document.getElementById("invProj").value)}</b><span>Plano de lotes · ${new Date().toLocaleDateString("es-PE", {day: "numeric", month: "long", year: "numeric"})} · precios y disponibilidad sujetos a cambio</span>`; bar.before(t);
+    document.body.classList.add("print-plano"); const fin = () => { document.body.classList.remove("print-plano"); removeEventListener("afterprint", fin); }; addEventListener("afterprint", fin); print(); setTimeout(fin, 1500); });
   bar.addEventListener("click", e => { if (e.target.closest('[data-pf="limpiar"]')) { ["plLoc", "plMax", "plMin"].forEach(id => document.getElementById(id).value = ""); dibujar(); return; } });
   bar.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; vista = b.dataset.pv; try { localStorage.setItem(KEY, vista); } catch (err) {} dibujar(); });
   wrap.addEventListener("click", e => { const b = e.target.closest(".pl-l"); if (b) { sel = b.dataset.id; dibujar(); if (matchMedia("(max-width:900px)").matches) document.getElementById("plFicha").scrollIntoView({block: "nearest", behavior: "smooth"}); return; }

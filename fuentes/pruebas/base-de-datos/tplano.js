@@ -72,6 +72,9 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.evaluate(() => { INV.find(l => l.id === 'py1').price = 90000; invSave(); renderInv(); }); await p.click('[data-pm="precio"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => { const a = document.querySelector('#plMapa [data-id="pz4"]'), b = document.querySelector('#plMapa [data-id="py1"]'); return a.classList.contains('pq0') && /pq[1-3]/.test(b.className); }) && /por m²/.test(await p.textContent('#plLey')), 'plano de precios: colorea por precio por m² con su leyenda');
   await p.click('[data-pm="estado"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => document.querySelector('#plMapa [data-id="pz4"]').classList.contains('st-Disponible')), 'vuelve a colorear por estado');
+  // imprimir plano para el cliente
+  const pr = await p.evaluate(() => { let c = null; const P = window.print; window.print = () => { c = document.body.classList.contains('print-plano') && /Plano de lotes/.test(document.getElementById('plPrT').textContent); }; document.querySelector('[data-pf="imprimir"]').click(); window.print = P; return c; });
+  ok(pr === true, 'imprimir plano: prepara la hoja con proyecto, fecha y lotes');
   // comparador de lotes
   for (const id of ['pz1', 'pz4', 'py1']) { await p.evaluate(i => vvPlano.elegir(i), id); await p.click('#plFicha [data-pa="comparar"]'); await p.waitForTimeout(80); }
   ok(await p.isVisible('#plComp') && (await p.$$('#plComp thead th')).length === 4, 'comparador: 3 lotes lado a lado');
