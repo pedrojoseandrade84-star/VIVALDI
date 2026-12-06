@@ -46,6 +46,12 @@
 #inventario .pl-nota{font-size:.8rem;color:var(--muted);margin:10px 0 0}
 #inventario .pl-aviso{font-size:.84rem;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#EFE6FA;color:#3D1F66}
 #inventario .pl-hasta{display:block;font-size:.74rem;color:var(--muted);font-weight:500}
+#inventario .pl-comp{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface);margin-bottom:14px}#inventario .pl-comp[hidden]{display:none}
+#inventario .pl-ch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}#inventario .pl-ch h3{margin:0;font-size:1.05rem}#inventario .pl-ch h3 span{font-size:.8rem;font-weight:500;color:var(--muted)}
+#inventario .pl-ct{overflow-x:auto}#inventario .pl-ct table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:420px}
+#inventario .pl-ct th,#inventario .pl-ct td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}#inventario .pl-ct thead th{font-size:.84rem}
+#inventario .pl-ct tbody th{color:var(--muted);font-weight:600;white-space:nowrap}#inventario .pl-ct td.mejor{background:#E3F4EA;color:#0F4D2E;font-weight:700}
+#inventario .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:900px){#inventario .pl-wrap{grid-template-columns:1fr}#inventario .pl-ficha{position:static}}
 </style>
 <script id="plano-js">
@@ -70,7 +76,8 @@
     <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p></div>`;
   const wrap = document.createElement("div"); wrap.className = "pl-wrap"; wrap.id = "plWrap";
   wrap.innerHTML = `<div class="pl-mapa" id="plMapa" role="region" aria-label="Plano de lotes por manzana"></div><aside class="pl-ficha" id="plFicha" aria-live="polite"></aside>`;
-  top.after(bar); bar.after(wrap);
+  const comp = document.createElement("div"); comp.className = "pl-comp"; comp.id = "plComp"; comp.hidden = true; comp.setAttribute("role", "region"); comp.setAttribute("aria-label", "Comparación de lotes");
+  top.after(bar); bar.after(wrap); wrap.after(comp); let CMP = [];
   const dl = document.createElement("datalist"); dl.id = "plClientes"; wrap.append(dl);
 
   // bloqueos vencidos: el lote vuelve a quedar disponible
@@ -98,7 +105,21 @@
     mapa.innerHTML = Object.keys(mz).sort((a, b) => a.localeCompare(b, "es", {numeric: true})).map(k => { const ls = mz[k].sort((a, b) => num(a.lt) - num(b.lt) || String(a.lt).localeCompare(String(b.lt)));
       return `<div class="pl-mz"><h4>Manzana ${E(k)} <span>${ls.length} lotes · ${ls.filter(l => l.st === "Disponible").length} disponibles</span></h4><div class="pl-g">`
         + ls.map(l => `<button type="button" class="pl-l st-${E(l.st)}${cumple(l) ? "" : " fuera"}" data-id="${E(l.id)}" aria-current="${l.id === sel}" aria-label="Manzana ${E(l.mz)} lote ${E(l.lt)}: ${E(l.st)}, ${E(l.area)} m², ${fmt(num(l.price))}">${E(l.lt)}${l.st === "Bloqueado" && l.bloq ? `<small>${resta(l.bloq.hasta)}</small>` : ""}</button>`).join("") + `</div></div>`; }).join("");
-    if (sel && !mine.some(l => l.id === sel)) sel = null; ficha(); }
+    if (sel && !mine.some(l => l.id === sel)) sel = null; ficha(); compar(); }
+  function compar(){ CMP = CMP.filter(id => INV.some(l => l.id === id)); const L = CMP.map(id => INV.find(l => l.id === id)); comp.hidden = !L.length || vista !== "plano"; if (!L.length) { comp.innerHTML = ""; return; }
+    const m2 = l => num(l.area) ? num(l.price) / num(l.area) : 0, best = (f, min) => { const v = L.map(f); const t = min ? Math.min(...v) : Math.max(...v); return v.map(x => L.length > 1 && x === t && v.some(y => y !== t)); };
+    const bP = best(l => num(l.price), true), bA = best(l => num(l.area)), bM = best(m2, true);
+    comp.innerHTML = `<div class="pl-ch"><h3>Comparar lotes <span>${L.length} de 3</span></h3><div class="pl-acc"><button type="button" class="pri" data-pc="wa">Enviar por WhatsApp</button><button type="button" data-pc="vaciar">Vaciar</button></div></div>
+      <div class="pl-ct" tabindex="0" role="group" aria-label="Tabla comparativa"><table><thead><tr><th scope="col"><span class="sr">Dato</span></th>${L.map(l => `<th scope="col">${E(l.proj)}<br>Mz ${E(l.mz)} · Lote ${E(l.lt)}</th>`).join("")}</tr></thead><tbody>
+      <tr><th scope="row">Área</th>${L.map((l, i) => `<td class="${bA[i] ? "mejor" : ""}">${E(l.area)} m²</td>`).join("")}</tr>
+      <tr><th scope="row">Precio</th>${L.map((l, i) => `<td class="${bP[i] ? "mejor" : ""}">${fmt(num(l.price))}</td>`).join("")}</tr>
+      <tr><th scope="row">Precio por m²</th>${L.map((l, i) => `<td class="${bM[i] ? "mejor" : ""}">${m2(l) ? fmt(m2(l)) : "—"}</td>`).join("")}</tr>
+      <tr><th scope="row">Ubicación</th>${L.map(l => `<td>${E(l.loc || "—")}</td>`).join("")}</tr>
+      <tr><th scope="row">Estado</th>${L.map(l => `<td>${E(l.st)}</td>`).join("")}</tr></tbody></table></div><p class="pl-nota">En verde, lo más conveniente de cada fila.</p>`; }
+  comp.addEventListener("click", e => { const b = e.target.closest("[data-pc]"); if (!b) return;
+    if (b.dataset.pc === "vaciar") { CMP = []; dibujar(); return; }
+    const L = CMP.map(id => INV.find(l => l.id === id)).filter(Boolean), nom = ((document.getElementById("plCli") || {}).value || "").trim(), c = nom && typeof CLIENTS !== "undefined" ? CLIENTS.find(x => x.name.toLowerCase() === nom.toLowerCase()) : null;
+    sendWa(`Hola${c ? " " + c.name.split(" ")[0] : ""}, te comparto la comparación de lotes que conversamos:\n\n` + L.map(l => `${l.proj} · Mz ${l.mz} lote ${l.lt}: ${l.area} m², ${fmt(num(l.price))}${num(l.area) ? " (" + fmt(num(l.price) / num(l.area)) + " por m²)" : ""}${l.loc ? ", " + l.loc : ""}`).join("\n") + `\n\n¿Cuál te gustaría visitar? Te ayudo a separarlo.`, c ? c.phone : ""); });
 
   function ficha(){ const f = document.getElementById("plFicha"), l = INV.find(x => x.id === sel);
     if (!l) { f.innerHTML = `<h3>Toca un lote</h3><p class="pl-nota" style="margin:0">Verás su área, precio y estado, y podrás cotizarlo, bloquearlo para tu cliente o separarlo.</p>`; return; }
@@ -113,7 +134,7 @@
       ${b && l.st === "Bloqueado" ? `<p class="pl-aviso">Bloqueado${b.por ? " por " + E(b.por) : ""} hasta el ${cuando(b.hasta)} (quedan ${resta(b.hasta)}). Se libera solo al vencer.</p>` : ""}
       <dl><dt>Área</dt><dd>${E(l.area)} m²</dd><dt>Precio</dt><dd>${fmt(num(l.price))}</dd>${m2 ? `<dt>Precio por m²</dt><dd>${fmt(m2)}</dd>` : ""}<dt>Ubicación</dt><dd>${E(l.loc || "—")}</dd><dt>Cliente</dt><dd>${E(l.client || "—")}</dd></dl>
       ${l.st === "Disponible" || l.st === "Bloqueado" ? `<label>Cliente<input id="plCli" list="plClientes" autocomplete="off" value="${E(l.client || "")}" placeholder="Nombre del cliente"></label>` : ""}
-      <div class="pl-acc">${acc}</div>${l.st === "Disponible" ? `<p class="pl-nota">Cada asesor puede tener hasta ${MAXB} lotes bloqueados a la vez.</p>` : ""}`; }
+      <div class="pl-acc">${acc}<button type="button" data-pa="comparar" aria-pressed="${CMP.includes(l.id)}">${CMP.includes(l.id) ? "Quitar de la comparación" : "Comparar"}</button></div>${l.st === "Disponible" ? `<p class="pl-nota">Cada asesor puede tener hasta ${MAXB} lotes bloqueados a la vez.</p>` : ""}`; }
 
   function guardar(l, msg){ invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(msg); }
   function accion(a){ const l = INV.find(x => x.id === sel); if (!l) return; const cli = ((document.getElementById("plCli") || {}).value || "").trim(), lote = `${l.mz}-${l.lt}`;
@@ -132,6 +153,7 @@
     if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; guardar(l, `Lote ${lote} vendido`); return; }
     if (a === "liberar") { if (l.st === "Separado" && !confirm(`El lote ${lote} está separado${l.client ? " por " + l.client : ""}. ¿Liberarlo de todos modos?`)) return;
       l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }
+    if (a === "comparar") { if (CMP.includes(l.id)) CMP = CMP.filter(x => x !== l.id); else { if (CMP.length >= 3) { toast("Puedes comparar hasta 3 lotes"); return; } CMP.push(l.id); } dibujar(); return; }
     if (a === "cliente") { if (window.VV_ESP) VV_ESP.ver("clientes"); const s = document.getElementById("crmSearch"); if (s) { s.value = l.client; s.dispatchEvent(new Event("input", {bubbles: true})); } } }
 
   // el plano se redibuja cada vez que cambia el inventario

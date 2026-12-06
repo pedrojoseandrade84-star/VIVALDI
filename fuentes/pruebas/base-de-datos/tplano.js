@@ -53,6 +53,14 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.fill('#plMax', ''); await p.fill('#plMin', '130'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => !document.querySelector('#plMapa [data-id="py1"]').classList.contains('fuera') && document.querySelector('#plMapa [data-id="pz2"]').classList.contains('fuera')), 'filtro por área mínima');
   await p.click('[data-pf="limpiar"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => !document.querySelector('#plMapa .pl-l.fuera')), 'quitar filtros muestra todo de nuevo');
+  // comparador de lotes
+  for (const id of ['pz1', 'pz4', 'py1']) { await p.evaluate(i => vvPlano.elegir(i), id); await p.click('#plFicha [data-pa="comparar"]'); await p.waitForTimeout(80); }
+  ok(await p.isVisible('#plComp') && (await p.$$('#plComp thead th')).length === 4, 'comparador: 3 lotes lado a lado');
+  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#plComp tbody tr')].find(r => /^Precio$/.test(r.querySelector('th').textContent)); return r && r.children[2].classList.contains('mejor'); }), 'comparador: marca el precio más conveniente');
+  await p.evaluate(() => vvPlano.elegir('pz2')); await p.click('#plFicha [data-pa="comparar"]'); await p.waitForTimeout(80); ok((await p.$$('#plComp thead th')).length === 4, 'comparador: máximo 3 lotes');
+  await p.evaluate(() => { window.__wa = []; window.sendWa = (t, n) => __wa.push([t, n]); }); await p.click('#plComp [data-pc="wa"]');
+  ok(await p.evaluate(() => __wa.length === 1 && /Mz Z lote 4/.test(__wa[0][0]) && /por m²/.test(__wa[0][0])), 'comparador: se envía al cliente por WhatsApp');
+  await p.click('#plComp [data-pc="vaciar"]'); await p.waitForTimeout(80); ok(!(await p.isVisible('#plComp')), 'comparador: vaciar');
   // filtro por estado atenúa los demás; vista lista
   await p.evaluate(() => VV_ESP.ver('inventario')); await p.click('#invCounts [data-v="Vendido"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => document.querySelector('#plMapa [data-id="pz1"]').classList.contains('fuera') && !document.querySelector('#plMapa [data-id="pz5"]').classList.contains('fuera')), 'el filtro de estado resalta esos lotes en el plano');
