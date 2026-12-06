@@ -7926,7 +7926,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     if (a === "cotizar") { const i = VIV.findIndex(v => v.name === l.proj); if (i >= 0) pf("Proj").value = i;
       pf("Mz").value = l.mz; pf("Lt").value = l.lt; pf("Area").value = l.area; pf("Price").value = l.price; if (cli && pf("Name") && !pf("Name").value) pf("Name").value = cli; pfDirty();
       if (window.VV_ESP && VV_ESP.ver("proforma")) {} else document.getElementById("proforma").scrollIntoView({behavior: "smooth"}); toast(`Lote ${lote} cargado en la proforma`); return; }
-    if (a === "b24" || a === "b48") { const por = yo() || cli;
+    if (a === "b24" || a === "b48") { const por = yo() || (window.VV_ESP && VV_ESP.actual && VV_ESP.actual() === "gerencia" ? "Gerencia" : "");
       if (!cli && !l.client) { toast("Escribe el cliente para el que bloqueas el lote"); document.getElementById("plCli").focus(); return; }
       const mios = INV.filter(x => x !== l && x.st === "Bloqueado" && x.bloq && por && x.bloq.por === por).length;
       if (l.st === "Disponible" && por && mios >= MAXB) { toast(`Ya tienes ${MAXB} lotes bloqueados. Libera uno antes de bloquear otro.`); return; }
