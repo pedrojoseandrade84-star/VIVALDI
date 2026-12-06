@@ -136,6 +136,9 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   // buscador general (Ctrl+K): un lote se abre en el plano con su ficha
   await p.evaluate(() => { VV_ESP.ver('inicio'); }); await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.fill('#vvCmdIn', 'Z-4'); await p.waitForTimeout(250); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   ok(await p.isVisible('#plFicha') && /Manzana Z · Lote 4/.test(await p.textContent('#plFicha')), 'Ctrl+K «Z-4» abre la ficha del lote en el plano');
+  // mis clientes: buscar por el lote bloqueado o separado en el plano
+  const cid = await p.evaluate(() => { const c = CLIENTS[0], l = INV.find(l => l.id === 'pz4'); l.st = 'Bloqueado'; l.client = c.name; l.bloq = {hasta: Date.now() + 3600e3, por: ''}; invSave(); renderInv(); VV_ESP.ver('clientes'); return c.id; });
+  await p.fill('#crmSearch', 'Z-4'); await p.waitForTimeout(200); ok((await p.$$eval('#crmList [data-id]', a => a.map(x => x.dataset.id)))[0] === cid, 'mis clientes: «Z-4» encuentra al cliente que tiene ese lote'); await p.fill('#crmSearch', '');
   // celular
   const m = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}); await m.route(/^https?:/, r => r.abort()); const pm = await m.newPage(); pm.on('pageerror', e => errs.push('celular: ' + e.message));
   await pm.goto('file://' + H + '?espacio=ventas'); await pm.waitForTimeout(1500); await pm.evaluate(() => { vivaldiDemo.load(); }); await pm.waitForTimeout(800); await pm.evaluate(() => VV_ESP.ver('inventario')); await pm.waitForTimeout(300);

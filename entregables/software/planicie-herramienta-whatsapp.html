@@ -7645,6 +7645,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   const lotesDe = c => { const n = N(c.name), out = [];
     (typeof PFLOG !== "undefined" ? PFLOG : []).forEach(p => { if (N(p.name) === n && (p.mz || p.lt)) out.push(`${p.mz}-${p.lt} mz ${p.mz} lote ${p.lt}`); });
     (typeof SEPS !== "undefined" ? SEPS : []).forEach(k => { if (N(k.name || k.cliente) === n && (k.mz || k.lt)) out.push(`${k.mz || ""}-${k.lt || ""} mz ${k.mz || ""} lote ${k.lt || ""}`); });
+    (typeof INV !== "undefined" ? INV : []).forEach(l => { if (l.client && N(l.client) === n && l.st !== "Disponible") out.push(`${l.mz}-${l.lt} mz ${l.mz} lote ${l.lt}`); });
     (typeof COB !== "undefined" ? COB : []).forEach(k => { if (N(k.name || k.cliente) === n && (k.mz || k.lt || k.lote)) out.push(`${k.mz || ""}-${k.lt || ""} ${k.lote || ""}`); }); return out.join(" "); };
   const texto = c => N(`${c.name} ${c.dni || ""} ${c.email || ""} ${c.proj || ""} ${c.adv || ""} ${c.stage || ""} ${c.src || ""} ${c.entero || ""} ${c.distrito || ""} ${c.interes || ""} ${c.motivo || ""} ${c.notes || ""} ${lotesDe(c)}`);
   // puntaje: nombre que empieza con lo escrito > palabra del nombre > celular/DNI > cualquier otro dato
