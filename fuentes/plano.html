@@ -251,7 +251,7 @@
       <label class="kyc-ck"><input type="checkbox" id="kycVer"> Verifiqué el documento original del cliente</label>
       <label class="kyc-ck" id="kycApW" hidden><input type="checkbox" id="kycAp"> Gerencia aprobó la separación (cliente PEP)</label>
       <p class="kyc-av" id="kycEf" hidden>Pago en efectivo: confirma el origen del dinero y deja constancia en observaciones.</p>
-    </div>`;
+    </div><button type="button" class="btn ghost sm" id="kycX" style="margin-top:10px">Exportar registro de debida diligencia (Excel)</button>`;
   document.getElementById("sepObs").closest("label").after(box);
   const $k = id => document.getElementById(id);
   const datos = () => ({doc: $k("kycDoc").value.trim(), ocupacion: $k("kycOcu").value.trim(), fondos: $k("kycFon").value, pep: $k("kycPep").value, verificado: $k("kycVer").checked, aprobado: $k("kycPep").value === "Sí" ? $k("kycAp").checked : null});
@@ -274,8 +274,16 @@
     if (s) { s.kyc = d; try { localStorage.setItem(SEP_KEY, JSON.stringify(SEPS)); } catch (e) {} }
     const c = cliente(); if (c) { c.kyc = d; if (!c.dni) c.dni = d.doc; crmSave(); }
     return no; };
+  // registro para el oficial de cumplimiento: cada separación con su debida diligencia
+  const filas = () => SEPS.filter(x => x.kyc).map(x => [x.no, x.at ? new Date(x.at + "T12:00") : null, x.name || "", x.kyc.doc || "", x.kyc.ocupacion || "", x.kyc.fondos || "", x.kyc.pep || "", x.kyc.pep === "Sí" ? (x.kyc.aprobado ? "Sí" : "No") : "—", x.kyc.verificado ? "Sí" : "No", x.pay || "", x.amt || 0, x.adv || ""]);
+  $k("kycX").addEventListener("click", async () => { const F = filas(); if (!F.length) { toast("Aún no hay separaciones con debida diligencia registrada"); return; }
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Debida diligencia", {properties: {tabColor: {argb: XL.nv}}});
+    const r = xlHead(wb, ws, 12, "REGISTRO DE DEBIDA DILIGENCIA DE CLIENTES", `Separaciones con debida diligencia · al ${dNum(new Date())} · ${F.length} registros`);
+    xlTable(ws, r, [{h: "Separación", w: 18}, {h: "Fecha", w: 12, fmt: XL.date, al: "center"}, {h: "Cliente", w: 28}, {h: "Documento", w: 14}, {h: "Ocupación", w: 22}, {h: "Origen de los fondos", w: 28}, {h: "PEP", w: 7, al: "center"}, {h: "Aprobado por gerencia", w: 12, al: "center"}, {h: "Doc. verificado", w: 11, al: "center"}, {h: "Medio de pago", w: 22}, {h: "Monto (S/)", w: 12, fmt: XL.money}, {h: "Asesor", w: 20}],
+      F.map(f => { if (f[6] === "Sí") f.tint = "FFFFF1D6"; return f; }));
+    await xlSave(wb, `debida-diligencia-vivaldi-${iso(new Date())}.xlsx`); });
+  window.vvKyc = {falta, datos, llenar, filas};
   llenar(); estado();
-  window.vvKyc = {falta, datos, llenar};
 })();
 </script>
 <!--plano-end-->

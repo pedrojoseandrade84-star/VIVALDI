@@ -111,6 +111,8 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
     await p.check('#kycAp'); ok(/Completa/.test(await p.textContent('#kycEst')), 'la debida diligencia queda completa');
     await p.click('#sepPrint'); await p.waitForTimeout(300);
     ok(await p.evaluate(n => SEPS.length === n + 1 && SEPS[0].kyc && SEPS[0].kyc.fondos === 'Ahorros propios' && SEPS[0].kyc.pep === 'Sí' && SEPS[0].kyc.verificado && JSON.parse(localStorage.getItem('vivaldi-separaciones-v1'))[0].kyc, n0), 'la separación guarda la debida diligencia');
+    ok(await p.evaluate(() => { const f = vvKyc.filas(); return f.length >= 1 && f.some(r => r[5] === 'Ahorros propios' && r[6] === 'Sí' && r[7] === 'Sí'); }), 'registro de debida diligencia listo para exportar a Excel');
+    const [dlx] = await Promise.all([p.waitForEvent('download', {timeout: 15000}).catch(() => null), p.click('#kycX')]); ok(dlx && /debida-diligencia-vivaldi/.test(dlx.suggestedFilename()), 'exporta el registro de debida diligencia (Excel)');
     await p.selectOption('#sepPay', 'Efectivo en oficina'); ok(await p.isVisible('#kycEf'), 'pago en efectivo: aviso para confirmar el origen del dinero'); }
   else ok(false, 'hay proformas para separar');
   // separación vencida sin contrato: liberar el lote desde la agenda
