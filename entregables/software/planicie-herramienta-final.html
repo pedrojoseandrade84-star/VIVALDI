@@ -836,7 +836,7 @@ nav.top .brand span{font-family:var(--f-body);font-size:.66rem;font-weight:800;l
       <h3 id="crmFormTitle">Nuevo cliente</h3>
       <div class="form">
         <label class="inp">Nombre<input id="cName" required placeholder="Nombre y apellido"></label>
-        <label class="inp">Celular<input id="cPhone" type="tel" inputmode="tel" placeholder="9XX XXX XXX"></label>
+        <label class="inp">Celular<input id="cPhone" type="tel" inputmode="tel" placeholder="9XX XXX XXX"></label><label class="inp">DNI<input id="cDni" inputmode="numeric" maxlength="12" placeholder="8 dígitos"></label><label class="inp">Correo<input id="cMail" type="email" placeholder="nombre@correo.com"></label><label class="inp">Cómo se enteró<select id="cSrc"><option value="">Elegir</option><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>Google</option><option>Página web</option><option>WhatsApp</option><option>Asesor virtual 24/7</option><option>Referido</option><option>Portal inmobiliario</option><option>Valla o panel</option><option>Auto rotulado</option><option>Feria o evento</option><option>Visita a oficina</option><option>Llamada</option><option>Otro</option></select></label>
         <label class="inp">Proyecto<select id="cProj"></select></label>
         <label class="inp">Etapa<select id="cStage"></select></label>
         <label class="inp">Próximo contacto<input id="cNext" type="date"></label>
@@ -4188,29 +4188,31 @@ function resetCrmForm(){ $("crmForm").reset(); crmEdit = null; $("crmFormTitle")
 $("cCancel").addEventListener("click", resetCrmForm);
 $("crmForm").addEventListener("submit", e => {
   e.preventDefault();
-  const c = {name:$("cName").value.trim(), phone:$("cPhone").value.trim(), proj:$("cProj").value, stage:$("cStage").value, next:$("cNext").value, budget:+$("cBudget").value || 0, notes:$("cNotes").value.trim()};
+  const c = {name:$("cName").value.trim(), phone:$("cPhone").value.trim(), proj:$("cProj").value, stage:$("cStage").value, next:$("cNext").value, budget:+$("cBudget").value || 0, notes:$("cNotes").value.trim(), dni:($("cDni") ? $("cDni").value.trim() : ""), email:($("cMail") ? $("cMail").value.trim() : "")}; if ($("cSrc") && $("cSrc").value) c.src = $("cSrc").value;
   if (!c.name){ $("cName").focus(); return; }
   if (crmEdit){ const ex = CLIENTS.find(x => x.id === crmEdit); if (ex.stage !== c.stage) c.stageAt = todayIso(); Object.assign(ex, c); toast("Cliente actualizado"); }
   else { CLIENTS.unshift({id: Date.now().toString(36), created: todayIso(), stageAt: todayIso(), ...c}); toast("Cliente guardado"); }
   crmSave(); resetCrmForm(); renderCrm();
 });
 function renderCrm(){
-  const t = todayIso(), q = $("crmSearch").value.trim().toLowerCase();
+  const t = todayIso(), q = $("crmSearch").value.trim();
   const act = CLIENTS.filter(isActive), due = act.filter(c => c.next && c.next <= t);
   $("crmStats").innerHTML = [["Activos", act.length], ["Para hoy", due.length, "due"], ["Visitas", CLIENTS.filter(c => c.stage === "Visita agendada").length], ["Separados", CLIENTS.filter(c => c.stage === "Separado").length], ["Vendidos", CLIENTS.filter(c => c.stage === "Vendido").length]]
     .map(([l, n, cls]) => `<div class="${cls || ""}"><b class="num">${n}</b><span>${l}</span></div>`).join("");
   let list = CLIENTS.filter(c => crmF === "todos" ? true : crmF === "activos" ? isActive(c) : crmF === "hoy" ? isActive(c) && c.next && c.next <= t : c.stage === crmF);
-  if (q) list = list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "") + " " + (c.adv || "")).toLowerCase().includes(q));
+  if (window.vvBusca) list = vvBusca.extra(list);
   list.sort((a,b) => (isActive(b) - isActive(a)) || (a.next || "9999").localeCompare(b.next || "9999"));
+  if (q) list = window.vvBusca ? vvBusca.filtrar(list, q) : list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "")).toLowerCase().includes(q.toLowerCase()));
+  if (window.vvBusca) { list = vvBusca.ordenar(list, q); vvBusca.contar(list.length, CLIENTS.length, q); }
   $("crmList").innerHTML = list.length ? list.map(c => {
     const late = isActive(c) && c.next && c.next < t, due = isActive(c) && c.next === t;
     return `<div class="crm-item ${late ? "late" : due ? "due" : ""}" data-id="${esc(c.id)}">
-      <div class="crm-row"><b>${esc(c.name)}</b><span class="stg s${STAGES.indexOf(c.stage)}">${esc(c.stage)}</span></div>
-      <div class="crm-meta">${esc(c.proj)}${c.phone ? " · " + esc(c.phone) : ""}${c.budget ? " · " + fmt(c.budget) : ""}${c.next && isActive(c) ? ` · <b style="color:${late ? "var(--bad)" : due ? "var(--warn)" : "inherit"}">${late ? "Atrasado: " : due ? "Hoy: " : "Contactar "}${fmtDay(c.next)}</b>` : ""}</div>
+      <div class="crm-row"><b>${window.vvBusca && q ? vvBusca.marcar(c.name, q) : esc(c.name)}</b><span class="stg s${STAGES.indexOf(c.stage)}">${esc(c.stage)}</span></div>
+      <div class="crm-meta">${esc(c.proj)}${c.phone ? " · " + esc(c.phone) : ""}${c.dni ? " · DNI " + esc(c.dni) : ""}${c.src ? " · " + esc(c.src) : ""}${c.adv ? " · " + esc(c.adv) : ""}${c.budget ? " · " + fmt(c.budget) : ""}${c.next && isActive(c) ? ` · <b style="color:${late ? "var(--bad)" : due ? "var(--warn)" : "inherit"}">${late ? "Atrasado: " : due ? "Hoy: " : "Contactar "}${fmtDay(c.next)}</b>` : ""}</div>
       ${c.notes ? `<div class="crm-notes">${esc(c.notes)}</div>` : ""}
       <div class="crm-acts">${c.phone ? `<button type="button" class="w" data-a="wa">WhatsApp</button>` : ""}<button type="button" data-a="next">${isActive(c) ? "Avanzar etapa" : "Reabrir"}</button><button type="button" data-a="pf">Proforma</button><button type="button" data-a="edit">Editar</button><button type="button" class="x" data-a="del">Eliminar</button></div>
     </div>`; }).join("")
-    : `<div class="crm-empty">${CLIENTS.length ? "No hay clientes en este filtro." : "Aún no tienes clientes. Agrega el primero con el formulario o desde la Proforma."}</div>`;
+    : (q && window.vvBusca) ? vvBusca.vacio(q) : `<div class="crm-empty">${CLIENTS.length ? "No hay clientes en este filtro." : "Aún no tienes clientes. Agrega el primero con el formulario o desde la Proforma."}</div>`;
   fillTplClients(); if (typeof renderPanel === "function") renderPanel(); if (window.hoyReady){ renderHoy(); visFillClients(); }
 }
 $("crmList").addEventListener("click", e => {
@@ -4220,7 +4222,7 @@ $("crmList").addEventListener("click", e => {
   if (a === "wa") sendWa(`Hola ${c.name.split(" ")[0]}, te saluda tu asesor de Vivaldi Inmobiliaria. ¿Pudiste revisar la información de ${c.proj}?`, c.phone);
   if (a === "next"){ const i = STAGES.indexOf(c.stage); c.stage = !isActive(c) ? "Contactado" : STAGES[Math.min(4, i + 1)]; c.stageAt = todayIso(); crmSave(); renderCrm(); toast("Etapa: " + c.stage); }
   if (a === "pf"){ pf("Name").value = c.name; pf("Phone").value = c.phone; const i = VIV.findIndex(v => v.name === c.proj); if (i >= 0){ pf("Proj").value = i; pfProjSet(); } pfDirty(); $("proforma").scrollIntoView({behavior:"smooth"}); }
-  if (a === "edit"){ crmEdit = c.id; $("cName").value = c.name; $("cPhone").value = c.phone; $("cProj").value = c.proj; $("cStage").value = c.stage; $("cNext").value = c.next || ""; $("cBudget").value = c.budget || ""; $("cNotes").value = c.notes || "";
+  if (a === "edit"){ crmEdit = c.id; $("cName").value = c.name; $("cPhone").value = c.phone; $("cProj").value = c.proj; $("cStage").value = c.stage; $("cNext").value = c.next || ""; $("cBudget").value = c.budget || ""; $("cNotes").value = c.notes || ""; if ($("cDni")) { $("cDni").value = c.dni || ""; $("cMail").value = c.email || ""; $("cSrc").value = [...$("cSrc").options].some(o => o.value === c.src) ? c.src : ""; }
     $("crmFormTitle").textContent = "Editar cliente"; $("cSave").textContent = "Guardar cambios"; $("cCancel").hidden = false; $("crmForm").scrollIntoView({behavior:"smooth", block:"center"}); }
   if (a === "del" && confirm(`¿Eliminar a ${c.name}?`)){ CLIENTS = CLIENTS.filter(x => x !== c); crmSave(); renderCrm(); }
 });
@@ -7113,7 +7115,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     contacto: ["WhatsApp", "Asesor virtual 24/7", "Llamada", "Formulario web", "Visita a oficina", "Visita al proyecto"],
     edad: ["18–29", "30–39", "40–49", "50–59", "60 o más"],
     distrito: ["Lima Cercado", "Surco", "La Molina", "San Borja", "Miraflores", "San Isidro", "Los Olivos", "SJL", "Ate", "Chorrillos", "Cañete", "Chincha", "Extranjero", "Otro"]};
-  const ETQ = {proj: "Proyecto", interes: "Interés", entero: "Cómo se enteró", contacto: "Forma de contacto", distrito: "Distrito", edad: "Rango de edad", stage: "Etapa", temp: "Temperatura"};
+  const ETQ = {proj: "Proyecto", interes: "Interés", entero: "Cómo se enteró", contacto: "Forma de contacto", distrito: "Distrito", edad: "Rango de edad", stage: "Etapa", temp: "Temperatura", motivo: "Motivo de descarte"};
   // «cómo se enteró» se deduce del origen si no está escrito
   const enterado = c => c.entero || (/face/i.test(c.src || "") ? "Facebook" : /insta/i.test(c.src || "") ? "Instagram" : /tiktok/i.test(c.src || "") ? "TikTok" : /google/i.test(c.src || "") ? "Google" : /refer/i.test(c.src || "") ? "Referido" : /urbania|adondevivir|portal/i.test(c.src || "") ? "Portal (Urbania, Adondevivir)" : /auto/i.test(c.src || "") ? "Auto rotulado" : /asesor virtual/i.test(c.src || "") ? "Asesor virtual 24/7" : /whats/i.test(c.src || "") ? "WhatsApp" : /web|landing|p[aá]gina/i.test(c.src || "") ? "Página web" : c.src ? "Otro" : "");
   const temp = c => { const t = window.vvCRM && vvCRM.temperatura ? vvCRM.temperatura(c) : null; return t ? t.n : "—"; };
@@ -7135,7 +7137,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
       <div><ol id="swCola" aria-label="Clientes por escribir"></ol><div class="sw-bar"><button type="button" class="cx-b wa" id="swSig">Enviar al siguiente</button><span class="sw-n" id="swN" aria-live="polite"></span></div>
       <p class="sw-n">Cada envío abre WhatsApp con el mensaje listo y queda anotado en la ficha del cliente.</p></div></div></div>
     <div class="sg-tw" tabindex="0" role="region" aria-label="Clientes del segmento (se desplaza)"><table><caption class="cx-sr">Clientes del segmento</caption><thead><tr><th>Cliente</th><th>Proyecto</th><th>Interés</th><th>Cómo se enteró</th><th>Contacto</th><th>Distrito</th><th>Edad</th><th>Etapa</th><th>Temperatura</th></tr></thead><tbody id="sgB"></tbody></table></div></div>`;
-  const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp"];
+  const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp", "motivo"];
   const hoyS = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const haceDias = n => { const d = new Date(); d.setDate(d.getDate() - n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const activo = c => !["Vendido", "Descartado"].includes(c.stage), tnum = c => (window.vvCRM && vvCRM.temperatura ? (vvCRM.temperatura(c) || {}).t || 0 : 0);
@@ -7152,7 +7154,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     const L = filtrados();
     const bloque = (k, t) => { const m = {}; L.forEach(c => { const v = val(c, k); m[v] = (m[v] || 0) + 1; }); const a = Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 6), mx = Math.max(1, ...a.map(x => x[1]));
       return `<div class="cx-card"><h3>${t}</h3>${a.map(([v, n]) => `<button type="button" class="sg-r" data-k="${k}" data-v="${E(v)}"><b>${E(v)}</b><span>${n}</span><span class="sg-bar"><i style="width:${n / mx * 100}%"></i></span></button>`).join("") || "<p>—</p>"}</div>`; };
-    sg.querySelector("#sgG").innerHTML = bloque("proj", "Por proyecto") + bloque("entero", "Cómo se enteró") + bloque("interes", "Por interés");
+    sg.querySelector("#sgG").innerHTML = bloque("proj", "Por proyecto") + bloque("entero", "Cómo se enteró") + bloque("interes", "Por interés") + (L.some(c => c.motivo) ? bloque("motivo", "Por qué se descartaron") : "");
     sg.querySelector("#sgN").textContent = `${L.length} lead${L.length === 1 ? "" : "s"} en este segmento`; if (typeof cola === "function") setTimeout(cola, 0);
     sg.querySelector("#sgB").innerHTML = L.slice(0, 200).map(c => `<tr><td><b>${E(c.name)}</b></td><td>${E(c.proj || "")}</td><td>${E(val(c, "interes"))}</td><td>${E(val(c, "entero"))}</td><td>${E(val(c, "contacto"))}</td><td>${E(val(c, "distrito"))}</td><td>${E(val(c, "edad"))}</td><td>${E(c.stage || "")}</td><td>${E(temp(c))}</td></tr>`).join("") || `<tr><td colspan="9">Nadie en este segmento.</td></tr>`;
   }
@@ -7579,6 +7581,124 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--ventas-end-->
+<!--buscador-start-->
+<style id="buscador-css">
+/* Buscador de clientes: sin tildes, por partes, por DNI, celular, correo, lote, proyecto, asesor u origen; filtros, orden y aviso de duplicados */
+#crmTop .bz-in{position:relative}#crmTop .crm-search::-webkit-search-cancel-button{display:none}#crmTop .crm-search{width:100%;margin:0}#crmTop .bz-in .crm-search{padding-right:44px}
+#crmTop .bz-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-width:40px;min-height:40px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#crmTop .bz-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#crmTop .bz-f select{width:100%;min-width:0;font:inherit;font-size:16px;min-height:42px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#crmTop .bz-n{font-size:.86rem;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#crmTop .bz-n b{color:var(--ink)}
+#crmTop .bz-n button{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+#clientes mark,#vvCmd mark{background:#FFE9A8;color:inherit;border-radius:3px;padding:0 1px}
+#clientes .bz-vacio{padding:18px;text-align:center}#clientes .bz-vacio p{margin:0 0 10px;color:var(--muted)}
+#clientes .bz-dup{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:#FFF1D6;color:#5A3D00;font-size:.88rem;grid-column:1/-1}
+#clientes .bz-dup button{margin-left:8px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid #B07A10;background:#fff;color:#5A3D00;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+@media (max-width:900px){#crmTop .bz-f{grid-template-columns:1fr 1fr}}
+</style>
+<script id="buscador-js">
+/* Buscador del CRM al estilo de los CRM inmobiliarios: escribe parte del nombre, el DNI, el celular (con o sin espacios ni +51), el correo,
+   el lote (B-4), el proyecto, el asesor o el origen. Sin tildes y en cualquier orden. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof CLIENTS === "undefined") return;
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const N = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const dig = s => String(s ?? "").replace(/\D/g, "");
+  const ORIGENES = ["Facebook", "Instagram", "TikTok", "Google", "Página web", "WhatsApp", "Asesor virtual 24/7", "Referido", "Portal inmobiliario", "Valla o panel", "Auto rotulado", "Feria o evento", "Visita a oficina", "Llamada", "Otro"];
+  // lotes ligados al cliente (proformas y separaciones) para buscar por «B-4»
+  const lotesDe = c => { const n = N(c.name), out = [];
+    (typeof PFLOG !== "undefined" ? PFLOG : []).forEach(p => { if (N(p.name) === n && (p.mz || p.lt)) out.push(`${p.mz}-${p.lt} mz ${p.mz} lote ${p.lt}`); });
+    (typeof SEPS !== "undefined" ? SEPS : []).forEach(k => { if (N(k.name || k.cliente) === n && (k.mz || k.lt)) out.push(`${k.mz || ""}-${k.lt || ""} mz ${k.mz || ""} lote ${k.lt || ""}`); });
+    (typeof COB !== "undefined" ? COB : []).forEach(k => { if (N(k.name || k.cliente) === n && (k.mz || k.lt || k.lote)) out.push(`${k.mz || ""}-${k.lt || ""} ${k.lote || ""}`); }); return out.join(" "); };
+  const texto = c => N(`${c.name} ${c.dni || ""} ${c.email || ""} ${c.proj || ""} ${c.adv || ""} ${c.stage || ""} ${c.src || ""} ${c.entero || ""} ${c.distrito || ""} ${c.interes || ""} ${c.motivo || ""} ${c.notes || ""} ${lotesDe(c)}`);
+  // puntaje: nombre que empieza con lo escrito > palabra del nombre > celular/DNI > cualquier otro dato
+  function puntaje(c, q) { const toks = N(q).trim().split(/\s+/).filter(Boolean); if (!toks.length) return 1; const nm = N(c.name), tx = texto(c), tel = dig(c.phone).replace(/^51(?=\d{9}$)/, "");
+    let s = 0; for (const t of toks) { const d = dig(t);
+      if (nm.startsWith(t)) s += 50; else if ((" " + nm).includes(" " + t)) s += 30; else if (nm.includes(t)) s += 15;
+      else if (d.length >= 3 && d.length === t.replace(/[\s+\-]/g, "").length && (tel.includes(d.replace(/^51(?=\d{9}$)/, "")) || dig(c.dni).includes(d))) s += 40;
+      else if (tx.includes(t)) s += 8; else return 0; }
+    return s; }
+  function filtrar(list, q) { if (!String(q || "").trim()) return list; return list.map(c => [c, puntaje(c, q)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
+  // resalta lo buscado sin tildes (marca sobre el texto original)
+  function marcar(txt, q) { const t = String(txt ?? ""), n = N(t), toks = N(q).trim().split(/\s+/).filter(x => x.length > 1), m = new Array(t.length).fill(false);
+    toks.forEach(k => { let i = n.indexOf(k); while (i >= 0) { for (let j = i; j < i + k.length; j++) m[j] = true; i = n.indexOf(k, i + 1); } });
+    if (n.length !== t.length) return E(t); let h = "", on = false; for (let i = 0; i < t.length; i++) { if (m[i] !== on) { h += m[i] ? "<mark>" : "</mark>"; on = m[i]; } h += E(t[i]); } return h + (on ? "</mark>" : ""); }
+
+  // ---------- Mis clientes: barra de búsqueda con filtros y orden ----------
+  const top = document.getElementById("crmTop"), inp = document.getElementById("crmSearch"); if (!top || !inp) { window.vvBusca = {filtrar, marcar, puntaje}; return; }
+  inp.placeholder = "Nombre, DNI, celular, correo, lote (B-4), proyecto o asesor"; inp.setAttribute("autocomplete", "off");
+  const caja = document.createElement("div"); caja.className = "bz-in"; inp.before(caja); caja.appendChild(inp);
+  const bx = document.createElement("button"); bx.type = "button"; bx.className = "bz-x"; bx.textContent = "Borrar"; bx.hidden = true; bx.setAttribute("aria-label", "Borrar búsqueda"); caja.appendChild(bx);
+  const fz = document.createElement("div"); fz.className = "bz-f";
+  fz.innerHTML = `<label class="cx-sr" for="bzProj" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Proyecto</label><select id="bzProj"></select>
+    <label for="bzAdv" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Asesor</label><select id="bzAdv"></select>
+    <label for="bzSrc" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Origen</label><select id="bzSrc"></select>
+    <label for="bzOrd" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Ordenar</label><select id="bzOrd"><option value="next">Ordenar: próximo contacto</option><option value="nuevo">Más recientes</option><option value="nombre">Nombre (A-Z)</option><option value="temp">Más calientes</option><option value="monto">Mayor presupuesto</option></select>`;
+  const cnt = document.createElement("div"); cnt.className = "bz-n"; cnt.setAttribute("aria-live", "polite");
+  caja.after(fz); top.appendChild(cnt);
+  const F = {proj: "", adv: "", src: ""}; let orden = "next";
+  try { Object.assign(F, JSON.parse(sessionStorage.getItem("vivaldi-bz") || "{}")); orden = F.orden || "next"; } catch (e) {}
+  const origen = c => c.src || c.entero || "";
+  function opciones() { const op = (id, ph, vals, v) => { document.getElementById(id).innerHTML = `<option value="">${ph}</option>` + vals.map(x => `<option${x === v ? " selected" : ""}>${E(x)}</option>`).join(""); };
+    const u = f => [...new Set(CLIENTS.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+    op("bzProj", "Todos los proyectos", u(c => c.proj), F.proj); op("bzAdv", "Todos los asesores", u(c => c.adv), F.adv); op("bzSrc", "Todos los orígenes", u(origen), F.src); document.getElementById("bzOrd").value = orden; }
+  const temp = c => (window.vvCRM && vvCRM.temperatura ? (vvCRM.temperatura(c) || {}).t || 0 : 0);
+  // lo usa la lista de Mis clientes (renderCrm)
+  window.vvBusca = {filtrar, marcar, puntaje,
+    extra: list => list.filter(c => (!F.proj || c.proj === F.proj) && (!F.adv || c.adv === F.adv) && (!F.src || origen(c) === F.src)),
+    ordenar(list, q) { if (String(q || "").trim()) return list; const by = {nuevo: (a, b) => String(b.created || "").localeCompare(String(a.created || "")), nombre: (a, b) => a.name.localeCompare(b.name, "es"),
+        temp: (a, b) => temp(b) - temp(a), monto: (a, b) => (+b.budget || 0) - (+a.budget || 0)}[orden]; return by ? list.slice().sort(by) : list; },
+    contar(n, total, q) { const act = F.proj || F.adv || F.src || String(q || "").trim(); cnt.innerHTML = act ? `<span><b>${n}</b> de ${total} clientes</span><button type="button" data-bz="limpiar">Quitar búsqueda y filtros</button>` : `<span>${total} clientes</span>`; bx.hidden = !inp.value; },
+    vacio(q) { const d = dig(q), esTel = d.length >= 9 && d.length === String(q).replace(/[\s+\-]/g, "").length;
+      return `<div class="crm-empty bz-vacio"><p>No hay clientes con «${E(q)}».</p><button type="button" class="btn pri sm" data-bz="crear">Registrar ${esTel ? "este celular" : "«" + E(q) + "»"} como nuevo prospecto</button></div>`; },
+    origenes: ORIGENES};
+  const guardarF = () => { try { sessionStorage.setItem("vivaldi-bz", JSON.stringify({...F, orden})); } catch (e) {} };
+  fz.addEventListener("change", e => { const t = e.target; if (t.id === "bzProj") F.proj = t.value; if (t.id === "bzAdv") F.adv = t.value; if (t.id === "bzSrc") F.src = t.value; if (t.id === "bzOrd") orden = t.value; guardarF(); renderCrm(); });
+  bx.addEventListener("click", () => { inp.value = ""; renderCrm(); inp.focus(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Escape" && inp.value) { inp.value = ""; renderCrm(); } });
+  document.getElementById("clientes").addEventListener("click", e => { const b = e.target.closest("[data-bz]"); if (!b) return;
+    if (b.dataset.bz === "limpiar") { inp.value = ""; F.proj = F.adv = F.src = ""; guardarF(); opciones(); renderCrm(); }
+    if (b.dataset.bz === "crear") { const q = inp.value.trim(), d = dig(q); if (typeof resetCrmForm === "function") resetCrmForm();
+      if (d.length >= 9 && d.length === q.replace(/[\s+\-]/g, "").length) document.getElementById("cPhone").value = q; else document.getElementById("cName").value = q;
+      const f = document.getElementById("crmForm"); f.scrollIntoView({block: "center"}); (document.getElementById("cName").value ? document.getElementById("cPhone") : document.getElementById("cName")).focus(); }
+    if (b.dataset.bz === "abrir") { const c = CLIENTS.find(x => x.id === b.dataset.id); if (c) { inp.value = c.name; renderCrm(); inp.scrollIntoView({block: "start"}); } } });
+  opciones(); document.addEventListener("vivaldi:datos", opciones); addEventListener("storage", opciones);
+
+  // ---------- aviso de cliente duplicado (mismo celular, DNI o nombre) al registrar ----------
+  const form = document.getElementById("crmForm"), aviso = document.createElement("div"); aviso.className = "bz-dup"; aviso.hidden = true; aviso.setAttribute("role", "status");
+  (form.querySelector(".form") || form).appendChild(aviso);
+  function dup() { const ed = typeof crmEdit !== "undefined" ? crmEdit : null, tel = dig(document.getElementById("cPhone").value).slice(-9), dn = dig((document.getElementById("cDni") || {}).value), nm = N(document.getElementById("cName").value).trim();
+    return CLIENTS.find(c => c.id !== ed && ((tel.length === 9 && dig(c.phone).slice(-9) === tel) || (dn.length >= 8 && dig(c.dni) === dn) || (nm.split(" ").length >= 2 && N(c.name).trim() === nm))); }
+  function revisar() { const c = dup(); aviso.hidden = !c; if (c) aviso.innerHTML = `Ya existe <b>${E(c.name)}</b> (${E(c.proj || "")} · ${E(c.stage || "")}${c.adv ? " · asesor " + E(c.adv) : ""}).<button type="button" data-bz="abrir" data-id="${E(c.id)}">Ver ficha</button>`; return c; }
+  ["cPhone", "cName", "cDni"].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener("input", () => { clearTimeout(revisar.t); revisar.t = setTimeout(revisar, 250); }); });
+  // antes de guardar un cliente nuevo duplicado, se confirma (el original sigue con su asesor)
+  document.addEventListener("submit", e => { if (e.target !== form) return; const c = revisar(); if (!c) return;
+    if (!confirm(`${c.name} ya está registrado con el mismo ${dig(c.phone).slice(-9) === dig(document.getElementById("cPhone").value).slice(-9) ? "celular" : "dato"}. ¿Registrar de todos modos?`)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  form.addEventListener("reset", () => { aviso.hidden = true; });
+
+  // ---------- motivo de descarte (desistimiento): se pide al marcar «Descartado» y alimenta el reporte de segmentos ----------
+  const MOTIVOS = ["Precio", "Ubicación o distancia", "Compró en otro proyecto", "Sin financiamiento o crédito", "No contesta", "Solo estaba averiguando", "Tiempo de entrega o servicios", "Otro"];
+  const st = document.getElementById("cStage"), lm = document.createElement("label"); lm.className = "inp"; lm.hidden = true;
+  lm.innerHTML = `Motivo de descarte<select id="cMotivo"><option value="">Elegir</option>${MOTIVOS.map(m => `<option>${m}</option>`).join("")}</select>`;
+  if (st) { st.closest("label").after(lm); const ver = () => { lm.hidden = st.value !== "Descartado"; }; st.addEventListener("change", ver); form.addEventListener("reset", () => setTimeout(ver, 0)); setInterval(() => { if (document.activeElement !== st) ver(); }, 800); }
+  document.addEventListener("submit", e => { if (e.target !== form || e.defaultPrevented) return; const m = document.getElementById("cMotivo"), v = st && st.value === "Descartado" && m ? m.value : "", ed = typeof crmEdit !== "undefined" ? crmEdit : null, nm = document.getElementById("cName").value.trim();
+    if (st && st.value === "Descartado" && !v) { e.preventDefault(); e.stopImmediatePropagation(); m.focus(); (typeof toast === "function" ? toast : alert)("Elige el motivo de descarte"); return; }
+    setTimeout(() => { const c = ed ? CLIENTS.find(x => x.id === ed) : CLIENTS.find(x => x.name === nm); if (!c) return; if (v) c.motivo = v; else if (c.stage !== "Descartado") delete c.motivo; if (typeof crmSave === "function") crmSave(); if (typeof renderCrm === "function") renderCrm(); }, 0); }, true);
+  document.getElementById("crmList").addEventListener("click", e => { const b = e.target.closest('button[data-a="edit"]'); if (!b) return; setTimeout(() => { const c = CLIENTS.find(x => x.id === b.closest("[data-id]").dataset.id), m = document.getElementById("cMotivo"); if (c && m) m.value = c.motivo || ""; lm.hidden = !(st && st.value === "Descartado"); }, 0); });
+
+  // ---------- reparto de leads sin asesor (rotativo, al que tenga menos activos) ----------
+  const activo = c => !["Vendido", "Descartado"].includes(c.stage);
+  const rep = document.createElement("button"); rep.type = "button"; rep.dataset.bz = "repartir"; rep.style.display = "none"; top.appendChild(rep);
+  function verRep() { const libres = CLIENTS.filter(c => activo(c) && !c.adv), ases = [...new Set(CLIENTS.map(c => c.adv).filter(Boolean))], jefe = !window.VV_ESP || VV_ESP.actual() === "gerencia";
+    rep.style.display = jefe && libres.length && ases.length ? "" : "none"; rep.className = "btn ghost sm"; rep.textContent = `Repartir ${libres.length} lead${libres.length === 1 ? "" : "s"} sin asesor entre ${ases.length} asesor${ases.length === 1 ? "" : "es"}`; }
+  rep.addEventListener("click", () => { const libres = CLIENTS.filter(c => activo(c) && !c.adv), ases = [...new Set(CLIENTS.map(c => c.adv).filter(Boolean))]; if (!libres.length || !ases.length) return;
+    const carga = Object.fromEntries(ases.map(a => [a, CLIENTS.filter(c => c.adv === a && activo(c)).length])), quien = {};
+    libres.forEach(c => { const a = ases.slice().sort((x, y) => carga[x] - carga[y])[0]; c.adv = a; carga[a]++; quien[a] = (quien[a] || 0) + 1; c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: "Asignado a " + a + " (reparto automático)"}]); });
+    if (typeof crmSave === "function") crmSave(); renderCrm(); verRep(); (typeof toast === "function" ? toast : alert)("Repartidos: " + Object.entries(quien).map(([a, n]) => `${a} ${n}`).join(", ")); });
+  verRep(); document.addEventListener("vv:espacio", verRep); document.addEventListener("vivaldi:datos", verRep); setInterval(verRep, 5000);
+})();
+</script>
+<!--buscador-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
@@ -7856,6 +7976,7 @@ body[data-esp] #vvFiltro.on{display:flex}
 /* dentro de la herramienta el título de cada pantalla basta: sin rótulos encima ni textos de presentación grandes */
 body.vv-app main section .sec-head > .eyebrow,body.vv-app main section > .eyebrow:first-child{display:none}
 body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-width:72ch}
+@media (max-width:640px){body.vv-app main section .sec-head .lead{display:none}body.vv-app main section .sec-head h2{margin-bottom:10px}}
 /* buscador universal */
 #vvCmd{position:fixed;inset:0;z-index:200;background:rgba(6,14,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
 #vvCmd.on{display:flex;animation:cmdIn .16s ease-out}
@@ -7995,7 +8116,7 @@ body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-widt
   let cmd, inp, list, items = [], sel = 0, back = null;
   function mk() { cmd = document.createElement("div"); cmd.id = "vvCmd"; cmd.setAttribute("role", "dialog"); cmd.setAttribute("aria-modal", "true"); cmd.setAttribute("aria-label", "Buscar o ir a");
     cmd.innerHTML = `<div class="box"><div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="vvCmdIn" type="text" role="combobox" aria-expanded="true" aria-controls="vvCmdList" aria-autocomplete="list" placeholder="Busca un cliente, un lote (B-4), una sección o una acción" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+      <input id="vvCmdIn" type="text" role="combobox" aria-expanded="true" aria-controls="vvCmdList" aria-autocomplete="list" placeholder="Cliente (nombre, DNI o celular), lote (B-4), sección o acción" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
       <ul id="vvCmdList" role="listbox" aria-label="Resultados"></ul><div class="ft"><span>↑ ↓ para moverte</span><span>Enter para abrir</span><span>Esc para cerrar</span></div></div>`;
     document.body.appendChild(cmd); inp = cmd.querySelector("input"); list = cmd.querySelector("ul");
     inp.addEventListener("input", () => { sel = 0; render(); });
@@ -8011,15 +8132,15 @@ body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-widt
     const secs = []; GROUPS_().forEach(([g, its]) => its.forEach(([id, t]) => { if (document.getElementById(id)) secs.push([id, t, g]); }));
     const acts = ACTIONS.filter(a => document.getElementById(a[2]) && has(a[0] + " " + a[1]));
     if (acts.length) out.push(["Acciones", acts.slice(0, qn ? 6 : 4).map(a => ({t: a[0], s: a[1], k: "→", f: () => { close(); a[3](); }}))]);
-    if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd))).slice(0, 6);
-      if (cl.length) out.push(["Clientes", cl.map(c => ({t: c.name, s: `${c.proj || ""}${c.phone ? " · " + c.phone : ""}`, k: (c.name || "?").trim()[0].toUpperCase(), e: c.stage, f: () => { close(); openClient(c); }}))]); }
+    if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = (window.vvBusca ? vvBusca.filtrar(CLIENTS, q) : CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd)))).slice(0, 8);
+      if (cl.length) out.push(["Clientes", cl.map(c => ({t: c.name, q, s: `${c.proj || ""}${c.phone ? " · " + c.phone : ""}${c.dni ? " · DNI " + c.dni : ""}${c.adv ? " · " + c.adv : ""}`, k: (c.name || "?").trim()[0].toUpperCase(), e: c.stage, f: () => { close(); openClient(c); }}))]); }
     if (qn && typeof INV !== "undefined") { const m = qn.match(/^(?:mz\s*)?([a-z]{1,3})\s*[- ]?\s*(?:lt|lote)?\s*(\d{1,4})$/); const lots = INV.filter(l => m ? N(l.mz) === m[1] && String(l.lt) === m[2] : has(`lote ${l.mz}-${l.lt} ${l.mz} ${l.lt} ${l.proj} ${l.st} ${l.client || ""}`) && qn.length >= 3).slice(0, 6);
       if (lots.length) out.push(["Lotes", lots.map(l => ({t: `Mz ${l.mz} · Lote ${l.lt}`, s: `${l.proj} · ${l.area} m² · ${fmt(l.price)}`, k: "▦", e: l.st, f: () => { close(); openLot(l); }}))]); }
     const ss = secs.filter(([id, t, g]) => has(t + " " + g)); if (ss.length) out.push(["Ir a", ss.slice(0, qn ? 8 : 20).map(([id, t, g]) => ({t, s: g, k: "#", f: () => { close(); go(id); }}))]);
     return out; }
   function render() { const groups = index(inp.value); items = []; let h = "";
     groups.forEach(([g, arr]) => { h += `<li class="h" role="presentation">${E(g)}</li>`; arr.forEach(it => { const i = items.push(it) - 1;
-      h += `<li role="option" id="vvo${i}" data-i="${i}" aria-selected="${i === sel}"><i aria-hidden="true">${E(it.k)}</i><span><b>${E(it.t)}</b><small>${E(it.s)}</small></span>${it.e ? `<em>${E(it.e)}</em>` : ""}</li>`; }); });
+      h += `<li role="option" id="vvo${i}" data-i="${i}" aria-selected="${i === sel}"><i aria-hidden="true">${E(it.k)}</i><span><b>${it.q && window.vvBusca ? vvBusca.marcar(it.t, it.q) : E(it.t)}</b><small>${E(it.s)}</small></span>${it.e ? `<em>${E(it.e)}</em>` : ""}</li>`; }); });
     list.innerHTML = h || `<li class="empty" role="presentation">Sin resultados para «${E(inp.value)}». Prueba con un nombre, un celular o «B-4».</li>`; paint(); }
   function paint() { list.querySelectorAll("li[role=option]").forEach(li => li.setAttribute("aria-selected", String(+li.dataset.i === sel)));
     const cur = list.querySelector(`#vvo${sel}`); if (cur) { inp.setAttribute("aria-activedescendant", cur.id); cur.scrollIntoView({block: "nearest"}); } else inp.removeAttribute("aria-activedescendant"); }

@@ -54,6 +54,7 @@
 /* dentro de la herramienta el título de cada pantalla basta: sin rótulos encima ni textos de presentación grandes */
 body.vv-app main section .sec-head > .eyebrow,body.vv-app main section > .eyebrow:first-child{display:none}
 body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-width:72ch}
+@media (max-width:640px){body.vv-app main section .sec-head .lead{display:none}body.vv-app main section .sec-head h2{margin-bottom:10px}}
 /* buscador universal */
 #vvCmd{position:fixed;inset:0;z-index:200;background:rgba(6,14,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
 #vvCmd.on{display:flex;animation:cmdIn .16s ease-out}
@@ -193,7 +194,7 @@ body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-widt
   let cmd, inp, list, items = [], sel = 0, back = null;
   function mk() { cmd = document.createElement("div"); cmd.id = "vvCmd"; cmd.setAttribute("role", "dialog"); cmd.setAttribute("aria-modal", "true"); cmd.setAttribute("aria-label", "Buscar o ir a");
     cmd.innerHTML = `<div class="box"><div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="vvCmdIn" type="text" role="combobox" aria-expanded="true" aria-controls="vvCmdList" aria-autocomplete="list" placeholder="Busca un cliente, un lote (B-4), una sección o una acción" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+      <input id="vvCmdIn" type="text" role="combobox" aria-expanded="true" aria-controls="vvCmdList" aria-autocomplete="list" placeholder="Cliente (nombre, DNI o celular), lote (B-4), sección o acción" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
       <ul id="vvCmdList" role="listbox" aria-label="Resultados"></ul><div class="ft"><span>↑ ↓ para moverte</span><span>Enter para abrir</span><span>Esc para cerrar</span></div></div>`;
     document.body.appendChild(cmd); inp = cmd.querySelector("input"); list = cmd.querySelector("ul");
     inp.addEventListener("input", () => { sel = 0; render(); });
@@ -209,15 +210,15 @@ body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-widt
     const secs = []; GROUPS_().forEach(([g, its]) => its.forEach(([id, t]) => { if (document.getElementById(id)) secs.push([id, t, g]); }));
     const acts = ACTIONS.filter(a => document.getElementById(a[2]) && has(a[0] + " " + a[1]));
     if (acts.length) out.push(["Acciones", acts.slice(0, qn ? 6 : 4).map(a => ({t: a[0], s: a[1], k: "→", f: () => { close(); a[3](); }}))]);
-    if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd))).slice(0, 6);
-      if (cl.length) out.push(["Clientes", cl.map(c => ({t: c.name, s: `${c.proj || ""}${c.phone ? " · " + c.phone : ""}`, k: (c.name || "?").trim()[0].toUpperCase(), e: c.stage, f: () => { close(); openClient(c); }}))]); }
+    if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = (window.vvBusca ? vvBusca.filtrar(CLIENTS, q) : CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd)))).slice(0, 8);
+      if (cl.length) out.push(["Clientes", cl.map(c => ({t: c.name, q, s: `${c.proj || ""}${c.phone ? " · " + c.phone : ""}${c.dni ? " · DNI " + c.dni : ""}${c.adv ? " · " + c.adv : ""}`, k: (c.name || "?").trim()[0].toUpperCase(), e: c.stage, f: () => { close(); openClient(c); }}))]); }
     if (qn && typeof INV !== "undefined") { const m = qn.match(/^(?:mz\s*)?([a-z]{1,3})\s*[- ]?\s*(?:lt|lote)?\s*(\d{1,4})$/); const lots = INV.filter(l => m ? N(l.mz) === m[1] && String(l.lt) === m[2] : has(`lote ${l.mz}-${l.lt} ${l.mz} ${l.lt} ${l.proj} ${l.st} ${l.client || ""}`) && qn.length >= 3).slice(0, 6);
       if (lots.length) out.push(["Lotes", lots.map(l => ({t: `Mz ${l.mz} · Lote ${l.lt}`, s: `${l.proj} · ${l.area} m² · ${fmt(l.price)}`, k: "▦", e: l.st, f: () => { close(); openLot(l); }}))]); }
     const ss = secs.filter(([id, t, g]) => has(t + " " + g)); if (ss.length) out.push(["Ir a", ss.slice(0, qn ? 8 : 20).map(([id, t, g]) => ({t, s: g, k: "#", f: () => { close(); go(id); }}))]);
     return out; }
   function render() { const groups = index(inp.value); items = []; let h = "";
     groups.forEach(([g, arr]) => { h += `<li class="h" role="presentation">${E(g)}</li>`; arr.forEach(it => { const i = items.push(it) - 1;
-      h += `<li role="option" id="vvo${i}" data-i="${i}" aria-selected="${i === sel}"><i aria-hidden="true">${E(it.k)}</i><span><b>${E(it.t)}</b><small>${E(it.s)}</small></span>${it.e ? `<em>${E(it.e)}</em>` : ""}</li>`; }); });
+      h += `<li role="option" id="vvo${i}" data-i="${i}" aria-selected="${i === sel}"><i aria-hidden="true">${E(it.k)}</i><span><b>${it.q && window.vvBusca ? vvBusca.marcar(it.t, it.q) : E(it.t)}</b><small>${E(it.s)}</small></span>${it.e ? `<em>${E(it.e)}</em>` : ""}</li>`; }); });
     list.innerHTML = h || `<li class="empty" role="presentation">Sin resultados para «${E(inp.value)}». Prueba con un nombre, un celular o «B-4».</li>`; paint(); }
   function paint() { list.querySelectorAll("li[role=option]").forEach(li => li.setAttribute("aria-selected", String(+li.dataset.i === sel)));
     const cur = list.querySelector(`#vvo${sel}`); if (cur) { inp.setAttribute("aria-activedescendant", cur.id); cur.scrollIntoView({block: "nearest"}); } else inp.removeAttribute("aria-activedescendant"); }

@@ -112,7 +112,7 @@
     contacto: ["WhatsApp", "Asesor virtual 24/7", "Llamada", "Formulario web", "Visita a oficina", "Visita al proyecto"],
     edad: ["18–29", "30–39", "40–49", "50–59", "60 o más"],
     distrito: ["Lima Cercado", "Surco", "La Molina", "San Borja", "Miraflores", "San Isidro", "Los Olivos", "SJL", "Ate", "Chorrillos", "Cañete", "Chincha", "Extranjero", "Otro"]};
-  const ETQ = {proj: "Proyecto", interes: "Interés", entero: "Cómo se enteró", contacto: "Forma de contacto", distrito: "Distrito", edad: "Rango de edad", stage: "Etapa", temp: "Temperatura"};
+  const ETQ = {proj: "Proyecto", interes: "Interés", entero: "Cómo se enteró", contacto: "Forma de contacto", distrito: "Distrito", edad: "Rango de edad", stage: "Etapa", temp: "Temperatura", motivo: "Motivo de descarte"};
   // «cómo se enteró» se deduce del origen si no está escrito
   const enterado = c => c.entero || (/face/i.test(c.src || "") ? "Facebook" : /insta/i.test(c.src || "") ? "Instagram" : /tiktok/i.test(c.src || "") ? "TikTok" : /google/i.test(c.src || "") ? "Google" : /refer/i.test(c.src || "") ? "Referido" : /urbania|adondevivir|portal/i.test(c.src || "") ? "Portal (Urbania, Adondevivir)" : /auto/i.test(c.src || "") ? "Auto rotulado" : /asesor virtual/i.test(c.src || "") ? "Asesor virtual 24/7" : /whats/i.test(c.src || "") ? "WhatsApp" : /web|landing|p[aá]gina/i.test(c.src || "") ? "Página web" : c.src ? "Otro" : "");
   const temp = c => { const t = window.vvCRM && vvCRM.temperatura ? vvCRM.temperatura(c) : null; return t ? t.n : "—"; };
@@ -134,7 +134,7 @@
       <div><ol id="swCola" aria-label="Clientes por escribir"></ol><div class="sw-bar"><button type="button" class="cx-b wa" id="swSig">Enviar al siguiente</button><span class="sw-n" id="swN" aria-live="polite"></span></div>
       <p class="sw-n">Cada envío abre WhatsApp con el mensaje listo y queda anotado en la ficha del cliente.</p></div></div></div>
     <div class="sg-tw" tabindex="0" role="region" aria-label="Clientes del segmento (se desplaza)"><table><caption class="cx-sr">Clientes del segmento</caption><thead><tr><th>Cliente</th><th>Proyecto</th><th>Interés</th><th>Cómo se enteró</th><th>Contacto</th><th>Distrito</th><th>Edad</th><th>Etapa</th><th>Temperatura</th></tr></thead><tbody id="sgB"></tbody></table></div></div>`;
-  const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp"];
+  const F = {}; const KEYS = ["proj", "interes", "entero", "contacto", "distrito", "edad", "stage", "temp", "motivo"];
   const hoyS = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const haceDias = n => { const d = new Date(); d.setDate(d.getDate() - n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const activo = c => !["Vendido", "Descartado"].includes(c.stage), tnum = c => (window.vvCRM && vvCRM.temperatura ? (vvCRM.temperatura(c) || {}).t || 0 : 0);
@@ -151,7 +151,7 @@
     const L = filtrados();
     const bloque = (k, t) => { const m = {}; L.forEach(c => { const v = val(c, k); m[v] = (m[v] || 0) + 1; }); const a = Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 6), mx = Math.max(1, ...a.map(x => x[1]));
       return `<div class="cx-card"><h3>${t}</h3>${a.map(([v, n]) => `<button type="button" class="sg-r" data-k="${k}" data-v="${E(v)}"><b>${E(v)}</b><span>${n}</span><span class="sg-bar"><i style="width:${n / mx * 100}%"></i></span></button>`).join("") || "<p>—</p>"}</div>`; };
-    sg.querySelector("#sgG").innerHTML = bloque("proj", "Por proyecto") + bloque("entero", "Cómo se enteró") + bloque("interes", "Por interés");
+    sg.querySelector("#sgG").innerHTML = bloque("proj", "Por proyecto") + bloque("entero", "Cómo se enteró") + bloque("interes", "Por interés") + (L.some(c => c.motivo) ? bloque("motivo", "Por qué se descartaron") : "");
     sg.querySelector("#sgN").textContent = `${L.length} lead${L.length === 1 ? "" : "s"} en este segmento`; if (typeof cola === "function") setTimeout(cola, 0);
     sg.querySelector("#sgB").innerHTML = L.slice(0, 200).map(c => `<tr><td><b>${E(c.name)}</b></td><td>${E(c.proj || "")}</td><td>${E(val(c, "interes"))}</td><td>${E(val(c, "entero"))}</td><td>${E(val(c, "contacto"))}</td><td>${E(val(c, "distrito"))}</td><td>${E(val(c, "edad"))}</td><td>${E(c.stage || "")}</td><td>${E(temp(c))}</td></tr>`).join("") || `<tr><td colspan="9">Nadie en este segmento.</td></tr>`;
   }

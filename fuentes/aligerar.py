@@ -23,6 +23,21 @@ def foto(m):
         return f'data:image/webp;base64,{n}' if len(n) < len(b64) else m.group(0)
     except Exception: return m.group(0)
 
+ORIG = '<option value="">Elegir</option>' + ''.join(f'<option>{o}</option>' for o in ["Facebook", "Instagram", "TikTok", "Google", "Página web", "WhatsApp", "Asesor virtual 24/7", "Referido", "Portal inmobiliario", "Valla o panel", "Auto rotulado", "Feria o evento", "Visita a oficina", "Llamada", "Otro"])
+CAMBIOS = [
+  ('<label class="inp">Celular<input id="cPhone" type="tel" inputmode="tel" placeholder="9XX XXX XXX"></label>',
+   '<label class="inp">Celular<input id="cPhone" type="tel" inputmode="tel" placeholder="9XX XXX XXX"></label><label class="inp">DNI<input id="cDni" inputmode="numeric" maxlength="12" placeholder="8 dígitos"></label><label class="inp">Correo<input id="cMail" type="email" placeholder="nombre@correo.com"></label><label class="inp">Cómo se enteró<select id="cSrc">' + ORIG + '</select></label>'),
+  ('budget:+$("cBudget").value || 0, notes:$("cNotes").value.trim()};',
+   'budget:+$("cBudget").value || 0, notes:$("cNotes").value.trim(), dni:($("cDni") ? $("cDni").value.trim() : ""), email:($("cMail") ? $("cMail").value.trim() : "")}; if ($("cSrc") && $("cSrc").value) c.src = $("cSrc").value;'),
+  ('$("cBudget").value = c.budget || ""; $("cNotes").value = c.notes || "";',
+   '$("cBudget").value = c.budget || ""; $("cNotes").value = c.notes || ""; if ($("cDni")) { $("cDni").value = c.dni || ""; $("cMail").value = c.email || ""; $("cSrc").value = [...$("cSrc").options].some(o => o.value === c.src) ? c.src : ""; }'),
+  ('const t = todayIso(), q = $("crmSearch").value.trim().toLowerCase();', 'const t = todayIso(), q = $("crmSearch").value.trim();'),
+  ('if (q) list = list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "") + " " + (c.adv || "")).toLowerCase().includes(q));\n  list.sort((a,b) => (isActive(b) - isActive(a)) || (a.next || "9999").localeCompare(b.next || "9999"));',
+   'if (window.vvBusca) list = vvBusca.extra(list);\n  list.sort((a,b) => (isActive(b) - isActive(a)) || (a.next || "9999").localeCompare(b.next || "9999"));\n  if (q) list = window.vvBusca ? vvBusca.filtrar(list, q) : list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "")).toLowerCase().includes(q.toLowerCase()));\n  if (window.vvBusca) { list = vvBusca.ordenar(list, q); vvBusca.contar(list.length, CLIENTS.length, q); }'),
+  ('<div class="crm-row"><b>${esc(c.name)}</b>', '<div class="crm-row"><b>${window.vvBusca && q ? vvBusca.marcar(c.name, q) : esc(c.name)}</b>'),
+  ('<div class="crm-meta">${esc(c.proj)}${c.phone ? " · " + esc(c.phone) : ""}', '<div class="crm-meta">${esc(c.proj)}${c.phone ? " · " + esc(c.phone) : ""}${c.dni ? " · DNI " + esc(c.dni) : ""}${c.src ? " · " + esc(c.src) : ""}${c.adv ? " · " + esc(c.adv) : ""}'),
+  ('    : `<div class="crm-empty">${CLIENTS.length ? "No hay clientes en este filtro."', '    : (q && window.vvBusca) ? vvBusca.vacio(q) : `<div class="crm-empty">${CLIENTS.length ? "No hay clientes en este filtro."'),
+]
 for f in ['planicie-herramienta-final.html', 'planicie-herramienta-whatsapp.html']:
     p = os.path.join(ROOT, 'entregables', 'software', f); s = open(p, encoding='utf-8').read(); n0 = len(s)
     if 'id="vvExcelJS"' not in s:
@@ -48,6 +63,8 @@ for f in ['planicie-herramienta-final.html', 'planicie-herramienta-whatsapp.html
           '  <style>#crmTop{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:10px;padding:12px;margin:0 0 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}#crmTop .crm-search{width:100%;box-sizing:border-box;font-size:16px;min-height:46px}'
           '@media (max-width:1199.98px){#crmTop{top:56px}}@media (max-width:900px){#clientes .g2.crm > form{order:2}}</style>\n  <div class="crm-stats" id="crmStats"></div>\n', 1)
     s = s.replace('if (q) list = list.filter(c => (c.name + " " + c.phone).toLowerCase().includes(q));', 'if (q) list = list.filter(c => (c.name + " " + c.phone + " " + (c.proj || "") + " " + (c.adv || "")).toLowerCase().includes(q));')
+    # ficha de cliente como en los CRM inmobiliarios: DNI, correo y medio de captación; la lista usa el buscador (fuentes/buscador.html)
+    for a, b in CAMBIOS: s = s.replace(a, b, 1) if b.split('\n')[0] not in s else s
     s = s.replace('w.textContent = `⚠ El lote', 'w.textContent = `Atención: el lote')   # sin emojis en los avisos
     s = re.sub(r'data:(image/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)', foto, s)
     open(p, 'w', encoding='utf-8').write(s); print(f, round(n0 / 1048576, 2), '->', round(len(s) / 1048576, 2), 'MB')

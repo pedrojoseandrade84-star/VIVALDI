@@ -36,7 +36,7 @@ const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf5
   ok(nc >= 1, 'la cola lista a los leads con celular'); await p.click('#sgPre [data-pre="visita"]'); await p.click('#sgWa');
   await p.evaluate(() => { const s = document.querySelector('#segmentos select[data-k=interes]'); s.value = 'Inversión'; s.dispatchEvent(new Event('change', {bubbles: true})); }); await p.waitForTimeout(200);
   const filas = await p.$$eval('#sgB tr', a => a.map(x => x.textContent)); ok(filas.length > 0 && filas.every(f => /Inversión/.test(f)) && filas.some(f => /Carla Mendoza/.test(f)), 'segmentos: filtra por interés e incluye al cliente del chatbot');
-  ok(await p.$$eval('#sgF select', a => a.length) === 8, 'segmentos por proyecto, interés, cómo se enteró, contacto, distrito, edad, etapa y temperatura');
+  ok(await p.$$eval('#sgF select', a => a.length) === 9, 'segmentos por proyecto, interés, cómo se enteró, contacto, distrito, edad, etapa, temperatura y motivo de descarte');
   await p.click('#sgLimpiar');
   // ficha 360 con campos de segmentación
   await p.evaluate(() => vvCRM.abrir360(CLIENTS.find(c => c.name === 'Carla Mendoza Ruiz'))); await p.waitForTimeout(200); await p.evaluate(() => vvCRMplus.ficha()); await p.waitForTimeout(200);
