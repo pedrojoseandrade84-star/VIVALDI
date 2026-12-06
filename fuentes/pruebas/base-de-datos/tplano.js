@@ -120,6 +120,9 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.waitForTimeout(400);
   ok(await p.isVisible('#esBloq') && /Mz Z lote 1/.test(await p.textContent('#esBloq')) && /se libera en/.test(await p.textContent('#esBloq')), 'inicio de ventas: lotes bloqueados y cuánto falta para que se liberen');
   await p.evaluate(() => VV_ESP.cambiar('gerencia'));
+  // buscador general (Ctrl+K): un lote se abre en el plano con su ficha
+  await p.evaluate(() => { VV_ESP.ver('inicio'); }); await p.keyboard.press('Control+k'); await p.waitForTimeout(200); await p.fill('#vvCmdIn', 'Z-4'); await p.waitForTimeout(250); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  ok(await p.isVisible('#plFicha') && /Manzana Z · Lote 4/.test(await p.textContent('#plFicha')), 'Ctrl+K «Z-4» abre la ficha del lote en el plano');
   // celular
   const m = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}); await m.route(/^https?:/, r => r.abort()); const pm = await m.newPage(); pm.on('pageerror', e => errs.push('celular: ' + e.message));
   await pm.goto('file://' + H + '?espacio=ventas'); await pm.waitForTimeout(1500); await pm.evaluate(() => { vivaldiDemo.load(); }); await pm.waitForTimeout(800); await pm.evaluate(() => VV_ESP.ver('inventario')); await pm.waitForTimeout(300);

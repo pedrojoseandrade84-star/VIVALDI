@@ -8474,7 +8474,8 @@ body.vv-app main > footer{display:none!important}
   function openClient(c) { const s = document.getElementById("crmSearch"); go("clientes", () => { if (s) { s.value = c.name; s.dispatchEvent(new Event("input", {bubbles: true})); }
     const it = document.querySelector(`#crmList [data-id="${CSS.escape(c.id)}"]`); if (it) { it.scrollIntoView({block: "center", behavior: reduce() ? "auto" : "smooth"}); flash(it); } }); }
   function openLot(l) { const p = document.getElementById("invProj"); if (p && p.value !== l.proj) { p.value = l.proj; p.dispatchEvent(new Event("change", {bubbles: true})); }
-    go("inventario", () => { const tr = document.querySelector(`#invBody tr[data-id="${CSS.escape(l.id)}"]`); if (tr) { tr.scrollIntoView({block: "center", behavior: reduce() ? "auto" : "smooth"}); flash(tr); } }); }
+    go("inventario", () => { const pl = document.getElementById("plWrap"); if (window.vvPlano && pl && !pl.hidden) { vvPlano.elegir(l.id); const bt = document.querySelector(`#plMapa [data-id="${CSS.escape(l.id)}"]`); if (bt) { bt.scrollIntoView({block: "center", behavior: reduce() ? "auto" : "smooth"}); flash(bt); } return; }
+      const tr = document.querySelector(`#invBody tr[data-id="${CSS.escape(l.id)}"]`); if (tr) { tr.scrollIntoView({block: "center", behavior: reduce() ? "auto" : "smooth"}); flash(tr); } }); }
   addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); cmd && cmd.classList.contains("on") ? close() : open(); }
     else if (e.key === "Escape" && cmd && cmd.classList.contains("on")) { e.preventDefault(); close(); } });
   window.vivaldiBuscar = {open, close}; window.vivaldiInterfaz = {rebuild};
