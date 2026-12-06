@@ -61,6 +61,10 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   await p.evaluate(() => { window.__wa = []; window.__sw = window.sendWa; window.sendWa = (t, n) => __wa.push([t, n]); }); await p.fill('#plMax', '50000'); await p.click('[data-pf="compartir"]');
   ok(await p.evaluate(() => __wa.length === 1 && /lotes disponibles hoy/.test(__wa[0][0]) && /Mz Z lote 4/.test(__wa[0][0]) && !/Mz Y lote 1/.test(__wa[0][0]) && __wa[0][0].indexOf('S/ 30,000') < __wa[0][0].indexOf('S/ 48,000')), 'enviar disponibles por WhatsApp: con filtros y del más barato al más caro');
   await p.fill('#plMax', ''); await p.evaluate(() => { window.sendWa = window.__sw; });
+  // plano de precios: colorear por precio por m²
+  await p.evaluate(() => { INV.find(l => l.id === 'py1').price = 90000; invSave(); renderInv(); }); await p.click('[data-pm="precio"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => { const a = document.querySelector('#plMapa [data-id="pz4"]'), b = document.querySelector('#plMapa [data-id="py1"]'); return a.classList.contains('pq0') && /pq[1-3]/.test(b.className); }) && /por m²/.test(await p.textContent('#plLey')), 'plano de precios: colorea por precio por m² con su leyenda');
+  await p.click('[data-pm="estado"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => document.querySelector('#plMapa [data-id="pz4"]').classList.contains('st-Disponible')), 'vuelve a colorear por estado');
   // comparador de lotes
   for (const id of ['pz1', 'pz4', 'py1']) { await p.evaluate(i => vvPlano.elegir(i), id); await p.click('#plFicha [data-pa="comparar"]'); await p.waitForTimeout(80); }
   ok(await p.isVisible('#plComp') && (await p.$$('#plComp thead th')).length === 4, 'comparador: 3 lotes lado a lado');

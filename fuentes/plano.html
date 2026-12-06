@@ -29,6 +29,8 @@
 #inventario .pl-l.st-Separado{background:#FFF1D6;border-color:#F0CF8E;border-left-color:#9A5B00;color:#5A3500}
 #inventario .pl-l.st-Vendido{background:#E6EBEF;border-color:#C3CED7;border-left-color:#4A5A67;color:#2C3A45}
 #inventario .pl-l.st-Bloqueado{background:#EFE6FA;border-color:#CDB6EA;border-left-color:#5E3592;color:#3D1F66}
+#inventario .pl-l.pq0{background:#E8F1FA;border-color:#B9D2EA;border-left-color:#5B8DB8;color:#0B3A63}#inventario .pl-l.pq1{background:#C9DFF3;border-color:#9EC3E6;border-left-color:#3F77A8;color:#0B3A63}
+#inventario .pl-l.pq2{background:#8FBCE6;border-color:#6AA3D8;border-left-color:#1F5A8E;color:#08263F}#inventario .pl-l.pq3{background:#2F6EA8;border-color:#1F5A8E;border-left-color:#0B3A63;color:#fff}
 #inventario .pl-l.fuera{opacity:.28}
 #inventario .pl-l[aria-current="true"]{outline:3px solid var(--deep);outline-offset:2px}
 #inventario .pl-l:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
@@ -72,12 +74,13 @@
   const resta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`; };
   const num = v => parseFloat(String(v).replace(/[^\d.]/g, "")) || 0;
   const bit = (l, t) => { l.log = (l.log || []).concat([{d: new Date().toISOString(), t, por: yo()}]).slice(-20); };
+  let modo = "estado"; const QC = ["#E8F1FA", "#C9DFF3", "#8FBCE6", "#2F6EA8"];
   let vista = "plano", sel = null; try { vista = localStorage.getItem(KEY) || "plano"; } catch (e) {}
 
   // interfaz: selector Plano / Lista, leyenda y el plano con su ficha
   const top = document.querySelector("#inventario .inv-top"), tabla = document.querySelector("#inventario .tbl.inv");
   const bar = document.createElement("div"); bar.className = "pl-bar";
-  bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-ley" id="plLey"></div>
+  bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-vista" role="group" aria-label="Colorear los lotes por"><button type="button" data-pm="estado">Estado</button><button type="button" data-pm="precio">Precio por m²</button></div><div class="pl-ley" id="plLey"></div>
     <div class="pl-fil" role="group" aria-label="Buscar lotes"><label>Ubicación<select id="plLoc"><option value="">Todas</option></select></label><label>Precio máximo (S/)<input id="plMax" type="number" inputmode="numeric" min="0" step="1000" placeholder="Sin tope"></label><label>Área mínima (m²)<input id="plMin" type="number" inputmode="numeric" min="0" step="10" placeholder="Cualquiera"></label><p class="pl-cum" id="plCum" aria-live="polite"></p><button type="button" class="pl-sh" data-pf="compartir">Enviar disponibles por WhatsApp</button></div>`;
   const wrap = document.createElement("div"); wrap.className = "pl-wrap"; wrap.id = "plWrap";
   wrap.innerHTML = `<div class="pl-mapa" id="plMapa" role="region" aria-label="Plano de lotes por manzana"></div><aside class="pl-ficha" id="plFicha" aria-live="polite"></aside>`;
@@ -91,12 +94,15 @@
     if (lib.length) { invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(`Se venció el bloqueo y quedó disponible: ${lib.join(", ")}`); }
     return lib; }
 
+  let cortes = [];
   function ley(mine){ const disp = mine.filter(l => l.st === "Disponible");
-    document.getElementById("plLey").innerHTML = LST.map(s => `<span><i style="background:${COL[s]}"></i>${s}</span>`).join("")
+    document.getElementById("plLey").innerHTML = (modo === "precio" && cortes.length ? QC.map((c, i) => `<span><i style="background:${c}"></i>${i === 0 ? "hasta " + fmt(cortes[0]) : i === 3 ? "más de " + fmt(cortes[2]) : fmt(cortes[i - 1]) + " a " + fmt(cortes[i])}</span>`).join("") + `<span>por m²</span>` : LST.map(s => `<span><i style="background:${COL[s]}"></i>${s}</span>`).join(""))
       + `<span>Valor disponible <b>${fmt(disp.reduce((a, l) => a + num(l.price), 0))}</b></span>`; }
 
   function dibujar(){ const proj = document.getElementById("invProj").value, mine = INV.filter(l => l.proj === proj);
-    bar.querySelectorAll("[data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === vista)));
+    bar.querySelectorAll("[data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === vista))); bar.querySelectorAll("[data-pm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pm === modo)));
+    const m2s = mine.filter(l => num(l.area) && num(l.price)).map(l => num(l.price) / num(l.area)).sort((a, b) => a - b), qv = f => m2s[Math.min(m2s.length - 1, Math.floor(m2s.length * f))];
+    cortes = m2s.length ? [qv(.25), qv(.5), qv(.75)] : []; const qi = l => { const v = num(l.area) ? num(l.price) / num(l.area) : 0; return v <= cortes[0] ? 0 : v <= cortes[1] ? 1 : v <= cortes[2] ? 2 : 3; };
     wrap.hidden = vista !== "plano"; bar.querySelector(".pl-fil").style.display = vista === "plano" ? "" : "none"; if (tabla) tabla.style.display = vista === "plano" ? "none" : ""; ley(mine);
     const mapa = document.getElementById("plMapa");
     if (!mine.length) { mapa.innerHTML = `<div class="pl-vacio">Aún no hay lotes cargados para este proyecto. Créalos en «Crear lotes en bloque» o importa tu Excel.</div>`; sel = null; ficha(); return; }
@@ -109,7 +115,7 @@
     const mz = {}; mine.forEach(l => (mz[normLot(l.mz)] = mz[normLot(l.mz)] || []).push(l));
     mapa.innerHTML = Object.keys(mz).sort((a, b) => a.localeCompare(b, "es", {numeric: true})).map(k => { const ls = mz[k].sort((a, b) => num(a.lt) - num(b.lt) || String(a.lt).localeCompare(String(b.lt)));
       return `<div class="pl-mz"><h4>Manzana ${E(k)} <span>${ls.length} lotes · ${ls.filter(l => l.st === "Disponible").length} disponibles</span></h4><div class="pl-g">`
-        + ls.map(l => `<button type="button" class="pl-l st-${E(l.st)}${cumple(l) ? "" : " fuera"}" data-id="${E(l.id)}" aria-current="${l.id === sel}" aria-label="Manzana ${E(l.mz)} lote ${E(l.lt)}: ${E(l.st)}, ${E(l.area)} m², ${fmt(num(l.price))}">${E(l.lt)}${l.st === "Bloqueado" && l.bloq ? `<small>${resta(l.bloq.hasta)}</small>` : ""}</button>`).join("") + `</div></div>`; }).join("");
+        + ls.map(l => `<button type="button" class="pl-l ${modo === "precio" && cortes.length ? "pq pq" + qi(l) + (l.st !== "Disponible" ? " fuera" : "") : "st-" + E(l.st)}${cumple(l) ? "" : " fuera"}" data-id="${E(l.id)}" aria-current="${l.id === sel}" aria-label="Manzana ${E(l.mz)} lote ${E(l.lt)}: ${E(l.st)}, ${E(l.area)} m², ${fmt(num(l.price))}">${E(l.lt)}${l.st === "Bloqueado" && l.bloq ? `<small>${resta(l.bloq.hasta)}</small>` : ""}</button>`).join("") + `</div></div>`; }).join("");
     if (sel && !mine.some(l => l.id === sel)) sel = null; ficha(); compar(); }
   function compar(){ CMP = CMP.filter(id => INV.some(l => l.id === id)); const L = CMP.map(id => INV.find(l => l.id === id)); comp.hidden = !L.length || vista !== "plano"; if (!L.length) { comp.innerHTML = ""; return; }
     const m2 = l => num(l.area) ? num(l.price) / num(l.area) : 0, best = (f, min) => { const v = L.map(f); const t = min ? Math.min(...v) : Math.max(...v); return v.map(x => L.length > 1 && x === t && v.some(y => y !== t)); };
@@ -169,6 +175,7 @@
     dibujar(); };
   // si en la lista se cambia el estado a mano, se quita el vencimiento del bloqueo
   document.getElementById("invBody").addEventListener("change", e => { const s = e.target.closest("[data-st]"); if (!s) return; const l = INV.find(x => x.id === s.closest("tr").dataset.id); if (!l) return; bit(l, "Estado cambiado a " + l.st + " desde la lista"); if (l.st !== "Bloqueado") delete l.bloq; invSave(); renderInv(); });
+  bar.addEventListener("click", e => { const b = e.target.closest("[data-pm]"); if (b) { modo = b.dataset.pm; dibujar(); } });
   bar.addEventListener("input", e => { if (e.target.closest(".pl-fil")) dibujar(); });
   // lista de lotes disponibles (con los filtros puestos) para enviarla al cliente
   function compartir(){ const proj = document.getElementById("invProj").value, fLoc = document.getElementById("plLoc").value, fMax = num(document.getElementById("plMax").value), fMin = num(document.getElementById("plMin").value);
