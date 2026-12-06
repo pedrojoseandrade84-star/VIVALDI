@@ -6107,6 +6107,7 @@ section[id]{scroll-margin-top:76px}
     V.filter(v => mismo(v.phone, c.phone) || nom(v.name) === nom(c.name)).forEach(v => push(v.date, "Visita " + ({prog: "programada", ok: "realizada", no: "no asistió"}[v.st] || v.st || ""), `${v.proj} · ${v.time || ""} · ${v.meet || ""}`, v.st === "ok" ? "#1F8A4C" : v.st === "no" ? "#C0392B" : "#5B4FC4"));
     K.filter(k => mismo(k.phone, c.phone) || nom(k.name) === nom(c.name)).forEach(k => { push(k.at, "Venta registrada", `${k.projName} · ${k.lot || ""} · ${k.sched.length} cuotas`, "#0A3856");
       Object.entries(k.paid || {}).forEach(([i, d]) => { const q = k.sched.find(s => s.i === +i); push(d, `Pago de cuota ${i}`, q ? "S/ " + Math.round(q.amt).toLocaleString("es-PE") : "", "#1F8A4C"); }); });
+    if (c.kyc && c.kyc.fecha) push(c.kyc.fecha, "Debida diligencia completa", [c.kyc.doc && "Doc. " + c.kyc.doc, c.kyc.ocupacion, c.kyc.fondos && "Fondos: " + c.kyc.fondos, c.kyc.pep && "PEP: " + c.kyc.pep + (c.kyc.pep === "Sí" ? " (aprobado por gerencia)" : "")].filter(Boolean).join(" · "), "#17733F");
     if (c.notes) push(c.stageAt || c.created, "Notas del asesor", c.notes, "#5B4FC4");
     return ev.sort((a, b) => b.d.localeCompare(a.d)); }
   const fecha = d => { const x = new Date(d.length === 10 ? d + "T12:00" : d); return isNaN(x) ? d : x.toLocaleString("es-PE", {day: "2-digit", month: "short", year: "numeric", ...(d.length > 10 ? {hour: "2-digit", minute: "2-digit"} : {})}); };

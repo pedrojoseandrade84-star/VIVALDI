@@ -20,6 +20,9 @@ const F = 'file://' + (process.argv[2] || '/home/user/VIVALDI/entregables/softwa
   ok(t.includes('WhatsApp enviado desde la herramienta'), 'registra WhatsApp enviado');
   ok(t.some(x => /^Nota: Prefiere lote esquina/.test(x)), 'agrega nota');
   ok(t.includes('Registrado en la herramienta'), 'registra la creación');
+  await p.keyboard.press('Escape'); await p.evaluate(() => { const c = CLIENTS.find(c => c.name === 'Marco Díaz'); c.kyc = {doc: '41234567', ocupacion: 'Docente', fondos: 'Ahorros propios', pep: 'No', verificado: true, fecha: '2026-12-05'}; crmSave(); renderCrm(); });
+  i = await idx(); await p.click(`#crmList .crm-item[data-id] >> nth=${i} >> button[data-hx]`); await p.waitForTimeout(300);
+  ok(/Debida diligencia completa/.test(await p.textContent('.hx')) && /Fondos: Ahorros propios/.test(await p.textContent('.hx')), 'el historial muestra la debida diligencia del cliente');
   const saved = await p.evaluate(() => (JSON.parse(localStorage.getItem('vivaldi-clientes-v1')).find(c => c.name === 'Marco Díaz').hist || []).length);
   ok(saved >= 4, 'el historial queda guardado (' + saved + ' eventos)');
   await p.keyboard.press('Escape');
