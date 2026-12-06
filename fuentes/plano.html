@@ -45,6 +45,8 @@
 #inventario .pl-acc{display:flex;flex-wrap:wrap;gap:8px}
 #inventario .pl-acc button{flex:1 1 auto;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
 #inventario .pl-acc button.pri{background:var(--deep);border-color:var(--deep);color:#fff}
+#inventario .pl-log{margin:0 0 12px;font-size:.86rem}#inventario .pl-log summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+#inventario .pl-log ul{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-left:3px solid var(--line)}#inventario .pl-log li{padding:0 0 8px}#inventario .pl-log li b{display:block;font-weight:600}#inventario .pl-log li span{font-size:.78rem;color:var(--muted)}
 #inventario .pl-nota{font-size:.8rem;color:var(--muted);margin:10px 0 0}
 #inventario .pl-aviso{font-size:.84rem;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#EFE6FA;color:#3D1F66}
 #inventario .pl-hasta{display:block;font-size:.74rem;color:var(--muted);font-weight:500}
@@ -69,6 +71,7 @@
   const cuando = t => new Date(t).toLocaleString("es-PE", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   const resta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`; };
   const num = v => parseFloat(String(v).replace(/[^\d.]/g, "")) || 0;
+  const bit = (l, t) => { l.log = (l.log || []).concat([{d: new Date().toISOString(), t, por: yo()}]).slice(-20); };
   let vista = "plano", sel = null; try { vista = localStorage.getItem(KEY) || "plano"; } catch (e) {}
 
   // interfaz: selector Plano / Lista, leyenda y el plano con su ficha
@@ -84,7 +87,7 @@
 
   // bloqueos vencidos: el lote vuelve a quedar disponible
   function vencer(){ const now = Date.now(), lib = [];
-    INV.forEach(l => { if (l.st === "Bloqueado" && l.bloq && l.bloq.hasta <= now) { l.st = "Disponible"; l.client = ""; delete l.bloq; lib.push(`${l.mz}-${l.lt}`); } });
+    INV.forEach(l => { if (l.st === "Bloqueado" && l.bloq && l.bloq.hasta <= now) { l.st = "Disponible"; l.client = ""; delete l.bloq; bit(l, "Venció el bloqueo: quedó disponible"); lib.push(`${l.mz}-${l.lt}`); } });
     if (lib.length) { invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(`Se venció el bloqueo y quedó disponible: ${lib.join(", ")}`); }
     return lib; }
 
@@ -136,6 +139,7 @@
       ${b && l.st === "Bloqueado" ? `<p class="pl-aviso">Bloqueado${b.por ? " por " + E(b.por) : ""} hasta el ${cuando(b.hasta)} (quedan ${resta(b.hasta)}). Se libera solo al vencer.</p>` : ""}
       <dl><dt>Área</dt><dd>${E(l.area)} m²</dd><dt>Precio</dt><dd>${fmt(num(l.price))}</dd>${m2 ? `<dt>Precio por m²</dt><dd>${fmt(m2)}</dd>` : ""}<dt>Ubicación</dt><dd>${E(l.loc || "—")}</dd><dt>Cliente</dt><dd>${E(l.client || "—")}</dd></dl>
       ${l.st === "Disponible" || l.st === "Bloqueado" ? `<label>Cliente<input id="plCli" list="plClientes" autocomplete="off" value="${E(l.client || "")}" placeholder="Nombre del cliente"></label>` : ""}
+      ${(l.log || []).length ? `<details class="pl-log"><summary>Movimientos del lote (${l.log.length})</summary><ul>${l.log.slice().reverse().slice(0, 8).map(m => `<li><b>${E(m.t)}</b><span>${cuando(m.d)}${m.por ? " · " + E(m.por) : ""}</span></li>`).join("")}</ul></details>` : ""}
       <div class="pl-acc">${acc}<button type="button" data-pa="comparar" aria-pressed="${CMP.includes(l.id)}">${CMP.includes(l.id) ? "Quitar de la comparación" : "Comparar"}</button></div>${l.st === "Disponible" ? `<p class="pl-nota">Cada asesor puede tener hasta ${MAXB} lotes bloqueados a la vez.</p>` : ""}`; }
 
   function guardar(l, msg){ invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(msg); }
@@ -148,13 +152,13 @@
       const mios = INV.filter(x => x !== l && x.st === "Bloqueado" && x.bloq && por && x.bloq.por === por).length;
       if (l.st === "Disponible" && por && mios >= MAXB) { toast(`Ya tienes ${MAXB} lotes bloqueados. Libera uno antes de bloquear otro.`); return; }
       const h = a === "b48" ? 48 : 24, desde = l.st === "Bloqueado" && l.bloq ? Math.max(l.bloq.hasta, Date.now()) : Date.now();
-      l.st = "Bloqueado"; l.client = cli || l.client; l.bloq = {hasta: desde + h * H, por: por, desde: Date.now()};
+      bit(l, `${l.st === "Bloqueado" ? "Bloqueo extendido" : "Bloqueado"} ${h} h para ${cli || l.client}`); l.st = "Bloqueado"; l.client = cli || l.client; l.bloq = {hasta: desde + h * H, por: por, desde: Date.now()};
       guardar(l, `Lote ${lote} bloqueado ${h} h para ${l.client}`); return; }
     if (a === "separar") { if (!cli) { toast("Escribe el nombre del cliente que separa el lote"); document.getElementById("plCli").focus(); return; }
-      l.st = "Separado"; l.client = cli; delete l.bloq; guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
-    if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; guardar(l, `Lote ${lote} vendido`); return; }
+      l.st = "Separado"; l.client = cli; delete l.bloq; bit(l, "Separado para " + cli); guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
+    if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; bit(l, "Vendido" + (l.client ? " a " + l.client : "")); guardar(l, `Lote ${lote} vendido`); return; }
     if (a === "liberar") { if (l.st === "Separado" && !confirm(`El lote ${lote} está separado${l.client ? " por " + l.client : ""}. ¿Liberarlo de todos modos?`)) return;
-      l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }
+      bit(l, "Liberado" + (l.client ? " (era de " + l.client + ")" : "")); l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }
     if (a === "comparar") { if (CMP.includes(l.id)) CMP = CMP.filter(x => x !== l.id); else { if (CMP.length >= 3) { toast("Puedes comparar hasta 3 lotes"); return; } CMP.push(l.id); } dibujar(); return; }
     if (a === "cliente") { if (window.VV_ESP) VV_ESP.ver("clientes"); const s = document.getElementById("crmSearch"); if (s) { s.value = l.client; s.dispatchEvent(new Event("input", {bubbles: true})); } } }
 
@@ -164,7 +168,7 @@
     document.querySelectorAll("#invBody tr[data-id]").forEach(tr => { const l = INV.find(x => x.id === tr.dataset.id); if (l && l.st === "Bloqueado" && l.bloq) { const td = tr.children[6]; if (td) td.insertAdjacentHTML("beforeend", `<span class="pl-hasta">hasta ${cuando(l.bloq.hasta)}${l.bloq.por ? " · " + E(l.bloq.por) : ""}</span>`); } });
     dibujar(); };
   // si en la lista se cambia el estado a mano, se quita el vencimiento del bloqueo
-  document.getElementById("invBody").addEventListener("change", e => { const s = e.target.closest("[data-st]"); if (!s) return; const l = INV.find(x => x.id === s.closest("tr").dataset.id); if (l && l.st !== "Bloqueado" && l.bloq) { delete l.bloq; invSave(); renderInv(); } });
+  document.getElementById("invBody").addEventListener("change", e => { const s = e.target.closest("[data-st]"); if (!s) return; const l = INV.find(x => x.id === s.closest("tr").dataset.id); if (!l) return; bit(l, "Estado cambiado a " + l.st + " desde la lista"); if (l.st !== "Bloqueado") delete l.bloq; invSave(); renderInv(); });
   bar.addEventListener("input", e => { if (e.target.closest(".pl-fil")) dibujar(); });
   // lista de lotes disponibles (con los filtros puestos) para enviarla al cliente
   function compartir(){ const proj = document.getElementById("invProj").value, fLoc = document.getElementById("plLoc").value, fMax = num(document.getElementById("plMax").value), fMin = num(document.getElementById("plMin").value);
@@ -190,12 +194,12 @@
       const r = typeof PFLOG !== "undefined" ? PFLOG.find(p => p.no === x.pf) : null, l = r ? findLot(r.projName, r.mz, r.lt) : null;
       if (!confirm(`La separación ${x.no} de ${x.name || "este cliente"} venció sin firmar contrato. ¿Liberar ${l ? "el lote " + l.mz + "-" + l.lt : "la separación"}?`)) return;
       x.liberada = new Date().toISOString().slice(0, 10); try { localStorage.setItem(SEP_KEY, JSON.stringify(SEPS)); } catch (err) {}
-      if (l && l.st === "Separado") { l.st = "Disponible"; l.client = ""; delete l.bloq; invSave(); }
+      if (l && l.st === "Separado") { bit(l, `Separación ${x.no} vencida sin contrato: liberado`); l.st = "Disponible"; l.client = ""; delete l.bloq; invSave(); }
       const c = typeof CLIENTS !== "undefined" && x.name ? CLIENTS.find(k => k.name && k.name.toLowerCase() === x.name.toLowerCase()) : null;
       if (c) { c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: `Separación ${x.no} vencida: ${l ? "lote " + l.mz + "-" + l.lt + " liberado" : "liberada"}`}]); if (c.stage === "Separado") c.stage = "Contactado"; crmSave(); typeof renderCrm === "function" && renderCrm(); }
       renderInv(); renderHoy(); toast(l ? `Lote ${l.mz}-${l.lt} liberado: vuelve a estar disponible` : `Separación ${x.no} liberada`); }, true);
     hoyL.addEventListener("click", e => { const b = e.target.closest("[data-pb]"); if (!b) return; const l = INV.find(x => x.id === b.closest("[data-id]").dataset.id); if (!l) return;
-      if (b.dataset.pb === "ext" && l.bloq) { l.bloq.hasta = Math.max(l.bloq.hasta, Date.now()) + 24 * H; invSave(); renderInv(); renderHoy(); toast(`Bloqueo del lote ${l.mz}-${l.lt} extendido hasta el ${cuando(l.bloq.hasta)}`); }
+      if (b.dataset.pb === "ext" && l.bloq) { l.bloq.hasta = Math.max(l.bloq.hasta, Date.now()) + 24 * H; bit(l, "Bloqueo extendido 24 h desde la agenda"); invSave(); renderInv(); renderHoy(); toast(`Bloqueo del lote ${l.mz}-${l.lt} extendido hasta el ${cuando(l.bloq.hasta)}`); }
       if (b.dataset.pb === "ver") { const pj = document.getElementById("invProj"); pj.value = l.proj; vista = "plano"; sel = l.id; if (window.VV_ESP) VV_ESP.ver("inventario"); renderInv(); document.getElementById("plFicha").scrollIntoView({block: "nearest"}); } });
     const baseR = renderInv; renderInv = function(){ baseR.apply(this, arguments); if (window.hoyReady) renderHoy(); }; }
   window.vvPlano = {vencer, dibujar, elegir: id => { sel = id; dibujar(); }, MAXB};

@@ -41,6 +41,10 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz2'); return l.st === 'Disponible' && !l.bloq && !l.client; }), 'liberar devuelve el lote a disponible');
   await p.evaluate(() => vvPlano.elegir('pz6')); await p.fill('#plCli', 'Mario Díaz'); await p.click('#plFicha [data-pa="separar"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz6'); return l.st === 'Separado' && l.client === 'Mario Díaz'; }), 'separar desde el plano con el cliente');
+  // movimientos del lote
+  await p.evaluate(() => vvPlano.elegir('pz6'));
+  ok(await p.evaluate(() => { const g = INV.find(l => l.id === 'pz6').log || []; return g.some(m => /Separado para Mario Díaz/.test(m.t)); }) && /Movimientos del lote/.test(await p.textContent('#plFicha')), 'cada lote guarda sus movimientos (bloqueos, separaciones, liberaciones)');
+  ok(await p.evaluate(() => (INV.find(l => l.id === 'pz2').log || []).map(m => m.t).join('|')).then(t => /Bloqueado 48 h para Lucía Torres/.test(t) && /Liberado/.test(t)), 'el historial del lote registra bloqueo y liberación');
   // cotizar lleva el lote a la proforma
   await p.evaluate(() => vvPlano.elegir('pz4')); await p.click('#plFicha [data-pa="cotizar"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.getElementById('pfMz').value === 'Z' && document.getElementById('pfLt').value === '4' && VV_ESP.vista === 'proforma' || document.getElementById('pfMz').value === 'Z'), 'cotizar carga el lote en la proforma');
