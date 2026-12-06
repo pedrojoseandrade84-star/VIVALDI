@@ -1,0 +1,93 @@
+// Consulta de stock con plano por manzana, ficha del lote, bloqueo temporal con vencimiento y pie de página oculto. Diseño y desarrollo: Pedrojose Andrade Paredes
+const {chromium} = require('playwright'); const fs = require('fs');
+const H = process.argv[2] || '/home/user/VIVALDI/entregables/software/planicie-herramienta-final.html';
+const AXE = '/tmp/claude-0/-home-user-VIVALDI/7bd92c7c-6d6a-5e61-b705-7cd0107bf55e/scratchpad/npmdl/axe/package/axe.min.js';
+const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
+(async () => { const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 1440, height: 900}}); await c.route(/^https?:/, r => r.abort());
+  const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto('file://' + H + '?espacio=gerencia'); await p.waitForTimeout(1500); await p.evaluate(() => vivaldiDemo.load()); await p.waitForTimeout(1200);
+  // la herramienta ya no muestra el pie con créditos ni fuentes
+  ok(await p.evaluate(() => { const f = document.querySelector('main > footer'); return !f || getComputedStyle(f).display === 'none'; }), 'sin pie de página (créditos y fuentes)');
+  ok(await p.evaluate(() => !document.querySelector('#vvSide .sb-foot')), 'el menú lateral no muestra el nombre abajo');
+  // lotes de prueba en una manzana nueva
+  await p.evaluate(() => { const proj = document.getElementById('invProj').value; INV = INV.filter(l => l.proj !== proj);
+    for (let i = 1; i <= 6; i++) INV.push({id: 'pz' + i, proj, mz: 'Z', lt: String(i), area: 120, price: 48000, loc: 'Interior', st: i === 5 ? 'Vendido' : 'Disponible', client: i === 5 ? 'Ana Ruiz' : ''});
+    INV.push({id: 'py1', proj, mz: 'Y', lt: '1', area: 150, price: 60000, loc: 'Esquina', st: 'Bloqueado', client: 'Pedro Lara', bloq: {hasta: Date.now() - 1000, por: 'Rosa Quispe'}});
+    invSave(); vvPlano.vencer(); renderInv(); VV_ESP.ver('inventario'); });
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => INV.find(l => l.id === 'py1').st === 'Disponible' && !INV.find(l => l.id === 'py1').bloq), 'un bloqueo vencido deja el lote disponible solo');
+  ok(await p.isVisible('#plMapa') && (await p.$$('#plMapa .pl-mz')).length === 2 && (await p.$$('#plMapa .pl-l')).length === 7, 'plano: lotes agrupados por manzana');
+  ok(await p.evaluate(() => /Manzana Y/.test(document.querySelector('#plMapa .pl-mz h4').textContent)), 'manzanas en orden');
+  ok(await p.evaluate(() => document.querySelector('[data-id="pz5"]').classList.contains('st-Vendido') && document.querySelector('[data-id="pz1"]').classList.contains('st-Disponible')), 'cada lote con el color de su estado');
+  ok(/Valor disponible/.test(await p.textContent('#plLey')), 'leyenda con el valor de lo disponible');
+  ok(!(await p.isVisible('#inventario .tbl.inv')), 'en vista plano la tabla se oculta');
+  // ficha del lote
+  await p.click('#plMapa [data-id="pz2"]'); await p.waitForTimeout(150);
+  const f = await p.textContent('#plFicha'); ok(/Manzana Z · Lote 2/.test(f) && /120 m²/.test(f) && /Precio por m²/.test(f) && /S\/ 400/.test(f), 'tocar un lote abre su ficha con área, precio y precio por m²');
+  // bloquear sin cliente no deja; con cliente bloquea 48 h
+  await p.click('#plFicha [data-pa="b48"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => INV.find(l => l.id === 'pz2').st === 'Disponible'), 'bloquear pide el cliente');
+  await p.fill('#plCli', 'Lucía Torres'); await p.click('#plFicha [data-pa="b48"]'); await p.waitForTimeout(150);
+  const l2 = await p.evaluate(() => INV.find(l => l.id === 'pz2'));
+  ok(l2.st === 'Bloqueado' && l2.client === 'Lucía Torres' && Math.abs(l2.bloq.hasta - Date.now() - 48 * 3600e3) < 60e3, 'bloqueo de 48 h con cliente y fecha de vencimiento');
+  ok(/Se libera solo/.test(await p.textContent('#plFicha')) && /h/.test(await p.textContent('#plMapa [data-id="pz2"] small')), 'la ficha y el plano muestran cuánto falta');
+  ok(await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('vivaldi-lotes-v1')).find(l => l.id === 'pz2'); return r && r.bloq && r.st === 'Bloqueado'; }), 'el bloqueo queda guardado');
+  // límite de lotes bloqueados por asesor
+  await p.evaluate(() => VV_ESP.cambiar && VV_ESP.cambiar('gerencia'));
+  const lim = await p.evaluate(() => { const n = 'Asesor Prueba'; INV.filter(l => /^pz[1-3]$/.test(l.id)).forEach(l => { l.st = 'Bloqueado'; l.client = 'X'; l.bloq = {hasta: Date.now() + 3600e3, por: n}; });
+    const VY = VV_ESP.yo; VV_ESP.yo = () => n; vvPlano.elegir('pz4'); document.getElementById('plCli').value = 'Otro'; document.querySelector('#plFicha [data-pa="b24"]').click(); VV_ESP.yo = VY; return INV.find(l => l.id === 'pz4').st; });
+  ok(lim === 'Disponible', `cada asesor tiene como máximo ${await p.evaluate(() => vvPlano.MAXB)} lotes bloqueados`);
+  // liberar y separar
+  await p.evaluate(() => vvPlano.elegir('pz2')); await p.click('#plFicha [data-pa="liberar"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz2'); return l.st === 'Disponible' && !l.bloq && !l.client; }), 'liberar devuelve el lote a disponible');
+  await p.evaluate(() => vvPlano.elegir('pz6')); await p.fill('#plCli', 'Mario Díaz'); await p.click('#plFicha [data-pa="separar"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz6'); return l.st === 'Separado' && l.client === 'Mario Díaz'; }), 'separar desde el plano con el cliente');
+  // cotizar lleva el lote a la proforma
+  await p.evaluate(() => vvPlano.elegir('pz4')); await p.click('#plFicha [data-pa="cotizar"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById('pfMz').value === 'Z' && document.getElementById('pfLt').value === '4' && VV_ESP.vista === 'proforma' || document.getElementById('pfMz').value === 'Z'), 'cotizar carga el lote en la proforma');
+  // filtro por estado atenúa los demás; vista lista
+  await p.evaluate(() => VV_ESP.ver('inventario')); await p.click('#invCounts [data-v="Vendido"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => document.querySelector('#plMapa [data-id="pz1"]').classList.contains('fuera') && !document.querySelector('#plMapa [data-id="pz5"]').classList.contains('fuera')), 'el filtro de estado resalta esos lotes en el plano');
+  await p.click('#invCounts [data-v="all"]'); await p.click('[data-pv="lista"]'); await p.waitForTimeout(100);
+  ok(await p.isVisible('#inventario .tbl.inv') && !(await p.isVisible('#plMapa')), 'vista lista muestra la tabla');
+  await p.evaluate(() => { const l = INV.find(l => l.id === 'pz1'); l.bloq = {hasta: Date.now() + 5 * 3600e3, por: 'Rosa Quispe'}; invSave(); renderInv(); });
+  ok(/hasta .*Rosa Quispe/.test(await p.textContent('#invBody tr[data-id="pz1"]')), 'la lista muestra hasta cuándo está bloqueado y por quién');
+  await p.selectOption('#invBody tr[data-id="pz1"] [data-st]', 'Disponible'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !INV.find(l => l.id === 'pz1').bloq), 'cambiar el estado a mano quita el vencimiento');
+  await p.click('[data-pv="plano"]');
+  // agenda: bloqueos por vencer
+  await p.evaluate(() => { const l = INV.find(l => l.id === 'pz3'); l.st = 'Bloqueado'; l.client = 'Lucía Torres'; l.bloq = {hasta: Date.now() + 2 * 3600e3, por: 'Rosa Quispe'}; invSave(); renderInv(); VV_ESP.ver('hoy'); });
+  await p.waitForTimeout(200);
+  ok(/Lotes bloqueados por vencer/.test(await p.textContent('#hoyList')) && await p.isVisible('#hoyList [data-k="bl"][data-id="pz3"]'), 'agenda: avisa los lotes bloqueados que vencen en menos de 24 h');
+  await p.click('#hoyList [data-id="pz3"] [data-pb="ext"]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => { const h = INV.find(l => l.id === 'pz3').bloq.hasta - Date.now(); return h > 25 * 3600e3 && h < 27 * 3600e3; }) && !(await p.isVisible('#hoyList [data-id="pz3"]')), 'agenda: extender 24 h y sale de la lista');
+  await p.evaluate(() => { INV.find(l => l.id === 'pz3').bloq.hasta = Date.now() + 3600e3; invSave(); renderInv(); });
+  await p.click('#hoyList [data-id="pz3"] [data-pb="ver"]'); await p.waitForTimeout(200);
+  ok(await p.isVisible('#plFicha') && /Lote 3/.test(await p.textContent('#plFicha')), 'agenda: «Ver en el plano» abre la ficha del lote');
+  // debida diligencia del cliente al separar
+  await p.evaluate(() => VV_ESP.ver('cobranza')); await p.waitForTimeout(300);
+  const pfs = await p.$$eval('#sepPf option', o => o.map(x => x.value).filter(Boolean));
+  ok(await p.isVisible('#kycBox') && /Pendiente/.test(await p.textContent('#kycEst')), 'separación: pide la debida diligencia del cliente');
+  if (pfs.length) { await p.selectOption('#sepPf', pfs[0]); await p.fill('#sepAmt', '1000'); const n0 = await p.evaluate(() => SEPS.length);
+    await p.evaluate(() => { window.print = () => {}; }); await p.click('#sepPrint'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => SEPS.length) === n0 && await p.evaluate(() => /kyc/.test(document.activeElement.id)), 'sin la debida diligencia no se emite la constancia');
+    await p.fill('#kycDoc', '41234567'); await p.check('#kycVer'); await p.fill('#kycOcu', 'Docente'); await p.selectOption('#kycFon', 'Ahorros propios'); await p.selectOption('#kycPep', 'Sí');
+    ok(await p.isVisible('#kycAp'), 'si es PEP pide el visto bueno de gerencia'); await p.click('#sepPrint'); await p.waitForTimeout(200); ok(await p.evaluate(() => SEPS.length) === n0, 'cliente PEP sin visto bueno: no se emite');
+    await p.check('#kycAp'); ok(/Completa/.test(await p.textContent('#kycEst')), 'la debida diligencia queda completa');
+    await p.click('#sepPrint'); await p.waitForTimeout(300);
+    ok(await p.evaluate(n => SEPS.length === n + 1 && SEPS[0].kyc && SEPS[0].kyc.fondos === 'Ahorros propios' && SEPS[0].kyc.pep === 'Sí' && SEPS[0].kyc.verificado && JSON.parse(localStorage.getItem('vivaldi-separaciones-v1'))[0].kyc, n0), 'la separación guarda la debida diligencia');
+    await p.selectOption('#sepPay', 'Efectivo en oficina'); ok(await p.isVisible('#kycEf'), 'pago en efectivo: aviso para confirmar el origen del dinero'); }
+  else ok(false, 'hay proformas para separar');
+  // tablero: actividad del equipo en los últimos 7 días
+  await p.evaluate(() => { const d = new Date().toISOString(), c = CLIENTS[0], c2 = CLIENTS[1];
+    c.hist = (c.hist || []).concat([{d, t: 'Llamada · Interesado', tipo: 'Llamada', res: 'Interesado', por: 'Equipo Prueba'}, {d, t: 'Visita · Agendó visita', tipo: 'Visita', res: 'Agendó visita', por: 'Equipo Prueba'}]);
+    c2.hist = (c2.hist || []).concat([{d, t: 'Llamada · No contestó', tipo: 'Llamada', res: 'No contestó', por: 'Equipo Prueba'}, {d: '2020-01-01T10:00:00Z', t: 'Llamada · Contestó', tipo: 'Llamada', por: 'Equipo Prueba'}]); crmSave(); VV_ESP.ver('direccion'); });
+  await p.waitForTimeout(600);
+  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#dxAct tr')].find(r => /Equipo Prueba/.test(r.textContent)); if (!r) return false; const t = [...r.children].map(x => x.textContent); return t[1] === '2' && t[3] === '1' && t[6] === '3' && t[7] === '2' && t[8] === '2'; }), 'tablero: actividad de la semana por asesor (llamadas, visitas, clientes y con interés)');
+  // celular
+  const m = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}); await m.route(/^https?:/, r => r.abort()); const pm = await m.newPage(); pm.on('pageerror', e => errs.push('celular: ' + e.message));
+  await pm.goto('file://' + H + '?espacio=ventas'); await pm.waitForTimeout(1500); await pm.evaluate(() => { vivaldiDemo.load(); }); await pm.waitForTimeout(800); await pm.evaluate(() => VV_ESP.ver('inventario')); await pm.waitForTimeout(300);
+  ok(await pm.evaluate(() => document.documentElement.scrollWidth <= 390), 'celular: el plano no desborda');
+  const t = await pm.$('#plMapa .pl-l'); if (t) { const bb = await t.boundingBox(); ok(bb.height >= 44 && bb.width >= 44, 'celular: cada lote se puede tocar con el dedo (≥44 px)'); }
+  if (fs.existsSync(AXE)) { await p.addScriptTag({content: fs.readFileSync(AXE, 'utf8')}); await p.evaluate(() => vvPlano.elegir('pz4'));
+    const ax = await p.evaluate(async () => (await axe.run({include: [['#inventario'], ['#kycBox']]}, {runOnly: ['wcag2a', 'wcag2aa']})).violations.map(v => v.id + ':' + v.nodes.length)); ok(!ax.length, 'accesibilidad de Consulta de stock: ' + (ax.join(', ') || 'sin problemas')); }
+  ok(errs.length === 0, 'sin errores: ' + errs.join(' | ')); await b.close(); })();

@@ -55,6 +55,8 @@
 body.vv-app main section .sec-head > .eyebrow,body.vv-app main section > .eyebrow:first-child{display:none}
 body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-width:72ch}
 @media (max-width:640px){body.vv-app main section .sec-head .lead{display:none}body.vv-app main section .sec-head h2{margin-bottom:10px}}
+/* la herramienta no muestra pie de página (créditos ni fuentes) */
+body.vv-app main > footer{display:none!important}
 /* buscador universal */
 #vvCmd{position:fixed;inset:0;z-index:200;background:rgba(6,14,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
 #vvCmd.on{display:flex;animation:cmdIn .16s ease-out}
@@ -146,7 +148,7 @@ body.vv-app main section .sec-head .lead{font-size:1rem;line-height:1.5;max-widt
     const EV = window.VV_ESP; if (EV && EV.puedeCambiar()) { const ns = EV.nombres(); h = h.replace('<nav', `<div style="padding:0 18px"><div class="sb-esp" role="group" aria-label="Espacio de trabajo">${Object.entries(ns).map(([k, n]) => `<button type="button" data-esp="${k}" aria-pressed="${k === EV.actual()}">${n}</button>`).join("")}</div></div><nav`); }
     else if (EV) h = h.replace('<nav', `<div style="padding:0 18px" class="sb-who">${E(EV.yo() || "")}</div><nav`);
     h = h.replace('</a>\n      <button type="button" class="sb-search"', '</a><button type="button" class="sb-x" id="vvSideX" aria-label="Cerrar menú">Cerrar</button>\n      <button type="button" class="sb-search"');
-    side.innerHTML = h + `</nav><div class="sb-foot">Vivaldi Inmobiliaria · Diseño y desarrollo: Pedrojose Andrade Paredes</div>`;
+    side.innerHTML = h + `</nav>`;
     document.body.prepend(side); document.body.classList.add("vv-app");
     // la sección que se está viendo queda marcada
     const marks = [...side.querySelectorAll("a[data-s]")], byId = Object.fromEntries(marks.map(a => [a.dataset.s, a]));

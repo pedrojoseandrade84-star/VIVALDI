@@ -21,11 +21,13 @@ MODS = {'growth-sync': open(D + '/sync.html', encoding='utf-8').read().strip(),
         'crmplus': open(D + '/crmplus.html', encoding='utf-8').read().strip(),
         'ventas': open(D + '/ventas.html', encoding='utf-8').read().strip(),
         'buscador': open(D + '/buscador.html', encoding='utf-8').read().strip(),
+        'plano': open(D + '/plano.html', encoding='utf-8').read().strip(),
         'espacios': open(D + '/espacios.html', encoding='utf-8').read().strip(),
         'interfaz': open(D + '/interfaz.html', encoding='utf-8').read().strip(),
         'gestion': open(D + '/gestion.html', encoding='utf-8').read().strip().replace('/*PROYECTOS*/null', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))}
 for f in ['planicie-herramienta-final.html', 'planicie-herramienta-whatsapp.html']:
     p = ROOT + '/entregables/software/' + f; s = open(p, encoding='utf-8').read()
+    if '<!--plano-start-->' not in s: s = s.replace('<!--buscador-end-->', '<!--buscador-end-->\n<!--plano-start--><!--plano-end-->', 1)
     for k, G in MODS.items():
         a, b = f'<!--{k}-start-->', f'<!--{k}-end-->'
         assert s.count(a) == 1 and G.startswith(a) and G.endswith(b), (f, k)

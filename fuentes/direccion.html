@@ -43,6 +43,7 @@
 #direccion [data-tip]{cursor:default}
 #direccion [data-tip]:hover>.mk,#direccion [data-tip]:focus>.mk{filter:brightness(1.12)}
 #direccion [data-tip]:focus{outline:none} #direccion [data-tip]:focus-visible>.hit{stroke:#0B2236;stroke-width:2}
+#direccion .dx-act{overflow-x:auto}
 #direccion .dx-tbl{width:100%;min-width:0;border-collapse:collapse;font-size:.82rem;margin-top:6px}
 #direccion .dx-tbl th,#direccion .dx-tbl td{white-space:nowrap;padding:7px 6px;border-bottom:1px solid var(--dx-line);text-align:right;font-variant-numeric:tabular-nums}
 #direccion .dx-tbl th:first-child,#direccion .dx-tbl td:first-child{text-align:left}
@@ -107,6 +108,7 @@
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Origen de los clientes</h3><p>Clientes y cierres por canal</p></div></div><div id="dxSrc"></div></div>
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Equipo comercial</h3><p id="dxTeamSub">Monto cotizado por asesor</p></div><div class="dx-seg" role="group" aria-label="Periodo del equipo"><button type="button" data-p="mes" aria-pressed="true">Este mes</button><button type="button" data-p="todo" aria-pressed="false">Todo</button></div></div><div id="dxTeam"></div></div>
       <div class="dx-c c6"><div class="dx-ch"><div><h3>Atención de la gerencia</h3><p>Lo que requiere una decisión o seguimiento</p></div></div><ul class="dx-al" id="dxAl"></ul></div>
+      <div class="dx-c c12"><div class="dx-ch"><div><h3>Actividad del equipo</h3><p>Llamadas, WhatsApp, visitas y reuniones registradas por cada asesor en los últimos 7 días</p></div></div><div id="dxAct" class="dx-act" tabindex="0" role="region" aria-label="Actividad del equipo por asesor"></div></div>
     </div><p class="dx-foot" id="dxFoot"></p></div>`;
   const anchor = document.getElementById("hoy") || main.firstElementChild; main.insertBefore(sec, anchor);
   const tip = document.createElement("div"); tip.id = "dxTip"; tip.setAttribute("role", "status"); document.body.appendChild(tip);
@@ -226,7 +228,15 @@
     return s;
   }
 
+  // actividad comercial de la semana por asesor (se registra desde Historial en Mis clientes)
+  function renderAct() { const el = document.getElementById("dxAct"); if (!el) return; const lim = new Date(Date.now() - 7 * 864e5).toISOString(), T = ["Llamada", "WhatsApp", "Visita", "Reunión", "Correo"], by = {};
+    CLIENTS.forEach(c => (c.hist || []).forEach(h => { const tipo = h.tipo || (/^WhatsApp enviado/.test(h.t) ? "WhatsApp" : null); if (!tipo || tipo === "Nota" || String(h.d) < lim) return;
+      const a = h.por || c.adv || "Sin asesor", r = by[a] = by[a] || {n: 0, cli: new Set(), pos: 0}; r[tipo] = (r[tipo] || 0) + 1; r.n++; r.cli.add(c.id); if (/Interesado|Agendó visita|Pidió más información/.test(h.res || "")) r.pos++; }));
+    const rows = Object.entries(by).sort((a, b) => b[1].n - a[1].n);
+    el.innerHTML = rows.length ? `<table class="dx-tbl"><thead><tr><th>Asesor</th>${T.map(t => `<th>${t === "Reunión" ? "Reuniones" : t === "WhatsApp" ? t : t + "s"}</th>`).join("")}<th>Total</th><th>Clientes</th><th>Con interés</th></tr></thead><tbody>${rows.map(([a, r]) => `<tr><td>${E(a)}</td>${T.map(t => `<td>${r[t] || 0}</td>`).join("")}<td><b>${r.n}</b></td><td>${r.cli.size}</td><td>${r.pos}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="dx-empty" style="margin:8px 0;color:var(--dx-mute)">Aún no hay actividades registradas esta semana. Cada asesor las registra desde «Historial» en Mis clientes.</p>`; }
   function render() {
+    try { renderAct(); } catch (e) {}
     const d = data(), cur = d.by[d.M[5].k], prev = d.pp, prevFull = d.by[d.M[4].k], late = d.age.a + d.age.b + d.age.c + d.age.d;
     const now = new Date(), ser = key => d.M.map(m => d.by[m.k][key]);
     const per = d.dd === 1 ? `el 1 de ${d.M[4].L}` : `del 1 al ${d.dd} de ${d.M[4].L}`;

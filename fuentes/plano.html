@@ -1,0 +1,207 @@
+<!--plano-start-->
+<style id="plano-css">
+/* Consulta de stock con plano por manzana: cada lote con su color de estado, ficha al tocarlo, bloqueo temporal que se libera solo */
+#inventario .pl-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:14px 0 10px}
+#inventario .pl-vista{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+#inventario .pl-vista button{font:inherit;font-size:.84rem;font-weight:700;min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--ink);cursor:pointer}
+#inventario .pl-vista button[aria-pressed="true"]{background:var(--deep);color:#fff}
+#inventario .pl-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);align-items:center}
+#inventario .pl-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+#inventario .pl-ley b{color:var(--ink)}
+#inventario .pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start;margin-bottom:14px}
+#inventario .pl-wrap[hidden]{display:none}
+#inventario .pl-mapa{display:grid;gap:12px}
+#inventario .pl-mz{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}
+#inventario .pl-mz h4{margin:0 0 8px;font-size:.95rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#inventario .pl-mz h4 span{font-weight:500;font-size:.8rem;color:var(--muted)}
+#inventario .pl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+#inventario .pl-l{position:relative;min-height:48px;border-radius:8px;border:1px solid transparent;border-left-width:4px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;padding:2px;line-height:1.1}
+#inventario .pl-l small{display:block;font-size:.62rem;font-weight:600}
+#inventario .pl-l.st-Disponible{background:#E3F4EA;border-color:#9FD3B4;border-left-color:#1E7A4C;color:#0F4D2E}
+#inventario .pl-l.st-Separado{background:#FFF1D6;border-color:#F0CF8E;border-left-color:#9A5B00;color:#5A3500}
+#inventario .pl-l.st-Vendido{background:#E6EBEF;border-color:#C3CED7;border-left-color:#4A5A67;color:#2C3A45}
+#inventario .pl-l.st-Bloqueado{background:#EFE6FA;border-color:#CDB6EA;border-left-color:#5E3592;color:#3D1F66}
+#inventario .pl-l.fuera{opacity:.28}
+#inventario .pl-l[aria-current="true"]{outline:3px solid var(--deep);outline-offset:2px}
+#inventario .pl-l:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+#inventario .pl-vacio{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+#inventario .pl-ficha{position:sticky;top:90px;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface)}
+#inventario .pl-ficha h3{margin:0 0 4px;font-size:1.15rem}
+#inventario .pl-ficha .pl-st{display:inline-block;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+#inventario .pl-ficha .pl-st.st-Disponible{background:#E3F4EA;color:#0F4D2E}#inventario .pl-ficha .pl-st.st-Separado{background:#FFF1D6;color:#5A3500}
+#inventario .pl-ficha .pl-st.st-Vendido{background:#E6EBEF;color:#2C3A45}#inventario .pl-ficha .pl-st.st-Bloqueado{background:#EFE6FA;color:#3D1F66}
+#inventario .pl-ficha dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:.9rem}
+#inventario .pl-ficha dt{color:var(--muted)}#inventario .pl-ficha dd{margin:0;font-weight:600;text-align:right}
+#inventario .pl-ficha label{display:block;font-size:.82rem;color:var(--muted);margin:0 0 10px}
+#inventario .pl-ficha input{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#inventario .pl-acc{display:flex;flex-wrap:wrap;gap:8px}
+#inventario .pl-acc button{flex:1 1 auto;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+#inventario .pl-acc button.pri{background:var(--deep);border-color:var(--deep);color:#fff}
+#inventario .pl-nota{font-size:.8rem;color:var(--muted);margin:10px 0 0}
+#inventario .pl-aviso{font-size:.84rem;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#EFE6FA;color:#3D1F66}
+#inventario .pl-hasta{display:block;font-size:.74rem;color:var(--muted);font-weight:500}
+@media (max-width:900px){#inventario .pl-wrap{grid-template-columns:1fr}#inventario .pl-ficha{position:static}}
+</style>
+<script id="plano-js">
+/* Consulta de stock con plano por manzana, al estilo de los CRM inmobiliarios: el asesor ve de un vistazo qué lotes hay,
+   toca uno para ver su ficha, lo cotiza, lo bloquea 24 o 48 horas para su cliente (se libera solo al vencer) o lo separa.
+   Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof INV === "undefined" || typeof renderInv !== "function" || !document.getElementById("inventario")) return;
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const H = 3600e3, MAXB = 3, KEY = "vv-inv-vista";
+  const COL = {Disponible: "#E3F4EA", Separado: "#FFF1D6", Vendido: "#E6EBEF", Bloqueado: "#EFE6FA"};
+  const yo = () => (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || "";
+  const cuando = t => new Date(t).toLocaleString("es-PE", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+  const resta = t => { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${m} min`; };
+  const num = v => parseFloat(String(v).replace(/[^\d.]/g, "")) || 0;
+  let vista = "plano", sel = null; try { vista = localStorage.getItem(KEY) || "plano"; } catch (e) {}
+
+  // interfaz: selector Plano / Lista, leyenda y el plano con su ficha
+  const top = document.querySelector("#inventario .inv-top"), tabla = document.querySelector("#inventario .tbl.inv");
+  const bar = document.createElement("div"); bar.className = "pl-bar";
+  bar.innerHTML = `<div class="pl-vista" role="group" aria-label="Ver los lotes como"><button type="button" data-pv="plano">Plano</button><button type="button" data-pv="lista">Lista</button></div><div class="pl-ley" id="plLey"></div>`;
+  const wrap = document.createElement("div"); wrap.className = "pl-wrap"; wrap.id = "plWrap";
+  wrap.innerHTML = `<div class="pl-mapa" id="plMapa" role="region" aria-label="Plano de lotes por manzana"></div><aside class="pl-ficha" id="plFicha" aria-live="polite"></aside>`;
+  top.after(bar); bar.after(wrap);
+  const dl = document.createElement("datalist"); dl.id = "plClientes"; wrap.append(dl);
+
+  // bloqueos vencidos: el lote vuelve a quedar disponible
+  function vencer(){ const now = Date.now(), lib = [];
+    INV.forEach(l => { if (l.st === "Bloqueado" && l.bloq && l.bloq.hasta <= now) { l.st = "Disponible"; l.client = ""; delete l.bloq; lib.push(`${l.mz}-${l.lt}`); } });
+    if (lib.length) { invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(`Se venció el bloqueo y quedó disponible: ${lib.join(", ")}`); }
+    return lib; }
+
+  function ley(mine){ const disp = mine.filter(l => l.st === "Disponible");
+    document.getElementById("plLey").innerHTML = LST.map(s => `<span><i style="background:${COL[s]}"></i>${s}</span>`).join("")
+      + `<span>Valor disponible <b>${fmt(disp.reduce((a, l) => a + num(l.price), 0))}</b></span>`; }
+
+  function dibujar(){ const proj = document.getElementById("invProj").value, mine = INV.filter(l => l.proj === proj);
+    bar.querySelectorAll("[data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === vista)));
+    wrap.hidden = vista !== "plano"; if (tabla) tabla.style.display = vista === "plano" ? "none" : ""; ley(mine);
+    const mapa = document.getElementById("plMapa");
+    if (!mine.length) { mapa.innerHTML = `<div class="pl-vacio">Aún no hay lotes cargados para este proyecto. Créalos en «Crear lotes en bloque» o importa tu Excel.</div>`; sel = null; ficha(); return; }
+    const mz = {}; mine.forEach(l => (mz[normLot(l.mz)] = mz[normLot(l.mz)] || []).push(l));
+    mapa.innerHTML = Object.keys(mz).sort((a, b) => a.localeCompare(b, "es", {numeric: true})).map(k => { const ls = mz[k].sort((a, b) => num(a.lt) - num(b.lt) || String(a.lt).localeCompare(String(b.lt)));
+      return `<div class="pl-mz"><h4>Manzana ${E(k)} <span>${ls.length} lotes · ${ls.filter(l => l.st === "Disponible").length} disponibles</span></h4><div class="pl-g">`
+        + ls.map(l => `<button type="button" class="pl-l st-${E(l.st)}${invF !== "all" && l.st !== invF ? " fuera" : ""}" data-id="${E(l.id)}" aria-current="${l.id === sel}" aria-label="Manzana ${E(l.mz)} lote ${E(l.lt)}: ${E(l.st)}, ${E(l.area)} m², ${fmt(num(l.price))}">${E(l.lt)}${l.st === "Bloqueado" && l.bloq ? `<small>${resta(l.bloq.hasta)}</small>` : ""}</button>`).join("") + `</div></div>`; }).join("");
+    if (sel && !mine.some(l => l.id === sel)) sel = null; ficha(); }
+
+  function ficha(){ const f = document.getElementById("plFicha"), l = INV.find(x => x.id === sel);
+    if (!l) { f.innerHTML = `<h3>Toca un lote</h3><p class="pl-nota" style="margin:0">Verás su área, precio y estado, y podrás cotizarlo, bloquearlo para tu cliente o separarlo.</p>`; return; }
+    const m2 = num(l.area) ? num(l.price) / num(l.area) : 0, b = l.bloq;
+    dl.innerHTML = (typeof CLIENTS !== "undefined" ? CLIENTS : []).filter(c => c.stage !== "Descartado").map(c => `<option value="${E(c.name)}">`).join("");
+    const acc = {
+      Disponible: `<button type="button" class="pri" data-pa="cotizar">Cotizar</button><button type="button" data-pa="b24">Bloquear 24 h</button><button type="button" data-pa="b48">Bloquear 48 h</button><button type="button" data-pa="separar">Separar</button>`,
+      Bloqueado: `<button type="button" class="pri" data-pa="cotizar">Cotizar</button><button type="button" data-pa="separar">Separar</button>${b ? `<button type="button" data-pa="b24">Extender 24 h</button>` : ""}<button type="button" data-pa="liberar">Liberar</button>`,
+      Separado: `<button type="button" class="pri" data-pa="vender">Marcar vendido</button>${l.client ? `<button type="button" data-pa="cliente">Ver cliente</button>` : ""}<button type="button" data-pa="liberar">Liberar</button>`,
+      Vendido: l.client ? `<button type="button" data-pa="cliente">Ver cliente</button>` : ""}[l.st] || "";
+    f.innerHTML = `<h3>Manzana ${E(l.mz)} · Lote ${E(l.lt)}</h3><span class="pl-st st-${E(l.st)}">${E(l.st)}</span>
+      ${b && l.st === "Bloqueado" ? `<p class="pl-aviso">Bloqueado${b.por ? " por " + E(b.por) : ""} hasta el ${cuando(b.hasta)} (quedan ${resta(b.hasta)}). Se libera solo al vencer.</p>` : ""}
+      <dl><dt>Área</dt><dd>${E(l.area)} m²</dd><dt>Precio</dt><dd>${fmt(num(l.price))}</dd>${m2 ? `<dt>Precio por m²</dt><dd>${fmt(m2)}</dd>` : ""}<dt>Ubicación</dt><dd>${E(l.loc || "—")}</dd><dt>Cliente</dt><dd>${E(l.client || "—")}</dd></dl>
+      ${l.st === "Disponible" || l.st === "Bloqueado" ? `<label>Cliente<input id="plCli" list="plClientes" autocomplete="off" value="${E(l.client || "")}" placeholder="Nombre del cliente"></label>` : ""}
+      <div class="pl-acc">${acc}</div>${l.st === "Disponible" ? `<p class="pl-nota">Cada asesor puede tener hasta ${MAXB} lotes bloqueados a la vez.</p>` : ""}`; }
+
+  function guardar(l, msg){ invSave(); renderInv(); typeof pfLotCheck === "function" && pfLotCheck(); typeof toast === "function" && toast(msg); }
+  function accion(a){ const l = INV.find(x => x.id === sel); if (!l) return; const cli = ((document.getElementById("plCli") || {}).value || "").trim(), lote = `${l.mz}-${l.lt}`;
+    if (a === "cotizar") { const i = VIV.findIndex(v => v.name === l.proj); if (i >= 0) pf("Proj").value = i;
+      pf("Mz").value = l.mz; pf("Lt").value = l.lt; pf("Area").value = l.area; pf("Price").value = l.price; if (cli && pf("Name") && !pf("Name").value) pf("Name").value = cli; pfDirty();
+      if (window.VV_ESP && VV_ESP.ver("proforma")) {} else document.getElementById("proforma").scrollIntoView({behavior: "smooth"}); toast(`Lote ${lote} cargado en la proforma`); return; }
+    if (a === "b24" || a === "b48") { const por = yo() || cli;
+      if (!cli && !l.client) { toast("Escribe el cliente para el que bloqueas el lote"); document.getElementById("plCli").focus(); return; }
+      const mios = INV.filter(x => x !== l && x.st === "Bloqueado" && x.bloq && por && x.bloq.por === por).length;
+      if (l.st === "Disponible" && por && mios >= MAXB) { toast(`Ya tienes ${MAXB} lotes bloqueados. Libera uno antes de bloquear otro.`); return; }
+      const h = a === "b48" ? 48 : 24, desde = l.st === "Bloqueado" && l.bloq ? Math.max(l.bloq.hasta, Date.now()) : Date.now();
+      l.st = "Bloqueado"; l.client = cli || l.client; l.bloq = {hasta: desde + h * H, por: por, desde: Date.now()};
+      guardar(l, `Lote ${lote} bloqueado ${h} h para ${l.client}`); return; }
+    if (a === "separar") { if (!cli) { toast("Escribe el nombre del cliente que separa el lote"); document.getElementById("plCli").focus(); return; }
+      l.st = "Separado"; l.client = cli; delete l.bloq; guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
+    if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; guardar(l, `Lote ${lote} vendido`); return; }
+    if (a === "liberar") { if (l.st === "Separado" && !confirm(`El lote ${lote} está separado${l.client ? " por " + l.client : ""}. ¿Liberarlo de todos modos?`)) return;
+      l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }
+    if (a === "cliente") { if (window.VV_ESP) VV_ESP.ver("clientes"); const s = document.getElementById("crmSearch"); if (s) { s.value = l.client; s.dispatchEvent(new Event("input", {bubbles: true})); } } }
+
+  // el plano se redibuja cada vez que cambia el inventario
+  const base = renderInv;
+  renderInv = function(){ base.apply(this, arguments);
+    document.querySelectorAll("#invBody tr[data-id]").forEach(tr => { const l = INV.find(x => x.id === tr.dataset.id); if (l && l.st === "Bloqueado" && l.bloq) { const td = tr.children[6]; if (td) td.insertAdjacentHTML("beforeend", `<span class="pl-hasta">hasta ${cuando(l.bloq.hasta)}${l.bloq.por ? " · " + E(l.bloq.por) : ""}</span>`); } });
+    dibujar(); };
+  // si en la lista se cambia el estado a mano, se quita el vencimiento del bloqueo
+  document.getElementById("invBody").addEventListener("change", e => { const s = e.target.closest("[data-st]"); if (!s) return; const l = INV.find(x => x.id === s.closest("tr").dataset.id); if (l && l.st !== "Bloqueado" && l.bloq) { delete l.bloq; invSave(); renderInv(); } });
+  bar.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; vista = b.dataset.pv; try { localStorage.setItem(KEY, vista); } catch (err) {} dibujar(); });
+  wrap.addEventListener("click", e => { const b = e.target.closest(".pl-l"); if (b) { sel = b.dataset.id; dibujar(); if (matchMedia("(max-width:900px)").matches) document.getElementById("plFicha").scrollIntoView({block: "nearest", behavior: "smooth"}); return; }
+    const a = e.target.closest("[data-pa]"); if (a) accion(a.dataset.pa); });
+  // Agenda y alertas: lotes bloqueados que vencen en menos de 24 horas
+  const hoyL = document.getElementById("hoyList");
+  if (typeof renderHoy === "function" && hoyL) { const baseH = renderHoy;
+    renderHoy = function(){ baseH.apply(this, arguments); const L = INV.filter(l => l.st === "Bloqueado" && l.bloq && l.bloq.hasta - Date.now() < 24 * H).sort((a, b) => a.bloq.hasta - b.bloq.hasta); if (!L.length) return;
+      if (hoyL.querySelector(".hoy-ok")) hoyL.innerHTML = "";
+      hoyL.insertAdjacentHTML("beforeend", `<h3 class="hoy-g">Lotes bloqueados por vencer (${L.length})</h3>` + L.map(l => `<div class="hoy-it" data-k="bl" data-id="${E(l.id)}"><div class="tx"><b>${E(l.proj)} · Mz ${E(l.mz)} lote ${E(l.lt)}</b><span>${E(l.client || "Sin cliente")}${l.bloq.por ? " · bloqueó " + E(l.bloq.por) : ""}</span></div><span class="tg late">Vence en ${resta(l.bloq.hasta)}</span><div class="crm-acts"><button type="button" data-pb="ext">Extender 24 h</button><button type="button" data-pb="ver">Ver en el plano</button></div></div>`).join("")); };
+    hoyL.addEventListener("click", e => { const b = e.target.closest("[data-pb]"); if (!b) return; const l = INV.find(x => x.id === b.closest("[data-id]").dataset.id); if (!l) return;
+      if (b.dataset.pb === "ext" && l.bloq) { l.bloq.hasta = Math.max(l.bloq.hasta, Date.now()) + 24 * H; invSave(); renderInv(); renderHoy(); toast(`Bloqueo del lote ${l.mz}-${l.lt} extendido hasta el ${cuando(l.bloq.hasta)}`); }
+      if (b.dataset.pb === "ver") { const pj = document.getElementById("invProj"); pj.value = l.proj; vista = "plano"; sel = l.id; if (window.VV_ESP) VV_ESP.ver("inventario"); renderInv(); document.getElementById("plFicha").scrollIntoView({block: "nearest"}); } });
+    const baseR = renderInv; renderInv = function(){ baseR.apply(this, arguments); if (window.hoyReady) renderHoy(); }; }
+  window.vvPlano = {vencer, dibujar, elegir: id => { sel = id; dibujar(); }, MAXB};
+  vencer(); renderInv(); setInterval(() => { if (!vencer().length && vista === "plano" && INV.some(l => l.bloq)) dibujar(); }, 60e3);
+})();
+</script>
+<style id="kyc-css">
+/* Debida diligencia del cliente al separar (prevención de lavado de activos) */
+#kycBox{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+#kycBox h4{margin:0 0 4px;font-size:.95rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#kycBox h4 span{font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:999px;background:#FFF1D6;color:#5A3500}#kycBox h4 span.ok{background:#E3F4EA;color:#0F4D2E}
+#kycBox > p{margin:0 0 10px;font-size:.82rem;color:var(--muted)}
+#kycBox .kyc-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#kycBox .kyc-g label{font-size:.82rem;color:var(--muted)}
+#kycBox .kyc-g input:not([type=checkbox]),#kycBox .kyc-g select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#kycBox .kyc-ck{display:flex;gap:10px;align-items:center;grid-column:1/-1;font-size:.88rem;color:var(--ink);min-height:44px}
+#kycBox .kyc-ck input{width:22px;height:22px;flex:none}
+#kycBox .kyc-av{grid-column:1/-1;margin:0;padding:8px 10px;border-radius:8px;background:#FFF1D6;color:#5A3D00;font-size:.84rem}
+@media (max-width:700px){#kycBox .kyc-g{grid-template-columns:1fr}}
+</style>
+<script id="kyc-js">
+/* Antes de emitir la constancia de separación el asesor registra la debida diligencia del cliente: documento verificado con el original,
+   ocupación, origen de los fondos y si es persona expuesta políticamente (PEP). Si es PEP, la separación necesita el visto bueno de gerencia.
+   Queda guardado en la separación y en la ficha del cliente. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof sepIssue !== "function" || !document.getElementById("sepObs")) return;
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const FONDOS = ["Sueldo o ingresos del trabajo", "Ahorros propios", "Negocio propio", "Venta de otro inmueble o bien", "Préstamo o crédito bancario", "Herencia o donación", "Remesas del exterior", "Otro"];
+  const box = document.createElement("div"); box.id = "kycBox"; box.setAttribute("role", "group"); box.setAttribute("aria-labelledby", "kycT");
+  box.innerHTML = `<h4 id="kycT">Debida diligencia del cliente <span id="kycEst">Pendiente</span></h4><p>Obligatoria para emitir la constancia (prevención de lavado de activos).</p>
+    <div class="kyc-g">
+      <label>N° de DNI / CE / pasaporte<input id="kycDoc" autocomplete="off" inputmode="text"></label>
+      <label>Ocupación o actividad<input id="kycOcu" autocomplete="off" placeholder="Ej. docente, comerciante"></label>
+      <label>Origen de los fondos<select id="kycFon"><option value="">Elige una opción</option>${FONDOS.map(f => `<option>${f}</option>`).join("")}</select></label>
+      <label>¿Es persona expuesta políticamente (PEP) o familiar de una?<select id="kycPep"><option value="">Elige una opción</option><option>No</option><option>Sí</option></select></label>
+      <label class="kyc-ck"><input type="checkbox" id="kycVer"> Verifiqué el documento original del cliente</label>
+      <label class="kyc-ck" id="kycApW" hidden><input type="checkbox" id="kycAp"> Gerencia aprobó la separación (cliente PEP)</label>
+      <p class="kyc-av" id="kycEf" hidden>Pago en efectivo: confirma el origen del dinero y deja constancia en observaciones.</p>
+    </div>`;
+  document.getElementById("sepObs").closest("label").after(box);
+  const $k = id => document.getElementById(id);
+  const datos = () => ({doc: $k("kycDoc").value.trim(), ocupacion: $k("kycOcu").value.trim(), fondos: $k("kycFon").value, pep: $k("kycPep").value, verificado: $k("kycVer").checked, aprobado: $k("kycPep").value === "Sí" ? $k("kycAp").checked : null});
+  const falta = () => { const d = datos(); return !d.doc ? ["kycDoc", "Escribe el N° de documento del cliente"] : !d.verificado ? ["kycVer", "Confirma que verificaste el documento original"] : !d.ocupacion ? ["kycOcu", "Escribe la ocupación del cliente"]
+    : !d.fondos ? ["kycFon", "Indica el origen de los fondos"] : !d.pep ? ["kycPep", "Indica si el cliente es PEP"] : d.pep === "Sí" && !d.aprobado ? ["kycAp", "Un cliente PEP necesita el visto bueno de gerencia"] : null; };
+  const cliente = () => { const r = PFLOG.find(x => x.no === $k("sepPf").value); return r && CLIENTS.find(x => x.name && r.name && x.name.toLowerCase() === r.name.toLowerCase()); };
+  function estado(){ const f = falta(); $k("kycEst").textContent = f ? "Pendiente" : "Completa"; $k("kycEst").className = f ? "" : "ok";
+    $k("kycApW").hidden = $k("kycPep").value !== "Sí"; $k("kycEf").hidden = !/Efectivo/i.test($k("sepPay").value); }
+  let ult = null;
+  function llenar(){ const no = $k("sepPf").value; if (no === ult) return; ult = no; const r = PFLOG.find(x => x.no === no), c = cliente(), k = (c && c.kyc) || {};
+    $k("kycDoc").value = k.doc || (r && r.dni) || (c && c.dni) || ""; $k("kycOcu").value = k.ocupacion || ""; $k("kycFon").value = k.fondos || ""; $k("kycPep").value = k.pep || "";
+    $k("kycVer").checked = !!k.verificado; $k("kycAp").checked = !!k.aprobado; estado(); }
+  box.addEventListener("focusin", llenar); box.addEventListener("input", estado); box.addEventListener("change", estado);
+  ["sepPf", "sepPay"].forEach(id => $k(id).addEventListener("change", () => { llenar(); estado(); }));
+  const base = sepIssue;
+  sepIssue = function(){ if (sepIssued) return base.apply(this, arguments); llenar(); const f = falta();
+    if (f) { const el = $k(f[0]); el.scrollIntoView({block: "center"}); el.focus(); typeof toast === "function" && toast(f[1]); return null; }
+    const no = base.apply(this, arguments); if (!no) return no;
+    const d = Object.assign(datos(), {fecha: new Date().toISOString().slice(0, 10)}), s = SEPS.find(x => x.no === no);
+    if (s) { s.kyc = d; try { localStorage.setItem(SEP_KEY, JSON.stringify(SEPS)); } catch (e) {} }
+    const c = cliente(); if (c) { c.kyc = d; if (!c.dni) c.dni = d.doc; crmSave(); }
+    return no; };
+  llenar(); estado();
+  window.vvKyc = {falta, datos, llenar};
+})();
+</script>
+<!--plano-end-->

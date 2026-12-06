@@ -9,6 +9,12 @@
 .hx .hx-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.hx .hx-k div{background:#F3F7FA;border-radius:12px;padding:10px}.hx .hx-k b{display:block;font-size:1.05rem}.hx .hx-k span{font-size:.74rem;color:#4E6478}
 .hx .hx-x{float:right;min-width:44px;min-height:44px;border-radius:50%;border:1px solid #DCE5EC;background:#fff;font-size:1.2rem;cursor:pointer}
 .hx .hx-add{display:flex;gap:8px;margin-top:6px}.hx .hx-add input{flex:1;font:inherit;font-size:15px;min-height:44px;padding:6px 12px;border:1px solid #DCE5EC;border-radius:10px}
+.hx .hx-act{border:1px solid #DCE5EC;border-radius:14px;padding:12px;background:#F8FBFD}.hx .hx-act h4{margin:0 0 8px;font-size:.92rem}
+.hx .hx-tipos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.hx .hx-tipos button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid #C9D6E0;background:#fff;color:#0B2236;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.hx .hx-tipos button[aria-pressed="true"]{background:#0A3856;border-color:#0A3856;color:#fff}
+.hx .hx-fila{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.hx .hx-fila label{font-size:.78rem;color:#4E6478}
+.hx .hx-fila select,.hx .hx-fila input{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid #DCE5EC;border-radius:10px;background:#fff;color:#0B2236}
+@media (max-width:520px){.hx .hx-fila{grid-template-columns:1fr}}
 .hx .hx-add button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#0A3856;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 </style>
 <script id="crm-hist">
@@ -41,7 +47,7 @@
     const push = (d, t, s, col) => { if (d) ev.push({d: String(d), t, s, col}); };
     push(c.created, "Llegó como cliente", [c.src && "Origen: " + c.src, c.proj, c.plazo && "Plazo: " + c.plazo, c.pago && "Pago: " + c.pago].filter(Boolean).join(" · "), "#1F6FAE");
     if (c.ts && c.firstTs) { const m = Math.round((c.firstTs - c.ts) / 6e4); push(new Date(c.firstTs).toISOString(), "Primer contacto", m < 60 ? `Respondido en ${m} min` : `Respondido en ${(m / 60).toFixed(1)} h`, m <= 60 ? "#1F8A4C" : "#C9820F"); }
-    (c.hist || []).forEach(h => push(h.d, h.t, "", /Etapa/.test(h.t) ? "#0A3856" : /Nota/.test(h.t) ? "#5B4FC4" : "#17733F"));
+    (c.hist || []).forEach(h => push(h.d, h.t, h.por ? "por " + h.por : "", /Etapa/.test(h.t) ? "#0A3856" : /Nota/.test(h.t) ? "#5B4FC4" : /No contestó|No interesado/.test(h.t) ? "#C0392B" : /^Llamada|^WhatsApp|^Correo/.test(h.t) ? "#1F6FAE" : "#17733F"));
     P.filter(r => mismo(r.phone, c.phone) || (nom(r.name) && nom(r.name) === nom(c.name))).forEach(r => push(r.at, "Proforma " + r.no, `${r.projName}${r.mz || r.lt ? " · Mz " + r.mz + " Lt " + r.lt : ""} · S/ ${Math.round(r.net || 0).toLocaleString("es-PE")}${r.term ? ` · ${r.term} cuotas` : " al contado"}`, "#1F6FAE"));
     S.filter(x => nom(x.name) === nom(c.name)).forEach(x => push(x.at, "Separación " + x.no, `S/ ${Math.round(x.amt || 0).toLocaleString("es-PE")} · ${x.pay || ""} · firma hasta ${x.lim || "—"}`, "#C9820F"));
     V.filter(v => mismo(v.phone, c.phone) || nom(v.name) === nom(c.name)).forEach(v => push(v.date, "Visita " + ({prog: "programada", ok: "realizada", no: "no asistió"}[v.st] || v.st || ""), `${v.proj} · ${v.time || ""} · ${v.meet || ""}`, v.st === "ok" ? "#1F8A4C" : v.st === "no" ? "#C0392B" : "#5B4FC4"));
@@ -50,17 +56,28 @@
     if (c.notes) push(c.stageAt || c.created, "Notas del asesor", c.notes, "#5B4FC4");
     return ev.sort((a, b) => b.d.localeCompare(a.d)); }
   const fecha = d => { const x = new Date(d.length === 10 ? d + "T12:00" : d); return isNaN(x) ? d : x.toLocaleString("es-PE", {day: "2-digit", month: "short", year: "numeric", ...(d.length > 10 ? {hour: "2-digit", minute: "2-digit"} : {})}); };
+  const TIPOS = ["Llamada", "WhatsApp", "Visita", "Reunión", "Correo", "Nota"], RES = ["Contestó", "No contestó", "Interesado", "Pidió más información", "Agendó visita", "Lo está pensando", "No interesado"];
+  // actividades registradas (llamadas, WhatsApp, visitas...) de los últimos días, para contar el trabajo de cada asesor
+  window.vvActividades = (dias = 7) => { const lim = new Date(Date.now() - dias * 864e5).toISOString(), out = []; CLIENTS.forEach(c => (c.hist || []).forEach(h => { if (h.tipo && h.tipo !== "Nota" && h.d >= lim) out.push({cliente: c.name, id: c.id, tipo: h.tipo, res: h.res, d: h.d, por: h.por || c.adv || ""}); })); return out; };
   window.vvEventos = eventos;   // la ficha 360 del tablero usa el mismo historial
   function abrir(c) { actual = c; const ev = eventos(c), pf = ev.filter(e => /^Proforma/.test(e.t)).length, pagos = ev.filter(e => /^Pago/.test(e.t)).length;
     const dias = c.created ? Math.max(0, Math.round((Date.now() - new Date(c.created + "T12:00")) / 864e5)) : "—";
     box.innerHTML = `<button type="button" class="hx-x" aria-label="Cerrar">×</button><h3 id="hxT">${esc(c.name)}</h3><p class="hx-sub">${esc(c.stage)} · ${esc(c.proj || "")}${c.phone ? " · " + esc(c.phone) : ""}</p>
       <div class="hx-k"><div><b>${dias}</b><span>días como cliente</span></div><div><b>${pf}</b><span>proformas</span></div><div><b>${pagos}</b><span>cuotas pagadas</span></div></div>
-      <div class="hx-add"><input id="hxNota" maxlength="300" placeholder="Agregar una nota (llamada, acuerdo, objeción…)" aria-label="Nueva nota"><button type="button" id="hxAdd">Agregar</button></div>
+      <div class="hx-act" role="group" aria-labelledby="hxAT"><h4 id="hxAT">Registrar actividad</h4>
+        <div class="hx-tipos" role="group" aria-label="Tipo de actividad">${TIPOS.map((t, i) => `<button type="button" data-tipo="${t}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div>
+        <div class="hx-fila"><label>Resultado<select id="hxRes">${RES.map(r => `<option>${r}</option>`).join("")}</select></label><label>Próximo contacto<input id="hxProx" type="date" value="${esc(c.next || "")}"></label></div>
+        <div class="hx-add"><input id="hxNota" maxlength="300" placeholder="Qué se habló, acuerdos u objeciones (opcional)" aria-label="Detalle de la actividad"><button type="button" id="hxAdd">Guardar</button></div></div>
       <h4 style="margin:16px 0 10px">Historial</h4><ol>${ev.map(e => `<li style="--c:${e.col}"><b>${esc(e.t)}</b><span>${esc(fecha(e.d))}${e.s ? " · " + esc(e.s) : ""}</span></li>`).join("") || "<li><b>Sin actividad registrada</b></li>"}</ol>`;
     bk.classList.add("on"); box.querySelector("#hxNota").focus(); }
   const cerrar = () => { bk.classList.remove("on"); actual = null; if (volver) volver.focus(); };
   bk.addEventListener("click", e => { if (e.target === bk || e.target.closest(".hx-x")) cerrar();
-    if (e.target.id === "hxAdd") { const t = box.querySelector("#hxNota").value.trim(); if (!t || !actual) return; add(actual, "Nota: " + t); try { crmSave(); } catch (x) {} abrir(actual); toast("Nota guardada"); } });
+    const tb = e.target.closest("[data-tipo]"); if (tb) { box.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", String(b === tb))); return; }
+    if (e.target.id === "hxAdd") { if (!actual) return; const t = box.querySelector("#hxNota").value.trim(), tipo = (box.querySelector('[data-tipo][aria-pressed="true"]') || {}).dataset?.tipo || "Nota", res = box.querySelector("#hxRes").value, prox = box.querySelector("#hxProx").value;
+      if (tipo === "Nota" && !t) { box.querySelector("#hxNota").focus(); return; }
+      add(actual, tipo === "Nota" ? "Nota: " + t : `${tipo} · ${res}${t ? ": " + t : ""}`); const h = actual.hist[actual.hist.length - 1]; h.tipo = tipo; if (tipo !== "Nota") h.res = res; h.por = (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || actual.adv || "";
+      if (prox && prox !== actual.next) { actual.next = prox; add(actual, "Próximo contacto: " + prox); }
+      try { crmSave(); } catch (x) {} typeof renderCrm === "function" && renderCrm(); abrir(actual); toast(tipo === "Nota" ? "Nota guardada" : "Actividad registrada"); } });
   addEventListener("keydown", e => { if (!bk.classList.contains("on")) return; if (e.key === "Escape") cerrar(); if (e.key === "Enter" && e.target.id === "hxNota") box.querySelector("#hxAdd").click(); });
   // botón Historial en cada ficha
   const poner = () => document.querySelectorAll("#crmList .crm-item[data-id] .crm-acts").forEach(a => { if (a.querySelector("[data-hx]")) return; const b = document.createElement("button"); b.type = "button"; b.dataset.hx = "1"; b.textContent = "Historial"; a.insertBefore(b, a.querySelector('[data-a="edit"]') || null); });
