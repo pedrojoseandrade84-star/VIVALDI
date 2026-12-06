@@ -25,6 +25,8 @@ def foto(m):
 
 ORIG = '<option value="">Elegir</option>' + ''.join(f'<option>{o}</option>' for o in ["Facebook", "Instagram", "TikTok", "Google", "Página web", "WhatsApp", "Asesor virtual 24/7", "Referido", "Portal inmobiliario", "Valla o panel", "Auto rotulado", "Feria o evento", "Visita a oficina", "Llamada", "Otro"])
 CAMBIOS = [
+  ('const se = SEPS.filter(x => x.lim && x.lim <= in3 && !COB.some(k => k.pf === x.pf))',
+   'const se = SEPS.filter(x => x.lim && x.lim <= in3 && !x.liberada && !COB.some(k => k.pf === x.pf))'),
   ('<label class="inp">Celular<input id="cPhone" type="tel" inputmode="tel" placeholder="9XX XXX XXX"></label>',
    '<label class="inp">Celular<input id="cPhone" type="tel" inputmode="tel" placeholder="9XX XXX XXX"></label><label class="inp">DNI<input id="cDni" inputmode="numeric" maxlength="12" placeholder="8 dígitos"></label><label class="inp">Correo<input id="cMail" type="email" placeholder="nombre@correo.com"></label><label class="inp">Cómo se enteró<select id="cSrc">' + ORIG + '</select></label>'),
   ('budget:+$("cBudget").value || 0, notes:$("cNotes").value.trim()};',

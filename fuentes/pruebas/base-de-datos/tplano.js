@@ -94,6 +94,13 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
     ok(await p.evaluate(n => SEPS.length === n + 1 && SEPS[0].kyc && SEPS[0].kyc.fondos === 'Ahorros propios' && SEPS[0].kyc.pep === 'Sí' && SEPS[0].kyc.verificado && JSON.parse(localStorage.getItem('vivaldi-separaciones-v1'))[0].kyc, n0), 'la separación guarda la debida diligencia');
     await p.selectOption('#sepPay', 'Efectivo en oficina'); ok(await p.isVisible('#kycEf'), 'pago en efectivo: aviso para confirmar el origen del dinero'); }
   else ok(false, 'hay proformas para separar');
+  // separación vencida sin contrato: liberar el lote desde la agenda
+  await p.evaluate(() => { const proj = document.getElementById('invProj').value, l = INV.find(l => l.id === 'pz2'); l.st = 'Separado'; l.client = 'Sep Vencida'; delete l.bloq; invSave();
+    PFLOG.unshift({no: 'PF-T-1', name: 'Sep Vencida', projName: proj, mz: 'Z', lt: '2', area: 120, net: 48000, at: '2026-11-01'}); SEPS.unshift({no: 'SEP-T-1', pf: 'PF-T-1', at: '2026-11-01', amt: 1000, lim: '2026-11-08', name: 'Sep Vencida'}); renderHoy(); VV_ESP.ver('hoy'); });
+  await p.waitForTimeout(200);
+  ok(await p.isVisible('#hoyList [data-id="SEP-T-1"] [data-pb="libsep"]'), 'agenda: separación vencida ofrece «Liberar lote»');
+  await p.click('#hoyList [data-id="SEP-T-1"] [data-pb="libsep"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => INV.find(l => l.id === 'pz2').st === 'Disponible' && SEPS.find(x => x.no === 'SEP-T-1').liberada && !document.querySelector('#hoyList [data-id="SEP-T-1"]')), 'liberar: el lote vuelve a disponible y la separación sale de la agenda');
   // tablero: actividad del equipo en los últimos 7 días
   await p.evaluate(() => { const d = new Date().toISOString(), c = CLIENTS[0], c2 = CLIENTS[1];
     c.hist = (c.hist || []).concat([{d, t: 'Llamada · Interesado', tipo: 'Llamada', res: 'Interesado', por: 'Equipo Prueba'}, {d, t: 'Visita · Agendó visita', tipo: 'Visita', res: 'Agendó visita', por: 'Equipo Prueba'}]);

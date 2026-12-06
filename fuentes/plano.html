@@ -171,9 +171,18 @@
   // Agenda y alertas: lotes bloqueados que vencen en menos de 24 horas
   const hoyL = document.getElementById("hoyList");
   if (typeof renderHoy === "function" && hoyL) { const baseH = renderHoy;
-    renderHoy = function(){ baseH.apply(this, arguments); const L = INV.filter(l => l.st === "Bloqueado" && l.bloq && l.bloq.hasta - Date.now() < 24 * H).sort((a, b) => a.bloq.hasta - b.bloq.hasta); if (!L.length) return;
-      if (hoyL.querySelector(".hoy-ok")) hoyL.innerHTML = "";
+    renderHoy = function(){ baseH.apply(this, arguments); const L = INV.filter(l => l.st === "Bloqueado" && l.bloq && l.bloq.hasta - Date.now() < 24 * H).sort((a, b) => a.bloq.hasta - b.bloq.hasta);
+      hoyL.querySelectorAll('.hoy-it[data-k="se"]').forEach(it => { if (!it.querySelector(".tg.late") || it.querySelector('[data-pb="libsep"]')) return; it.querySelector(".crm-acts").insertAdjacentHTML("beforeend", `<button type="button" data-pb="libsep">Liberar lote</button>`); });
+      if (!L.length) return; if (hoyL.querySelector(".hoy-ok")) hoyL.innerHTML = "";
       hoyL.insertAdjacentHTML("beforeend", `<h3 class="hoy-g">Lotes bloqueados por vencer (${L.length})</h3>` + L.map(l => `<div class="hoy-it" data-k="bl" data-id="${E(l.id)}"><div class="tx"><b>${E(l.proj)} · Mz ${E(l.mz)} lote ${E(l.lt)}</b><span>${E(l.client || "Sin cliente")}${l.bloq.por ? " · bloqueó " + E(l.bloq.por) : ""}</span></div><span class="tg late">Vence en ${resta(l.bloq.hasta)}</span><div class="crm-acts"><button type="button" data-pb="ext">Extender 24 h</button><button type="button" data-pb="ver">Ver en el plano</button></div></div>`).join("")); };
+    hoyL.addEventListener("click", e => { const b = e.target.closest('[data-pb="libsep"]'); if (!b) return; e.stopPropagation(); const x = SEPS.find(s => s.no === b.closest("[data-id]").dataset.id); if (!x) return;
+      const r = typeof PFLOG !== "undefined" ? PFLOG.find(p => p.no === x.pf) : null, l = r ? findLot(r.projName, r.mz, r.lt) : null;
+      if (!confirm(`La separación ${x.no} de ${x.name || "este cliente"} venció sin firmar contrato. ¿Liberar ${l ? "el lote " + l.mz + "-" + l.lt : "la separación"}?`)) return;
+      x.liberada = new Date().toISOString().slice(0, 10); try { localStorage.setItem(SEP_KEY, JSON.stringify(SEPS)); } catch (err) {}
+      if (l && l.st === "Separado") { l.st = "Disponible"; l.client = ""; delete l.bloq; invSave(); }
+      const c = typeof CLIENTS !== "undefined" && x.name ? CLIENTS.find(k => k.name && k.name.toLowerCase() === x.name.toLowerCase()) : null;
+      if (c) { c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: `Separación ${x.no} vencida: ${l ? "lote " + l.mz + "-" + l.lt + " liberado" : "liberada"}`}]); if (c.stage === "Separado") c.stage = "Contactado"; crmSave(); typeof renderCrm === "function" && renderCrm(); }
+      renderInv(); renderHoy(); toast(l ? `Lote ${l.mz}-${l.lt} liberado: vuelve a estar disponible` : `Separación ${x.no} liberada`); }, true);
     hoyL.addEventListener("click", e => { const b = e.target.closest("[data-pb]"); if (!b) return; const l = INV.find(x => x.id === b.closest("[data-id]").dataset.id); if (!l) return;
       if (b.dataset.pb === "ext" && l.bloq) { l.bloq.hasta = Math.max(l.bloq.hasta, Date.now()) + 24 * H; invSave(); renderInv(); renderHoy(); toast(`Bloqueo del lote ${l.mz}-${l.lt} extendido hasta el ${cuando(l.bloq.hasta)}`); }
       if (b.dataset.pb === "ver") { const pj = document.getElementById("invProj"); pj.value = l.proj; vista = "plano"; sel = l.id; if (window.VV_ESP) VV_ESP.ver("inventario"); renderInv(); document.getElementById("plFicha").scrollIntoView({block: "nearest"}); } });
