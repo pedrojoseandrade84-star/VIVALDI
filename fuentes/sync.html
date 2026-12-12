@@ -19,6 +19,8 @@
   <div id="nubeLogin"><label>Correo<input id="nubeMail" type="email" autocomplete="username" inputmode="email"></label><label style="margin-top:8px">Contraseña<input id="nubePass" type="password" autocomplete="current-password"></label></div>
   <div id="nubeMsg" role="status"></div>
   <div class="row"><button class="pri" type="button" id="nubeGo">Entrar</button><button type="button" id="nubeSync" hidden>Sincronizar ahora</button><button type="button" id="nubeOut" hidden>Cerrar sesión</button><button type="button" id="nubeX">Cerrar</button></div>
+  <details id="nubeClave" hidden><summary>Cambiar mi contraseña</summary><label>Nueva contraseña<input id="nubeP1" type="password" autocomplete="new-password" minlength="12"></label><label style="margin-top:8px">Repetir la nueva contraseña<input id="nubeP2" type="password" autocomplete="new-password" minlength="12"></label>
+    <p style="font-size:.8rem;margin:6px 0 0">Mínimo 12 caracteres, con mayúsculas, minúsculas y números. No uses la misma de tu correo.</p><div class="row" style="margin-top:8px"><button type="button" id="nubeP">Guardar contraseña</button></div></details>
   <details><summary>Servidor (solo administrador)</summary><label>URL del proyecto<input id="nubeUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label><label style="margin-top:8px">Clave pública (anon)<input id="nubeKey" autocomplete="off"></label><div class="row" style="margin-top:8px"><button type="button" id="nubeSave">Guardar servidor</button></div></details>
 </div></div>
 <script id="growth-sync">
@@ -36,7 +38,8 @@
     set: a => { quiet(() => L.set(ls, JSON.stringify(a))); aviso(ls); }}; }
   function objeto(ls, shared) { return {ls, shared: !!shared, local: true, key: r => r && r.k != null ? String(r.k) : "", get: () => Object.entries(leerLS(ls, {})).map(([k, v]) => ({k, v})),
     set: a => { quiet(() => L.set(ls, JSON.stringify(Object.fromEntries(a.map(x => [x.k, x.v]))))); aviso(ls); }}; }
-  const cfg = () => { try { return Object.assign({}, SERVIDOR, JSON.parse(L.get("nube-config") || "{}")); } catch (e) { return SERVIDOR; } };
+  // en el servidor interno, nginx agrega vivaldi-config.js con la dirección y la clave pública (anon): nadie tiene que escribirlas
+  const cfg = () => { const base = window.VV_BASE && window.VV_BASE.url ? {url: window.VV_BASE.url, key: window.VV_BASE.key} : {}; try { return Object.assign({}, SERVIDOR, base, JSON.parse(L.get("nube-config") || "{}")); } catch (e) { return Object.assign({}, SERVIDOR, base); } };
   let ses = null; try { ses = JSON.parse(L.get("nube-sesion") || "null"); } catch (e) {}
   const COLS = {
     clientes:     {ls: "vivaldi-clientes-v1",     key: r => r.id,                      get: () => CLIENTS, set: a => { CLIENTS = a; }},
@@ -221,12 +224,18 @@
 
   // interfaz
   const dlg = $q("#nubeDlg"), view = () => {
-    const on = !!ses; $q("#nubeLogin").hidden = on; $q("#nubeGo").hidden = on; $q("#nubeSync").hidden = !on; $q("#nubeOut").hidden = !on;
+    const on = !!ses; $q("#nubeLogin").hidden = on; $q("#nubeGo").hidden = on; $q("#nubeSync").hidden = !on; $q("#nubeOut").hidden = !on; $q("#nubeClave").hidden = !on;
     const c = cfg(); $q("#nubeUrl").value = c.url || ""; $q("#nubeKey").value = c.key || "";
     if (!on) msg(c.url ? "" : "Falta configurar el servidor (lo hace el administrador una sola vez).");
   };
   btn.addEventListener("click", () => { view(); dlg.hidden = false; });
   $q("#nubeX").addEventListener("click", () => dlg.hidden = true);
+  // cambiar la contraseña inicial (la entrega gerencia) por una propia
+  $q("#nubeP").addEventListener("click", async () => { const a = $q("#nubeP1").value, b = $q("#nubeP2").value;
+    if (a !== b) return msg("Las dos contraseñas no coinciden.");
+    if (a.length < 12 || !/[a-z]/.test(a) || !/[A-Z]/.test(a) || !/\d/.test(a)) return msg("La contraseña debe tener 12 caracteres o más, con mayúsculas, minúsculas y números.");
+    try { await api("/auth/v1/user", {method: "PUT", body: JSON.stringify({password: a})}); $q("#nubeP1").value = $q("#nubeP2").value = ""; msg("Contraseña cambiada. Úsala desde el próximo ingreso."); }
+    catch (e) { msg("No se pudo cambiar: " + (e.message || e)); } });
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.hidden = true; });
   $q("#nubeSave").addEventListener("click", () => { L.set("nube-config", JSON.stringify({url: $q("#nubeUrl").value.trim(), key: $q("#nubeKey").value.trim()})); msg("Servidor guardado."); });
   $q("#nubeGo").addEventListener("click", async () => {

@@ -34,6 +34,9 @@ http.createServer((req, res) => {
     const tok = (req.headers.authorization || "").replace("Bearer ", ""); let uid = TOK[tok];
     if (!uid && (!tok || tok === KEY)) uid = "anon"; if (req.headers.apikey === SKEY && tok === SKEY) uid = "service";
     if (EXPIRE_NEXT && uid) { EXPIRE_NEXT = false; delete TOK[tok]; uid = null; }
+    // como GoTrue: el usuario con sesión cambia su contraseña (mínimo 12 caracteres, como en el servidor interno)
+    if (u.pathname === "/auth/v1/user" && req.method === "PUT") { if (!uid || uid === "anon" || uid === "service") return send(res, 401, {msg: "No autorizado"}); const b = JSON.parse(body || "{}");
+      if (String(b.password || "").length < 12) return send(res, 422, {msg: "Password should be at least 12 characters."}); const e = MAIL[uid]; if (USERS[e]) USERS[e].pass = b.password; return send(res, 200, {id: uid, email: e}); }
     if (!uid) return send(res, 401, {message: "JWT expired"});
     if (req.headers.apikey === SKEY && tok === SKEY) uid = "service";
     const rpc = u.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/);
