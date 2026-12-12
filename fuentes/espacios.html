@@ -86,7 +86,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
-      ["Administración", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"]], true]]}
+      ["Administración", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"], ["palabras", "Banco de palabras clave"]], true]]}
   };
   // nombres anteriores de los espacios (enlaces guardados)
   const ALIAS = {asesor: "ventas", marketing: "analitica"};
@@ -234,7 +234,10 @@ body[data-esp] #vvFiltro.on{display:flex}
     render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); document.dispatchEvent(new Event("vv:espacio")); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
   }
   function cambiar(k) { k = ALIAS[k] || k; if (!ESP[k] || !permitidos().includes(k)) return; esp = k; try { localStorage.setItem("vivaldi-espacio", k); } catch (e) {} aplicar(); scrollTo({top: 0}); (typeof toast === "function") && toast(ESP[k].t); }
-  window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(permitidos().map(k => [k, ESP[k].n])), nombre: () => ESP[esp].t, yo, render};
+  window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(permitidos().map(k => [k, ESP[k].n])), nombre: () => ESP[esp].t, yo, render,
+    // todos los módulos con su nombre y en qué áreas están (para el banco de palabras y el asistente)
+    destinos: () => { const m = {}; Object.entries(ESP).forEach(([k, e]) => e.grupos.forEach(g => g[1].forEach(([id, t]) => { (m[id] = m[id] || {id, t, areas: []}).areas.push(k); }))); return Object.values(m); },
+    puede: id => permitidas().has(id)};
   const r0 = rolNube(); if (r0) esp = r0;
   document.addEventListener("vivaldi:datos", () => { const r = rolNube(); if (r && !permitidos().includes(esp)) esp = r; else if (r && !window.__espInit) { esp = r; } window.__espInit = true; aplicar(); });
   addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") { opcionesF(); render(); } });

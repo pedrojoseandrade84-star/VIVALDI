@@ -8601,6 +8601,160 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--tareas-end-->
+<!--palabras-start-->
+<style id="palabras-css">
+#palabras .pw-prueba{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+#palabras .pw-prueba label{flex:1 1 260px;font-size:.78rem;color:var(--muted)}
+#palabras .pw-prueba input{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+#palabras .pw-res{margin-top:10px;font-size:.9rem}
+#palabras .pw-sin{font-size:.88rem}
+#palabras label.vx-b:focus-within{outline:3px solid var(--deep);outline-offset:2px}
+</style>
+<script id="palabras-js">
+/* Banco de palabras clave: las palabras con que el equipo y los clientes piden las cosas (sinónimos, intención y a qué módulo llevan).
+   Lo usan el buscador (Ctrl+K) y el asistente del CRM para entender lo que se escribe. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (!window.VX) return;
+  const {E, N, hoy, uid, leer, escribir, say, yo, esJefe, ventana, ir, csv, leerCsv, bajar, fichas} = VX;
+  const PW = "vivaldi-palabras-v1", CQ = "vivaldi-consultas-v1";
+  const CATS = ["Comercial", "Marketing", "Proyectos y gestión", "Finanzas", "Audiovisual", "Analítica"];
+  // vocabulario incluido: palabras del trabajo diario que llevan a cada módulo (se puede editar u ocultar; lo agregado por el equipo se guarda aparte)
+  const b = (id, termino, sin, cat, modulo, intencion, respuesta) => ({id: "base-" + id, termino, sinonimos: sin.split(",").map(s => s.trim()).filter(Boolean), categoria: cat, modulo, intencion, respuesta, base: true});
+  const BASE = [
+    b("separacion", "Separación", "separar, separe, apartar lote, reservar, reserva, constancia de separación", "Comercial", "cobranza", "Registrar o revisar la separación de un lote", "La separación se hace desde el plano (botón Separar) con la proforma del cliente, o en Separaciones y ventas. Al emitirla se entrega la constancia."),
+    b("proforma", "Proforma", "cotización, cotizar, cotizacion, precio del lote, cuánto cuesta", "Comercial", "proforma", "Preparar una proforma para un cliente", "Elige el lote en el plano y pulsa Cotizar, o abre Proformas. La proforma toma el precio y los descuentos vigentes."),
+    b("stock", "Lotes disponibles", "stock, disponibles, qué lotes hay, inventario, plano, lote libre", "Comercial", "inventario", "Ver qué lotes quedan libres", "En Consulta de stock ves el plano con cada lote por color: disponible, bloqueado, separado o vendido."),
+    b("lead", "Lead", "prospecto, interesado, nuevo cliente, contacto nuevo, embudo", "Comercial", "pipeline", "Ver o mover a los interesados en el embudo", "Los interesados están en Leads y embudo, ordenados por etapa. Desde ahí se mueven de etapa y se registra el seguimiento."),
+    b("visita", "Visita", "cita, visita al proyecto, recorrido, agendar visita, llevar al cliente", "Comercial", "visitas", "Agendar o revisar visitas al proyecto", "Las visitas se agendan en Visitas; las de hoy también aparecen en Agenda y alertas."),
+    b("descuento", "Descuento", "rebaja, precio especial, aprobar descuento, dscto", "Comercial", "descuentos", "Pedir o aprobar un descuento", "El asesor pide el descuento con su motivo y gerencia lo aprueba o lo rechaza en Descuentos."),
+    b("objecion", "Objeción", "está caro, lo voy a pensar, no tengo dinero, consultar con mi esposa, objeciones", "Comercial", "objeciones", "Responder a una duda o freno del cliente", "En Objeciones hay respuestas listas para las dudas más comunes del cliente."),
+    b("seguimiento", "Seguimiento del día", "pendientes, alertas, a quién llamar, agenda, recordatorio", "Comercial", "hoy", "Ver a quién llamar o escribir hoy", "Agenda y alertas reúne las llamadas, visitas, cuotas, promesas de pago y tareas del día."),
+    b("traspaso", "Traspaso de cliente", "reasignar, cambiar asesor, pasar cliente, asignar cliente", "Comercial", "clientes", "Pasar clientes a otro asesor", "En Clientes, gerencia elige los clientes y pulsa Traspasar; queda registrado quién lo hizo."),
+    b("mensajes", "Mensajes listos", "plantillas, plantilla, mensaje de whatsapp, texto para el cliente", "Comercial", "plantillas", "Usar un mensaje ya redactado", "Mensajes listos tiene textos para cada etapa que se envían por WhatsApp con el nombre del cliente."),
+    b("mora", "Mora", "deuda, vencido, atrasado, moroso, morosidad, no pagó, cuotas vencidas", "Finanzas", "cartera", "Ver quién está atrasado y cuánto debe", "Cartera y mora ordena a los clientes por días de atraso y muestra a quién gestionar primero."),
+    b("cuota", "Cuota", "cuotas, cronograma, pago mensual, letra, pagar cuota, registrar pago", "Finanzas", "cartera", "Registrar un pago o ver el cronograma", "En Cartera y mora pulsa Registrar pago en el cliente y marca las cuotas pagadas con la fecha y el número de operación."),
+    b("promesa", "Promesa de pago", "compromiso de pago, quedó en pagar, va a pagar, promesa", "Finanzas", "cartera", "Anotar o revisar promesas de pago", "La promesa se anota al registrar la gestión; el día pactado aparece en Agenda y alertas."),
+    b("estado", "Estado de cuenta", "saldo, cuánto debe, deuda del cliente, cuánto le falta", "Finanzas", "cartera", "Enviar o descargar el estado de cuenta", "En Cartera y mora, Estado de cuenta muestra cuotas pagadas y pendientes; se envía por WhatsApp o se baja en Excel."),
+    b("inicial", "Cuota inicial", "inicial, saldo de inicial, separación y saldo", "Finanzas", "cobranza", "Revisar el saldo de la inicial", "El saldo de inicial es la primera línea del cronograma en Separaciones, ventas y cuotas."),
+    b("financiamiento", "Financiamiento", "crédito, banco, hipotecario, financiar, a plazos, cuotas sin banco", "Finanzas", "financiamiento", "Simular cuotas o explicar el financiamiento", "Financiamiento simula la cuota según la inicial y el plazo."),
+    b("comision", "Comisión", "comisiones, pago a asesor, broker, pago al aliado", "Finanzas", "comisiones", "Revisar comisiones y referidos", "Referidos y comisiones muestra lo que corresponde a cada aliado o asesor por venta cerrada."),
+    b("campana", "Campaña", "campañas, anuncio, publicidad, pauta, anuncios en facebook", "Marketing", "marketing", "Ver los resultados de una campaña", "Campañas y enlaces con QR muestra interesados, cierres e inversión de cada campaña."),
+    b("cpl", "Costo por interesado", "cpl, costo por lead, inversión, cuánto cuesta un lead, costo por cierre", "Marketing", "marketing", "Saber cuánto cuesta cada interesado", "Registra la inversión de la campaña y el costo por interesado y por cierre se calcula solo."),
+    b("qr", "Enlace con QR", "qr, link de campaña, utm, enlace para anuncio", "Marketing", "marketing", "Crear un enlace con QR para una campaña", "En Campañas y enlaces con QR se arma el enlace con la campaña y la red; los interesados que llegan quedan marcados."),
+    b("referido", "Referido", "recomendado, referidos, socio, recomendación", "Marketing", "comisiones", "Registrar a quien recomendó un cliente", "Los referidos y aliados se registran en Referidos y comisiones."),
+    b("segmento", "Segmento", "segmentos, público, audiencia, grupo de clientes", "Marketing", "segmentos", "Agrupar clientes por características", "Segmentos agrupa a los clientes por zona, interés, origen y etapa."),
+    b("contenido", "Calendario de contenido", "contenido, publicaciones, parrilla, post, publicar, piezas", "Audiovisual", "contenido", "Planificar o revisar publicaciones", "El Calendario de contenido muestra cada pieza con su fecha, red, estado y campaña."),
+    b("reel", "Video o reel", "reel, video, dron, recorrido en video, grabación, edición", "Audiovisual", "contenido", "Organizar la producción de un video", "Crea la pieza en el Calendario de contenido y, si hay pasos, una tarea con subtareas."),
+    b("3d", "Recorrido en 3D", "3d, recorrido virtual, maqueta, render, casa en 3d", "Audiovisual", "experiencia3d", "Mostrar la casa o el lote en 3D", "Casa, lote y diseño en 3D sirve para mostrar el proyecto al cliente desde el celular."),
+    b("meta", "Meta del mes", "metas, objetivo, cuota de venta, pronóstico, cuánto llevo", "Analítica", "metas", "Ver el avance de la meta", "Metas y pronóstico muestra el avance del mes y lo que falta por asesor."),
+    b("ranking", "Reporte por asesor", "ranking, desempeño, productividad, quién vende más", "Analítica", "panel", "Comparar el trabajo de los asesores", "Reporte por asesor compara leads, visitas, separaciones y ventas de cada uno."),
+    b("tablero", "Tablero de dirección", "indicadores, kpi, resumen gerencial, cómo vamos", "Analítica", "direccion", "Ver los indicadores principales", "El Tablero de dirección resume ventas, cobranza, embudo y marketing del mes."),
+    b("m2", "Precio por m²", "precio metro cuadrado, m2, competencia, mercado, precio de la zona", "Analítica", "precios", "Comparar el precio por m² con la zona", "Precio por m² compara los proyectos de la zona con los de Vivaldi."),
+    b("plusvalia", "Plusvalía", "valorización, revalorización, cuánto subirá, ganancia del terreno", "Analítica", "plusvalia", "Explicar la plusvalía al cliente", "Plusvalía muestra la proyección del valor del terreno con sus supuestos."),
+    b("tarea", "Tarea", "pendiente, encargo, incidencia, problema, asignar trabajo", "Proyectos y gestión", "tareas", "Crear o revisar tareas del equipo", "En Tareas se crea la tarea con responsable, fecha y prioridad, y se vincula al cliente, lote o campaña."),
+    b("postventa", "Postventa", "entrega, reclamo de cliente, posventa, después de la venta", "Proyectos y gestión", "postventa", "Atender a un cliente después de la venta", "Postventa sigue las entregas, reclamos y encuestas de los clientes que ya compraron."),
+    b("evolta", "Conectar datos", "evolta, importar, integración, conectar, excel de clientes", "Proyectos y gestión", "conectar", "Traer datos de Evolta u otro sistema", "Conectar datos importa clientes y lotes desde un Excel o desde Evolta."),
+    b("ficha", "Ficha del proyecto", "proyecto, planicie, características, servicios, ubicación", "Proyectos y gestión", "oferta", "Mostrar las características del proyecto", "La Ficha del proyecto reúne ubicación, servicios y datos para enviar al cliente.")
+  ];
+  let P = leer(PW, []);
+  const guardar = () => escribir(PW, P);
+  const quien = () => yo() || "Gerencia";
+  // el banco que se usa: lo incluido (salvo lo oculto o editado) + lo agregado por el equipo
+  function todas() { const propio = new Map(P.map(x => [x.id, x])); return BASE.filter(x => !propio.has(x.id)).concat(P.filter(x => !x.oculto)); }
+  const destinos = () => (window.VV_ESP && VV_ESP.destinos ? VV_ESP.destinos() : []);
+  const nombreDe = id => (destinos().find(d => d.id === id) || {}).t || id;
+  const VACIAS = new Set("el la los las un una unos unas de del al a en y o que como para por con mi mis me se le lo su sus es hay quiero ver necesito donde dónde cual cuál".split(" "));
+  // qué término se parece más a lo escrito: frase completa > palabra de un sinónimo > parte de una palabra
+  function buscar(q, max) { const t = N(q), toks = t.split(" ").filter(w => w.length > 1 && !VACIAS.has(w)); if (!toks.length) return [];
+    const out = []; todas().forEach(x => { let mejor = 0, por = "";
+      [x.termino].concat(x.sinonimos || []).forEach(s => { const n = N(s); if (!n) return; let p = 0;
+        if ((" " + t + " ").includes(" " + n + " ")) p = 100 + n.length; else if (n.length >= 4 && t.includes(n)) p = 80 + n.length;
+        else { const ws = n.split(" ").filter(w => w.length > 2 && !VACIAS.has(w)), hit = ws.filter(w => toks.some(k => k === w || (Math.min(k.length, w.length) >= 4 && (w.startsWith(k) || k.startsWith(w))))).length;
+          if (hit) p = 30 * hit / ws.length + hit * 5; }
+        if (p > mejor) { mejor = p; por = s; } });
+      if (mejor >= 20) out.push({t: x, p: mejor, por}); });
+    return out.sort((a, b) => b.p - a.p).slice(0, max || 5); }
+
+  // ---------- pantalla ----------
+  const sec = VX.seccion("palabras", "Administración", "Banco de palabras clave", "Las palabras con que el equipo y los clientes piden las cosas. Cada término lleva a un módulo; el buscador (Ctrl+K) y el asistente lo usan para entender lo que se escribe.", ["conectar", "gestion", "datos"]);
+  const cuerpo = sec.querySelector(".vx-cuerpo"); const F = {cat: "", q: ""};
+  cuerpo.innerHTML = `<div class="vx-k" id="pwK" aria-live="polite"></div>
+    <div class="vx-c" style="margin-bottom:14px"><h3>Probar una frase</h3><p>Escribe como lo diría alguien del equipo y mira a dónde lo lleva.</p>
+      <div class="pw-prueba"><label>Frase<input id="pwT" type="search" autocomplete="off" placeholder="Ej.: quiero ver quién está atrasado"></label></div><div class="pw-res" id="pwTr" aria-live="polite"></div></div>
+    <div class="vx-bar" role="search" aria-label="Filtrar términos"><label>Categoría<select id="pwC"><option value="">Todas</option>${CATS.map(c => `<option>${c}</option>`).join("")}</select></label>
+      <label>Buscar<input id="pwQ" type="search" autocomplete="off" placeholder="Término o sinónimo"></label>
+      <div class="vx-acts" style="margin-left:auto"><button type="button" class="vx-b pri" id="pwN">Nuevo término</button><button type="button" class="vx-b" id="pwX">Exportar CSV</button>
+        <label class="vx-b" style="position:relative;display:inline-flex;align-items:center;flex:0 0 auto;max-width:none;color:var(--ink);font-size:.85rem">Importar CSV<input type="file" id="pwI" accept=".csv,text/csv" class="vx-sr"></label></div></div>
+    <div class="vx-tw fichas"><table><caption class="vx-sr">Términos del banco de palabras</caption><thead><tr><th scope="col">Término</th><th scope="col">Sinónimos</th><th scope="col">Intención</th><th scope="col">Lleva a</th><th scope="col">Categoría</th><th scope="col"><span class="vx-sr">Acciones</span></th></tr></thead><tbody id="pwB"></tbody></table></div>
+    <div class="vx-c pw-sin" style="margin-top:14px"><h3>Lo que se preguntó y no se entendió</h3><p>Consultas al asistente sin respuesta. Agrega el término para que la próxima vez lleve al lugar correcto.</p><ul class="vx-list" id="pwS"></ul></div>`;
+  const $ = s => cuerpo.querySelector(s);
+  const catTag = c => `<span class="vx-tag ${({Comercial: "z", Finanzas: "a", Marketing: "m", Audiovisual: "r", "Analítica": "v"})[c] || ""}">${E(c)}</span>`;
+  function render() { const L = todas(), q = N(F.q);
+    const vis = L.filter(x => (!F.cat || x.categoria === F.cat) && (!q || N([x.termino].concat(x.sinonimos || []).join(" ") + " " + x.intencion).includes(q))).sort((a, b) => a.categoria.localeCompare(b.categoria) || a.termino.localeCompare(b.termino));
+    const sin = leer(CQ, []).filter(c => c.sin && !c.resuelta);
+    $("#pwK").innerHTML = `<div><span>Términos</span><b>${L.length}</b><small>${L.reduce((s, x) => s + (x.sinonimos || []).length, 0)} sinónimos</small></div>`
+      + CATS.map(c => `<div><span>${E(c)}</span><b>${L.filter(x => x.categoria === c).length}</b></div>`).join("")
+      + `<div class="${sin.length ? "hot" : "ok"}"><span>Sin entender</span><b>${sin.length}</b><small>consultas por revisar</small></div>`;
+    $("#pwB").innerHTML = vis.length ? vis.map(x => `<tr><td><b>${E(x.termino)}</b>${x.base ? "" : `<small>Agregado por ${E(x.por || "el equipo")}</small>`}</td><td>${E((x.sinonimos || []).join(", "))}</td><td>${E(x.intencion)}</td>
+      <td>${E(nombreDe(x.modulo))}</td><td>${catTag(x.categoria)}</td><td><div class="vx-acts"><button type="button" class="vx-b sm" data-pw="ed" data-id="${E(x.id)}" aria-label="Editar ${E(x.termino)}">Editar</button>
+      <button type="button" class="vx-b sm mal" data-pw="del" data-id="${E(x.id)}" aria-label="Quitar ${E(x.termino)}">Quitar</button></div></td></tr>`).join("")
+      : `<tr><td colspan="6"><div class="vx-vacio">No hay términos con ese filtro.</div></td></tr>`;
+    $("#pwS").innerHTML = sin.length ? sin.slice(0, 15).map(c => `<li><span>«${E(c.q)}»<small>${E(c.por || "")} · ${E(VX.fecha(c.d))}</small></span><span class="vx-acts"><button type="button" class="vx-b sm pri" data-pws="add" data-id="${E(c.id)}">Agregar término</button><button type="button" class="vx-b sm" data-pws="ok" data-id="${E(c.id)}">Descartar</button></span></li>`).join("")
+      : `<li><span>Nada pendiente.</span></li>`;
+    fichas(cuerpo); probar(); }
+  function probar() { const v = $("#pwT").value, r = buscar(v, 3);
+    $("#pwTr").innerHTML = !v.trim() ? "" : r.length ? r.map((x, i) => `<div style="margin:4px 0">${i ? "También" : "<b>Lleva a</b>"} <b>${E(nombreDe(x.t.modulo))}</b> · ${E(x.t.intencion)} <small style="color:var(--muted)">(por «${E(x.por)}»)</small></div>`).join("")
+      : `<span style="color:#9B2C1F">Ningún término coincide. Agrégalo con «Nuevo término».</span>`; }
+
+  function formulario(x, previo) { x = x || {}; const ds = destinos();
+    return `<h3>${x.id ? "Editar término" : "Nuevo término"}</h3><p class="vx-sub">Los sinónimos van separados por comas. Escríbelos como los dice la gente, con o sin tildes.</p>
+      <form class="vx-f" id="pwF" novalidate><label>Término<input name="termino" required maxlength="60" value="${E(x.termino || previo || "")}"></label>
+      <label>Categoría<select name="categoria">${CATS.map(c => `<option${c === x.categoria ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label class="full">Sinónimos<input name="sinonimos" maxlength="400" value="${E((x.sinonimos || []).join(", "))}" placeholder="separar, apartar lote, reservar"></label>
+      <label class="full">Intención (qué quiere hacer quien lo escribe)<input name="intencion" maxlength="120" value="${E(x.intencion || "")}"></label>
+      <label class="full">Lleva a<select name="modulo">${ds.map(d => `<option value="${E(d.id)}"${d.id === x.modulo ? " selected" : ""}>${E(d.t)}</option>`).join("")}</select></label>
+      <label class="full">Respuesta corta del asistente<textarea name="respuesta" maxlength="500">${E(x.respuesta || "")}</textarea></label></form>
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cancelar</button><button type="button" class="vx-b pri" id="pwOk">Guardar</button></div>`; }
+  function editar(id, previo, alGuardar) { const x = todas().find(t => t.id === id);
+    ventana(formulario(x, previo), (dlg, cerrar) => dlg.querySelector("#pwOk").onclick = () => { const f = dlg.querySelector("#pwF"), term = f.termino.value.trim();
+      if (!term) { say("Escribe el término."); f.termino.focus(); return; }
+      const dup = todas().find(t => t.id !== id && N(t.termino) === N(term)); if (dup) { say(`«${dup.termino}» ya está en el banco.`); f.termino.focus(); return; }
+      const n = {id: id || uid("pw"), termino: term, sinonimos: [...new Set(f.sinonimos.value.split(",").map(s => s.trim()).filter(Boolean))].slice(0, 30), categoria: f.categoria.value,
+        modulo: f.modulo.value, intencion: f.intencion.value.trim(), respuesta: f.respuesta.value.trim(), por: quien(), d: hoy()};
+      if (x && x.base) n.base = true;
+      P = P.filter(t => t.id !== n.id).concat([n]); guardar(); cerrar(); render(); say("Término guardado."); if (alGuardar) alGuardar(n); }); }
+  function quitar(id) { const x = todas().find(t => t.id === id); if (!x || !confirm(`¿Quitar «${x.termino}» del banco de palabras?`)) return;
+    if (x.base) P = P.filter(t => t.id !== id).concat([{id, oculto: true, por: quien(), d: hoy()}]); else P = P.filter(t => t.id !== id);
+    guardar(); render(); say("Término quitado."); }
+  function exportar() { const L = todas(); bajar("banco-de-palabras-vivaldi.csv", csv([["termino", "sinonimos", "categoria", "intencion", "modulo", "respuesta"]].concat(L.map(x => [x.termino, (x.sinonimos || []).join(" | "), x.categoria, x.intencion, x.modulo, x.respuesta || ""])))); }
+  function importar(txt) { const filas = leerCsv(txt); if (!filas.length) return say("El archivo está vacío.");
+    const cab = filas[0].map(h => N(h)), col = k => cab.indexOf(k), it = col("termino"); if (it < 0) return say("El archivo necesita la columna «termino».");
+    const ids = new Set(destinos().map(d => d.id)); let nuevos = 0, act = 0, malos = 0;
+    filas.slice(1).forEach(r => { const term = String(r[it] || "").trim(); if (!term) return; const cat = CATS.find(c => N(c) === N(r[col("categoria")])) || "Comercial", mod = String(r[col("modulo")] || "").trim();
+      if (mod && ids.size && !ids.has(mod)) { malos++; return; }
+      const ya = todas().find(t => N(t.termino) === N(term)), n = Object.assign({}, ya || {}, {id: ya ? ya.id : uid("pw"), termino: term, categoria: cat, modulo: mod || (ya && ya.modulo) || "inicio",
+        sinonimos: String(r[col("sinonimos")] || "").split(/[|,]/).map(s => s.trim()).filter(Boolean), intencion: String(r[col("intencion")] || "").trim(), respuesta: String(r[col("respuesta")] || "").trim(), por: quien(), d: hoy()});
+      delete n.oculto; P = P.filter(t => t.id !== n.id).concat([n]); ya ? act++ : nuevos++; });
+    guardar(); render(); say(`Importado: ${nuevos} nuevos, ${act} actualizados${malos ? `, ${malos} con un módulo que no existe (no se importaron)` : ""}.`); }
+
+  cuerpo.addEventListener("click", e => { const bt = e.target.closest("button"); if (!bt) return;
+    if (bt.id === "pwN") editar(null, $("#pwT").value.trim().slice(0, 60));
+    else if (bt.id === "pwX") exportar();
+    else if (bt.dataset.pw === "ed") editar(bt.dataset.id);
+    else if (bt.dataset.pw === "del") quitar(bt.dataset.id);
+    else if (bt.dataset.pws) { const L = leer(CQ, []), c = L.find(x => x.id === bt.dataset.id); if (!c) return;
+      const fin = () => { c.resuelta = true; escribir(CQ, L); render(); };
+      if (bt.dataset.pws === "ok") fin(); else editar(null, c.q.slice(0, 60), fin); } });
+  $("#pwC").addEventListener("change", e => { F.cat = e.target.value; render(); });
+  $("#pwQ").addEventListener("input", e => { F.q = e.target.value; render(); });
+  $("#pwT").addEventListener("input", probar);
+  $("#pwI").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importar(String(r.result).replace(/^﻿/, "")); r.readAsText(f, "utf-8"); e.target.value = ""; });
+  document.addEventListener("vivaldi:nube", e => { if (!e.detail || e.detail === PW || e.detail === CQ) { P = leer(PW, []); render(); } });
+  render();
+  window.vvPalabras = {buscar, todas, render, nombreDe, CATS, editar};
+})();
+</script>
+<!--palabras-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
@@ -8689,7 +8843,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
-      ["Administración", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"]], true]]}
+      ["Administración", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"], ["palabras", "Banco de palabras clave"]], true]]}
   };
   // nombres anteriores de los espacios (enlaces guardados)
   const ALIAS = {asesor: "ventas", marketing: "analitica"};
@@ -8837,7 +8991,10 @@ body[data-esp] #vvFiltro.on{display:flex}
     render(); if (window.vivaldiInterfaz) window.vivaldiInterfaz.rebuild(); document.dispatchEvent(new Event("vv:espacio")); if (!ver(ids.has(actual) ? actual : "inicio", true)) ver("inicio", true);
   }
   function cambiar(k) { k = ALIAS[k] || k; if (!ESP[k] || !permitidos().includes(k)) return; esp = k; try { localStorage.setItem("vivaldi-espacio", k); } catch (e) {} aplicar(); scrollTo({top: 0}); (typeof toast === "function") && toast(ESP[k].t); }
-  window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(permitidos().map(k => [k, ESP[k].n])), nombre: () => ESP[esp].t, yo, render};
+  window.VV_ESP = {ver, get vista() { return actual; }, grupos: () => ESP[esp].grupos, actual: () => esp, cambiar, puedeCambiar, nombres: () => Object.fromEntries(permitidos().map(k => [k, ESP[k].n])), nombre: () => ESP[esp].t, yo, render,
+    // todos los módulos con su nombre y en qué áreas están (para el banco de palabras y el asistente)
+    destinos: () => { const m = {}; Object.entries(ESP).forEach(([k, e]) => e.grupos.forEach(g => g[1].forEach(([id, t]) => { (m[id] = m[id] || {id, t, areas: []}).areas.push(k); }))); return Object.values(m); },
+    puede: id => permitidas().has(id)};
   const r0 = rolNube(); if (r0) esp = r0;
   document.addEventListener("vivaldi:datos", () => { const r = rolNube(); if (r && !permitidos().includes(esp)) esp = r; else if (r && !window.__espInit) { esp = r; } window.__espInit = true; aplicar(); });
   addEventListener("storage", e => { if (!e.key || e.key === "vivaldi-clientes-v1") { opcionesF(); render(); } });
@@ -9060,6 +9217,9 @@ body.vv-app main > footer{display:none!important}
     const secs = []; GROUPS_().forEach(([g, its]) => its.forEach(([id, t]) => { if (document.getElementById(id)) secs.push([id, t, g]); }));
     const acts = ACTIONS.filter(a => document.getElementById(a[2]) && has(a[0] + " " + a[1]));
     if (acts.length) out.push(["Acciones", acts.slice(0, qn ? 6 : 4).map(a => ({t: a[0], s: a[1], k: "→", f: () => { close(); a[3](); }}))]);
+    // banco de palabras: «quién está atrasado» lleva a Cartera y mora aunque no se escriba el nombre del módulo
+    if (qn && window.vvPalabras) { const pw = vvPalabras.buscar(q, 6).filter(x => document.getElementById(x.t.modulo) && (!window.VV_ESP || !VV_ESP.puede || VV_ESP.puede(x.t.modulo))).slice(0, 3);
+      if (pw.length) out.push(["Sugerencias", pw.map(x => ({t: x.t.intencion || x.t.termino, s: `${vvPalabras.nombreDe(x.t.modulo)} · por «${x.por}»`, k: "★", f: () => { close(); go(x.t.modulo); }}))]); }
     if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = (window.vvBusca ? vvBusca.filtrar(CLIENTS, q) : CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd)))).slice(0, 8);
       if (cl.length) out.push(["Clientes", cl.map(c => ({t: c.name, q, s: `${c.proj || ""}${c.phone ? " · " + c.phone : ""}${c.dni ? " · DNI " + c.dni : ""}${c.adv ? " · " + c.adv : ""}`, k: (c.name || "?").trim()[0].toUpperCase(), e: c.stage, f: () => { close(); openClient(c); }}))]); }
     if (qn && typeof INV !== "undefined") { const m = qn.match(/^(?:mz\s*)?([a-z]{1,3})\s*[- ]?\s*(?:lt|lote)?\s*(\d{1,4})$/); const lots = INV.filter(l => m ? N(l.mz) === m[1] && String(l.lt) === m[2] : has(`lote ${l.mz}-${l.lt} ${l.mz} ${l.lt} ${l.proj} ${l.st} ${l.client || ""}`) && qn.length >= 3).slice(0, 6);

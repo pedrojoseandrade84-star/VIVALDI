@@ -25,6 +25,7 @@ MODS = {'growth-sync': open(D + '/sync.html', encoding='utf-8').read().strip(),
         'comun': open(D + '/comun.html', encoding='utf-8').read().strip(),
         'cobro': open(D + '/cobro.html', encoding='utf-8').read().strip(),
         'tareas': open(D + '/tareas.html', encoding='utf-8').read().strip(),
+        'palabras': open(D + '/palabras.html', encoding='utf-8').read().strip(),
         'espacios': open(D + '/espacios.html', encoding='utf-8').read().strip(),
         'interfaz': open(D + '/interfaz.html', encoding='utf-8').read().strip(),
         'gestion': open(D + '/gestion.html', encoding='utf-8').read().strip().replace('/*PROYECTOS*/null', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))}
@@ -33,7 +34,7 @@ for f in ['planicie-herramienta-final.html', 'planicie-herramienta-whatsapp.html
     if '<!--plano-start-->' not in s: s = s.replace('<!--buscador-end-->', '<!--buscador-end-->\n<!--plano-start--><!--plano-end-->', 1)
     # módulos nuevos, en orden, después del plano (cada uno se agrega una sola vez)
     prev = 'plano'
-    for m in ['comun', 'cobro', 'tareas']:
+    for m in ['comun', 'cobro', 'tareas', 'palabras']:
         if f'<!--{m}-start-->' not in s: s = s.replace(f'<!--{prev}-end-->', f'<!--{prev}-end-->\n<!--{m}-start--><!--{m}-end-->', 1)
         prev = m
     for k, G in MODS.items():

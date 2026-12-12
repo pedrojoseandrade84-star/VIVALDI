@@ -212,6 +212,9 @@ body.vv-app main > footer{display:none!important}
     const secs = []; GROUPS_().forEach(([g, its]) => its.forEach(([id, t]) => { if (document.getElementById(id)) secs.push([id, t, g]); }));
     const acts = ACTIONS.filter(a => document.getElementById(a[2]) && has(a[0] + " " + a[1]));
     if (acts.length) out.push(["Acciones", acts.slice(0, qn ? 6 : 4).map(a => ({t: a[0], s: a[1], k: "→", f: () => { close(); a[3](); }}))]);
+    // banco de palabras: «quién está atrasado» lleva a Cartera y mora aunque no se escriba el nombre del módulo
+    if (qn && window.vvPalabras) { const pw = vvPalabras.buscar(q, 6).filter(x => document.getElementById(x.t.modulo) && (!window.VV_ESP || !VV_ESP.puede || VV_ESP.puede(x.t.modulo))).slice(0, 3);
+      if (pw.length) out.push(["Sugerencias", pw.map(x => ({t: x.t.intencion || x.t.termino, s: `${vvPalabras.nombreDe(x.t.modulo)} · por «${x.por}»`, k: "★", f: () => { close(); go(x.t.modulo); }}))]); }
     if (qn && typeof CLIENTS !== "undefined") { const qd = qn.replace(/\D/g, ""); const cl = (window.vvBusca ? vvBusca.filtrar(CLIENTS, q) : CLIENTS.filter(c => has(`${c.name} ${c.proj} ${c.stage} ${c.adv || ""}`) || (qd.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qd)))).slice(0, 8);
       if (cl.length) out.push(["Clientes", cl.map(c => ({t: c.name, q, s: `${c.proj || ""}${c.phone ? " · " + c.phone : ""}${c.dni ? " · DNI " + c.dni : ""}${c.adv ? " · " + c.adv : ""}`, k: (c.name || "?").trim()[0].toUpperCase(), e: c.stage, f: () => { close(); openClient(c); }}))]); }
     if (qn && typeof INV !== "undefined") { const m = qn.match(/^(?:mz\s*)?([a-z]{1,3})\s*[- ]?\s*(?:lt|lote)?\s*(\d{1,4})$/); const lots = INV.filter(l => m ? N(l.mz) === m[1] && String(l.lt) === m[2] : has(`lote ${l.mz}-${l.lt} ${l.mz} ${l.lt} ${l.proj} ${l.st} ${l.client || ""}`) && qn.length >= 3).slice(0, 6);
