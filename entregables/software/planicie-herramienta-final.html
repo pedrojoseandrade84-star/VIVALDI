@@ -8434,6 +8434,173 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--cobro-end-->
+<!--tareas-start-->
+<style id="tareas-css">
+#tareas .tk-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:1000px){#tareas .tk-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){#tareas .tk-board{grid-template-columns:1fr}}
+#tareas .tk-col{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+#tareas .tk-col h3{margin:0 0 8px;font-size:.9rem;display:flex;justify-content:space-between;gap:6px}#tareas .tk-col h3 span{color:var(--muted);font-weight:600}
+#tareas .tk-card{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:4px solid #8AA2B5;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+#tareas .tk-card:hover{border-color:var(--deep)}#tareas .tk-card:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+#tareas .tk-card.p-Alta{border-left-color:#B5412F}#tareas .tk-card.p-Media{border-left-color:#C68A00}#tareas .tk-card.p-Baja{border-left-color:#1E7A4C}
+#tareas .tk-card b{display:block;font-size:.92rem;margin-bottom:4px}#tareas .tk-card small{display:block;color:var(--muted);font-size:.78rem;margin-top:3px}
+#tareas .tk-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#tareas .tk-prog{height:4px;border-radius:2px;background:var(--line);margin-top:8px}#tareas .tk-prog i{display:block;height:100%;border-radius:2px;background:#1E7A4C}
+.tk-sub{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.tk-sub input{width:20px;height:20px;flex:none}
+.tk-sub.ok span{text-decoration:line-through;color:var(--muted)}
+.tk-com{border-left:3px solid var(--line);padding:4px 10px;margin:6px 0;font-size:.88rem}.tk-com small{display:block;color:var(--muted);font-size:.76rem}
+.tk-row{display:flex;gap:8px;margin-top:8px}.tk-row input,.tk-row textarea{flex:1;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.tk-row textarea{padding:8px 10px;min-height:60px}
+</style>
+<script id="tareas-js">
+/* Tareas y seguimiento del equipo: tareas con subtareas, responsable, fecha, prioridad, estado, comentarios, historial, incidencias
+   y vínculo con un cliente, lote, campaña, pieza de contenido, meta o venta en cobranza. Las vencidas aparecen en «Agenda y alertas».
+   Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (!window.VX) return;
+  const {E, N, hoy, sumar, fecha, uid, leer, escribir, say, yo, area, esJefe, ventana, ir} = VX;
+  const TK = "vivaldi-tareas-v1", ESTADOS = ["Pendiente", "En curso", "Bloqueada", "Hecha"], PRIOS = ["Alta", "Media", "Baja"];
+  const AREAS = {ventas: "Ventas", audiovisual: "Audiovisual", analitica: "Analítica", cobranza: "Cobranza", gerencia: "Gerencia"};
+  const VINC = [["", "Sin vínculo"], ["cliente", "Cliente"], ["lote", "Lote"], ["campana", "Campaña"], ["pieza", "Pieza de contenido"], ["meta", "Meta del mes"], ["cobranza", "Venta en cobranza"]];
+  let T = leer(TK, []);
+  const guardar = () => escribir(TK, T);
+  const quien = () => yo() || AREAS[area()] || "Gerencia";
+  const marca = (t, txt) => { t.hist = (t.hist || []).concat([{d: new Date().toISOString(), por: quien(), t: txt}]).slice(-50); };
+  const responsables = () => [...new Set(["Gerencia", "Cobranza", "Audiovisual", "Analítica", ...VX.asesores(), ...T.map(t => t.resp), yo()].filter(Boolean))];
+  const mia = t => { const a = area(), y = yo(); return t.resp === y || t.resp === AREAS[a] || (a === "gerencia" && t.resp === "Gerencia"); };
+  const vencida = t => t.estado !== "Hecha" && t.vence && t.vence < hoy();
+
+  // ---------- vínculos ----------
+  function opcionesVinc(tipo) { switch (tipo) {
+    case "cliente": return (typeof CLIENTS !== "undefined" ? CLIENTS : []).map(c => [c.id, c.name]);
+    case "lote": return (typeof INV !== "undefined" ? INV : []).map(l => [l.id, `${l.proj} · Mz ${l.mz} lote ${l.lt}`]);
+    case "campana": { const s = new Set(); ((window.vvVentas && vvVentas.contenido) || []).forEach(x => x.camp && s.add(x.camp)); (typeof CLIENTS !== "undefined" ? CLIENTS : []).forEach(c => c.camp && s.add(c.camp)); return [...s].sort().map(x => [x, x]); }
+    case "pieza": return ((window.vvVentas && vvVentas.contenido) || []).map(x => [String(x.id), `${x.tema} (${fecha(x.f)})`]);
+    case "meta": return VX.asesores().map(a => [a, "Meta de " + a]);
+    case "cobranza": return (typeof COB !== "undefined" ? COB : []).map(k => [k.id, `${k.name} · ${k.projName}`]);
+    default: return []; } }
+  function abrirVinc(v) { if (!v || !v.tipo) return;
+    if (v.tipo === "cliente" && typeof CLIENTS !== "undefined") { const c = CLIENTS.find(x => String(x.id) === String(v.ref)); if (c && window.vvCRM && vvCRM.abrir360) { ir("clientes"); vvCRM.abrir360(c); return; } return ir("clientes"); }
+    if (v.tipo === "lote" && window.vvPlano) { ir("inventario"); try { vvPlano.elegir(v.ref); } catch (e) {} return; }
+    if (v.tipo === "campana") return ir("marketing"); if (v.tipo === "pieza") return ir("contenido"); if (v.tipo === "meta") return ir("metas");
+    if (v.tipo === "cobranza") { ir("cartera"); if (window.vvCobro) vvCobro.cuenta(v.ref); } }
+
+  // ---------- datos de ejemplo ----------
+  function ejemplo() { if (!VX.demo() || T.some(t => t.demo)) return; const t = hoy(), C = typeof CLIENTS !== "undefined" ? CLIENTS : [];
+    const cl = C.find(c => c.demo && c.stage === "Visita agendada"), sp = C.find(c => c.demo && c.stage === "Separado"), lb = (typeof INV !== "undefined" ? INV : []).find(l => l.demo && l.st === "Bloqueado");
+    const n = (o) => Object.assign({id: uid("t"), demo: true, creador: "Gerencia", subt: [], com: [], hist: [{d: new Date().toISOString(), por: "Gerencia", t: "Creada"}], creada: t, inc: false}, o);
+    T.push(
+      n({titulo: "Preparar la visita y la proforma", desc: "Llevar plano impreso y dos opciones de lote.", resp: "Rosa Quispe", prio: "Alta", estado: "Pendiente", vence: t, area: "ventas", vinc: cl ? {tipo: "cliente", ref: cl.id, txt: cl.name} : null,
+        subt: [{t: "Confirmar hora por WhatsApp", ok: true}, {t: "Imprimir plano de la manzana B", ok: false}, {t: "Proforma con 20 % de inicial", ok: false}]}),
+      n({titulo: "Firmar contrato de la separación", desc: "La separación vence pronto.", resp: "Rosa Quispe", prio: "Alta", estado: "En curso", vence: sumar(t, 2), area: "ventas", vinc: sp ? {tipo: "cliente", ref: sp.id, txt: sp.name} : null}),
+      n({titulo: "Decidir si se extiende el bloqueo del lote B-8", resp: "Gerencia", prio: "Media", estado: "Pendiente", vence: sumar(t, -1), area: "gerencia", vinc: lb ? {tipo: "lote", ref: lb.id, txt: `${lb.proj} · Mz ${lb.mz} lote ${lb.lt}`} : null}),
+      n({titulo: "Editar el reel del recorrido con dron", resp: "Audiovisual", prio: "Media", estado: "En curso", vence: sumar(t, 1), area: "audiovisual", vinc: {tipo: "campana", ref: "preventa-planicie", txt: "preventa-planicie"},
+        subt: [{t: "Toma aérea del parque", ok: true}, {t: "Música con licencia", ok: false}], com: [{por: "Gerencia", d: new Date().toISOString(), t: "Que se vea el acceso por la Panamericana."}]}),
+      n({titulo: "Cliente reporta cuota duplicada en su cronograma", desc: "Revisar con administración y responder al cliente.", resp: "Cobranza", prio: "Alta", estado: "Bloqueada", vence: sumar(t, -2), area: "cobranza", inc: true}),
+      n({titulo: "Informe de leads por campaña del mes", resp: "Analítica", prio: "Baja", estado: "Hecha", vence: sumar(t, -3), area: "analitica", hecha: sumar(t, -3)}));
+    guardar(); }
+
+  // ---------- pantalla ----------
+  const sec = VX.seccion("tareas", "Equipo", "Tareas y seguimiento", "Lo que cada persona tiene que hacer, para cuándo y con qué cliente, lote o campaña. Las incidencias y las tareas vencidas se ven primero.", ["hoy"]);
+  const cuerpo = sec.querySelector(".vx-cuerpo"); const F = {ver: "mias", resp: "", prio: "", q: "", inc: false};
+  cuerpo.innerHTML = `<div class="vx-k" id="tkK" aria-live="polite"></div>
+    <div class="vx-bar" role="search" aria-label="Filtrar tareas"><div class="vx-chips" role="group" aria-label="Qué tareas ver" id="tkVer"></div>
+      <label>Responsable<select id="tkR"></select></label><label>Prioridad<select id="tkP"><option value="">Todas</option>${PRIOS.map(p => `<option>${p}</option>`).join("")}</select></label>
+      <label>Buscar<input id="tkQ" type="search" autocomplete="off" placeholder="Título, cliente, lote"></label>
+      <label style="flex:0 0 auto;display:flex;gap:6px;align-items:center;min-height:42px;color:var(--ink)"><input type="checkbox" id="tkI" style="width:20px;height:20px;min-height:0;margin:0"> Solo incidencias</label>
+      <div class="vx-acts" style="margin-left:auto"><button type="button" class="vx-b pri" id="tkN">Nueva tarea</button></div></div>
+    <div class="tk-board" id="tkB"></div>`;
+  const $ = s => cuerpo.querySelector(s);
+  function visibles() { let L = T.slice(); const q = N(F.q);
+    if (F.ver === "mias") L = L.filter(mia); else if (F.ver === "area") L = L.filter(t => t.area === area() || mia(t));
+    if (F.resp) L = L.filter(t => t.resp === F.resp); if (F.prio) L = L.filter(t => t.prio === F.prio); if (F.inc) L = L.filter(t => t.inc);
+    if (q) L = L.filter(t => N(`${t.titulo} ${t.desc || ""} ${(t.vinc || {}).txt || ""} ${t.resp}`).includes(q)); return L; }
+  const orden = (a, b) => (b.inc - a.inc) || (vencida(b) - vencida(a)) || PRIOS.indexOf(a.prio) - PRIOS.indexOf(b.prio) || String(a.vence || "9").localeCompare(String(b.vence || "9"));
+  function tarjeta(t) { const st = (t.subt || []).length, ok = (t.subt || []).filter(s => s.ok).length;
+    return `<button type="button" class="tk-card p-${E(t.prio)}" data-tk="${E(t.id)}"><b>${E(t.titulo)}</b>${t.demo ? '<span class="vx-ej">Ejemplo</span>' : ""}
+      <div class="tk-meta">${t.inc ? '<span class="vx-tag r">Incidencia</span>' : ""}<span class="vx-tag ${t.prio === "Alta" ? "r" : t.prio === "Media" ? "a" : "v"}">${E(t.prio)}</span>${t.vence ? `<span class="vx-tag ${vencida(t) ? "r" : t.vence === hoy() ? "a" : ""}">${vencida(t) ? "Venció " : t.vence === hoy() ? "Hoy " : ""}${fecha(t.vence)}</span>` : ""}</div>
+      <small>${E(t.resp)}${t.vinc && t.vinc.txt ? " · " + E(t.vinc.txt) : ""}${(t.com || []).length ? ` · ${t.com.length} comentario${t.com.length === 1 ? "" : "s"}` : ""}</small>
+      ${st ? `<div class="tk-prog" aria-label="${ok} de ${st} subtareas"><i style="width:${ok / st * 100}%"></i></div>` : ""}</button>`; }
+  function render() {
+    const L = visibles(), t = hoy(), sem = sumar(t, -7), base = F.ver === "todas" ? T : T.filter(x => F.ver === "mias" ? mia(x) : x.area === area() || mia(x));
+    $("#tkK").innerHTML = [["Por hacer", base.filter(x => x.estado !== "Hecha").length, "pendientes, en curso o bloqueadas"], ["Vencidas", base.filter(vencida).length, "pasaron su fecha", base.some(vencida) ? "hot" : ""],
+      ["Para hoy", base.filter(x => x.estado !== "Hecha" && x.vence === t).length, "vencen hoy"], ["Incidencias abiertas", base.filter(x => x.inc && x.estado !== "Hecha").length, "reclamos o problemas", base.some(x => x.inc && x.estado !== "Hecha") ? "hot" : ""],
+      ["Hechas en 7 días", base.filter(x => x.estado === "Hecha" && (x.hecha || "") >= sem).length, "cerradas", "ok"]].map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join("");
+    $("#tkVer").innerHTML = [["mias", "Mis tareas"], ["area", "De mi área"], ["todas", "Todas"]].filter(x => x[0] !== "todas" || esJefe()).map(([k, l]) => `<button type="button" class="vx-chip" data-ver="${k}" aria-pressed="${F.ver === k}">${l}</button>`).join("");
+    $("#tkR").innerHTML = `<option value="">Todos</option>` + responsables().map(r => `<option${r === F.resp ? " selected" : ""}>${E(r)}</option>`).join("");
+    $("#tkB").innerHTML = ESTADOS.map(s => { const C = L.filter(x => x.estado === s).sort(orden); return `<div class="tk-col" role="group" aria-label="${s}: ${C.length}"><h3>${s} <span>${C.length}</span></h3>${C.slice(0, s === "Hecha" ? 12 : 60).map(tarjeta).join("") || '<div class="vx-vacio" style="padding:12px">Nada aquí</div>'}</div>`; }).join("");
+  }
+  // ---------- crear, ver y editar ----------
+  function formulario(t) { const v = t.vinc || {};
+    return `<form class="vx-f" id="tkF"><label class="full">Título<input name="titulo" required maxlength="120" value="${E(t.titulo || "")}"></label>
+      <label class="full">Detalle<textarea name="desc" maxlength="1000">${E(t.desc || "")}</textarea></label>
+      <label>Responsable<input name="resp" list="tkRl" maxlength="60" value="${E(t.resp || quien())}"></label><datalist id="tkRl">${responsables().map(r => `<option value="${E(r)}">`).join("")}</datalist>
+      <label>Prioridad<select name="prio">${PRIOS.map(p => `<option${p === (t.prio || "Media") ? " selected" : ""}>${p}</option>`).join("")}</select></label>
+      <label>Fecha límite<input name="vence" type="date" value="${E(t.vence || sumar(hoy(), 2))}"></label>
+      <label>Estado<select name="estado">${ESTADOS.map(p => `<option${p === (t.estado || "Pendiente") ? " selected" : ""}>${p}</option>`).join("")}</select></label>
+      <label>Vinculada a<select name="vt">${VINC.map(([k, l]) => `<option value="${k}"${k === (v.tipo || "") ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label>¿Cuál?<input name="vr" list="tkVl" autocomplete="off" value="${E(v.txt || "")}"></label><datalist id="tkVl"></datalist>
+      <label class="full" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:.88rem"><input type="checkbox" name="inc"${t.inc ? " checked" : ""} style="width:20px;height:20px;min-height:0;margin:0"> Es una incidencia (reclamo, error o problema por resolver)</label></form>`; }
+  function leerForm(f, t) { const tipo = f.vt.value, txt = f.vr.value.trim(), op = opcionesVinc(tipo).find(o => o[1] === txt || String(o[0]) === txt);
+    Object.assign(t, {titulo: f.titulo.value.trim().slice(0, 120), desc: f.desc.value.trim().slice(0, 1000), resp: f.resp.value.trim() || quien(), prio: f.prio.value, vence: f.vence.value, estado: f.estado.value, inc: f.inc.checked,
+      vinc: tipo ? {tipo, ref: op ? op[0] : txt, txt: op ? op[1] : txt} : null}); return t; }
+  const prepVinc = dlg => { const f = dlg.querySelector("#tkF"), dl = dlg.querySelector("#tkVl"), pon = () => { dl.innerHTML = opcionesVinc(f.vt.value).slice(0, 300).map(o => `<option value="${E(o[1])}">`).join(""); f.vr.disabled = !f.vt.value; };
+    f.vt.addEventListener("change", () => { f.vr.value = ""; pon(); }); pon(); };
+  function nueva(pre) { const t = Object.assign({estado: "Pendiente", prio: "Media"}, pre || {});
+    ventana(`<h3>Nueva tarea</h3><p class="vx-sub">Asigna a una persona o a un área y vincúlala a lo que corresponda.</p>${formulario(t)}
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cancelar</button><button type="button" class="vx-b pri" id="tkOk">Crear tarea</button></div>`, (dlg, cerrar) => { prepVinc(dlg);
+      dlg.querySelector("#tkOk").onclick = () => { const f = dlg.querySelector("#tkF"); if (!f.titulo.value.trim()) { say("Escribe el título de la tarea"); f.titulo.focus(); return; }
+        const n = leerForm(f, {id: uid("t"), creador: quien(), creada: hoy(), area: area(), subt: [], com: [], hist: []}); marca(n, `Creada y asignada a ${n.resp}`); if (n.estado === "Hecha") n.hecha = hoy();
+        T.unshift(n); guardar(); cerrar(); render(); refrescar(); say(`Tarea asignada a ${n.resp}`); }; }); }
+  function detalle(id) { const t = T.find(x => x.id === id); if (!t) return;
+    const puedeBorrar = esJefe() || t.creador === quien();
+    const pintar = dlg => { dlg.querySelector("#tkSubs").innerHTML = (t.subt || []).map((s, i) => `<label class="tk-sub${s.ok ? " ok" : ""}"><input type="checkbox" data-sub="${i}"${s.ok ? " checked" : ""}><span>${E(s.t)}</span></label>`).join("") || '<p class="vx-sub" style="margin:6px 0">Sin subtareas.</p>';
+      dlg.querySelector("#tkComs").innerHTML = (t.com || []).map(c => `<div class="tk-com">${E(c.t)}<small>${E(c.por)} · ${fecha(String(c.d).slice(0, 10))}</small></div>`).join("") || '<p class="vx-sub" style="margin:6px 0">Sin comentarios.</p>';
+      dlg.querySelector("#tkHist").innerHTML = (t.hist || []).slice().reverse().slice(0, 12).map(h => `<li><div><small>${E(h.t)}</small></div><small>${fecha(String(h.d).slice(0, 10))}<br>${E(h.por || "")}</small></li>`).join(""); };
+    ventana(`<h3>${E(t.titulo)}</h3><p class="vx-sub">Creada por ${E(t.creador || "—")} el ${fecha(t.creada)}${t.vinc && t.vinc.txt ? ` · <button type="button" class="vx-b sm" id="tkV">Abrir ${E((VINC.find(v => v[0] === t.vinc.tipo) || [, ""])[1].toLowerCase())}: ${E(t.vinc.txt)}</button>` : ""}</p>
+      ${formulario(t)}
+      <h4 style="margin:14px 0 4px">Subtareas</h4><div id="tkSubs"></div><div class="tk-row"><label class="vx-sr" for="tkSn">Nueva subtarea</label><input id="tkSn" maxlength="120" placeholder="Agregar subtarea"><button type="button" class="vx-b sm" id="tkSa">Agregar</button></div>
+      <h4 style="margin:14px 0 4px">Comentarios</h4><div id="tkComs"></div><div class="tk-row"><label class="vx-sr" for="tkCn">Nuevo comentario</label><textarea id="tkCn" maxlength="600" placeholder="Escribe un comentario para el equipo"></textarea><button type="button" class="vx-b sm" id="tkCa">Comentar</button></div>
+      <details style="margin-top:12px"><summary>Historial</summary><ul class="vx-list" id="tkHist" style="margin-top:8px"></ul></details>
+      <div class="vx-pie">${puedeBorrar ? '<button type="button" class="vx-b mal" id="tkDel">Eliminar</button>' : ""}<button type="button" class="vx-b" data-cerrar>Cerrar</button><button type="button" class="vx-b pri" id="tkOk">Guardar cambios</button></div>`, (dlg, cerrar) => {
+      prepVinc(dlg); pintar(dlg); const v = dlg.querySelector("#tkV"); if (v) v.onclick = () => { cerrar(); abrirVinc(t.vinc); };
+      dlg.querySelector("#tkSubs").addEventListener("change", e => { const i = e.target.dataset.sub; if (i == null) return; t.subt[i].ok = e.target.checked; marca(t, `${e.target.checked ? "Completó" : "Reabrió"} la subtarea «${t.subt[i].t}»`); guardar(); pintar(dlg); render(); });
+      dlg.querySelector("#tkSa").onclick = () => { const i = dlg.querySelector("#tkSn"), x = i.value.trim(); if (!x) return; t.subt = (t.subt || []).concat([{t: x.slice(0, 120), ok: false}]); marca(t, `Agregó la subtarea «${x.slice(0, 60)}»`); i.value = ""; guardar(); pintar(dlg); render(); };
+      dlg.querySelector("#tkCa").onclick = () => { const i = dlg.querySelector("#tkCn"), x = i.value.trim(); if (!x) return; t.com = (t.com || []).concat([{por: quien(), d: new Date().toISOString(), t: x.slice(0, 600)}]); marca(t, "Comentó"); i.value = ""; guardar(); pintar(dlg); render(); };
+      const del = dlg.querySelector("#tkDel"); if (del) del.onclick = () => { if (!confirm(`¿Eliminar la tarea «${t.titulo}»?`)) return; T = T.filter(x => x !== t); guardar(); cerrar(); render(); refrescar(); say("Tarea eliminada"); };
+      dlg.querySelector("#tkOk").onclick = () => { const f = dlg.querySelector("#tkF"), antes = {estado: t.estado, resp: t.resp, vence: t.vence, prio: t.prio}; leerForm(f, t);
+        if (antes.estado !== t.estado) { marca(t, `Estado: ${antes.estado} → ${t.estado}`); t.hecha = t.estado === "Hecha" ? hoy() : undefined; }
+        if (antes.resp !== t.resp) marca(t, `Reasignada de ${antes.resp} a ${t.resp}`); if (antes.vence !== t.vence) marca(t, `Nueva fecha: ${fecha(t.vence)}`); if (antes.prio !== t.prio) marca(t, `Prioridad ${t.prio}`);
+        guardar(); cerrar(); render(); refrescar(); say("Tarea guardada"); }; }); }
+  function mover(id, estado) { const t = T.find(x => x.id === id); if (!t || t.estado === estado) return; marca(t, `Estado: ${t.estado} → ${estado}`); t.estado = estado; t.hecha = estado === "Hecha" ? hoy() : undefined; guardar(); render(); refrescar(); }
+
+  cuerpo.addEventListener("click", e => { const v = e.target.closest("[data-ver]"); if (v) { F.ver = v.dataset.ver; render(); return; }
+    const c = e.target.closest("[data-tk]"); if (c) return detalle(c.dataset.tk); if (e.target.closest("#tkN")) nueva(); });
+  cuerpo.addEventListener("change", e => { const t = e.target; if (t.id === "tkR") F.resp = t.value; if (t.id === "tkP") F.prio = t.value; if (t.id === "tkI") F.inc = t.checked; if (/^tk[RPI]$/.test(t.id)) render(); });
+  cuerpo.addEventListener("input", e => { if (e.target.id === "tkQ") { F.q = e.target.value; clearTimeout(cuerpo._t); cuerpo._t = setTimeout(render, 120); } });
+
+  // Agenda y alertas: mis tareas vencidas o para hoy
+  const hoyL = document.getElementById("hoyList");
+  function refrescar() { if (window.hoyReady && typeof renderHoy === "function") renderHoy(); if (window.VV_ESP && VV_ESP.vista === "inicio") VV_ESP.render(); }
+  if (typeof renderHoy === "function" && hoyL) { const baseH = renderHoy;
+    renderHoy = function () { baseH.apply(this, arguments); const t = hoy(), L = T.filter(x => x.estado !== "Hecha" && x.vence && x.vence <= t && (mia(x) || esJefe())).sort(orden); if (!L.length) return;
+      if (hoyL.querySelector(".hoy-ok")) hoyL.innerHTML = "";
+      hoyL.insertAdjacentHTML("beforeend", `<h3 class="hoy-g">Tareas (${L.length})</h3>` + L.slice(0, 20).map(x => `<div class="hoy-it" data-k="tk" data-id="${E(x.id)}"><div class="tx"><b>${E(x.titulo)}</b><span>${E(x.resp)}${x.vinc && x.vinc.txt ? " · " + E(x.vinc.txt) : ""}${x.inc ? " · incidencia" : ""}</span></div><span class="tg ${x.vence < t ? "late" : ""}">${x.vence < t ? "Venció el " + fecha(x.vence) : "Para hoy"}</span><div class="crm-acts"><button type="button" data-tkh="ok">Hecha</button><button type="button" data-tkh="ver">Ver</button></div></div>`).join("")); };
+    hoyL.addEventListener("click", e => { const b = e.target.closest("[data-tkh]"); if (!b) return; e.stopPropagation(); const id = b.closest("[data-id]").dataset.id; if (b.dataset.tkh === "ok") { mover(id, "Hecha"); say("Tarea hecha"); } else detalle(id); }, true); }
+
+  const recargar = () => { T = leer(TK, []); render(); refrescar(); };
+  document.addEventListener("vivaldi:nube", e => { if (e.detail === TK) recargar(); });
+  addEventListener("storage", e => { if (e.key === TK) recargar(); });
+  document.addEventListener("vv:espacio", () => { if (!esJefe() && F.ver === "todas") F.ver = "mias"; render(); });
+  ejemplo(); render();
+  // para otros módulos y el asistente: resumen de lo pendiente de una persona y crear tareas
+  window.vvTareas = {nueva, detalle, mover, render, get todas() { return T; },
+    pendientes: (persona) => T.filter(t => t.estado !== "Hecha" && (!persona || t.resp === persona)).sort(orden),
+    crear(o) { const n = Object.assign({id: uid("t"), creador: quien(), creada: hoy(), area: area(), estado: "Pendiente", prio: "Media", subt: [], com: [], hist: []}, o); marca(n, `Creada y asignada a ${n.resp || quien()}`); T.unshift(n); guardar(); render(); refrescar(); return n; }};
+})();
+</script>
+<!--tareas-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
@@ -8496,27 +8663,27 @@ body[data-esp] #vvFiltro.on{display:flex}
   // nombres de módulos como en los CRM inmobiliarios que usa el equipo (Evolta), con lo nuestro encima
   const ESP = {
     ventas: {n: "Ventas", t: "Área de ventas", grupos: [
-      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["metas", "Mi meta del mes"]]],
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["tareas", "Mis tareas"], ["metas", "Mi meta del mes"]]],
       ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["descuentos", "Descuentos"], ["cobranza", "Separaciones y ventas"]]],
       ["Seguimiento", [["postventa", "Postventa"], ["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["plantillas", "Mensajes listos"], ["segmentos", "Segmentos"], ["chatbot", "Chatbot de ventas"]]],
       ["Mostrar al cliente", [["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     audiovisual: {n: "Audiovisual", t: "Marketing audiovisual", grupos: [
-      ["Inicio", [["inicio", "Inicio"]]],
+      ["Inicio", [["inicio", "Inicio"], ["tareas", "Tareas"]]],
       ["Producción", [["contenido", "Calendario de contenido"], ["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Campañas", [["marketing", "Campañas y enlaces con QR"], ["plantillas", "Mensajes listos"], ["chatbot", "Chatbot de ventas"]]],
       ["Proyectos", [["oferta", "Ficha del proyecto"], ["comparativa", "Por qué Vivaldi"]], true]]},
     analitica: {n: "Analítica", t: "Marketing analítica", grupos: [
-      ["Inicio", [["inicio", "Inicio"]]],
+      ["Inicio", [["inicio", "Inicio"], ["tareas", "Tareas"]]],
       ["Resultados de marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["conversaciones", "WhatsApp 24/7"], ["comisiones", "Referidos y brokers"], ["contenido", "Calendario de contenido"]]],
       ["Resultados de ventas", [["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["pipeline", "Leads y embudo"]]],
       ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"]], true]]},
     cobranza: {n: "Cobranza", t: "Área de cobranza", grupos: [
-      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["tareas", "Tareas"]]],
       ["Cobranza", [["cartera", "Cartera y mora"], ["cobranza", "Separaciones, ventas y cuotas"], ["postventa", "Postventa"]]],
       ["Clientes", [["clientes", "Clientes"], ["plantillas", "Mensajes listos"]]]]},
     gerencia: {n: "Gerencia", t: "Gerencia", grupos: [
-      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"]]],
+      ["Reportes", [["inicio", "Inicio"], ["tareas", "Tareas e incidencias"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"]]],
       ["Ventas", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
       ["Aprobaciones y cobranza", [["cobranza", "Separaciones, ventas y cobranza"], ["cartera", "Cartera y mora"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"], ["postventa", "Postventa"]]],
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
@@ -8642,9 +8809,13 @@ body[data-esp] #vvFiltro.on{display:flex}
       h += `<div class="es-g"><div class="es-c"><h3>Equipo comercial</h3><ul>${Object.entries(porAs).sort((a, b) => b[1].v - a[1].v || b[1].a - a[1].a).slice(0, 6).map(([k, v]) => `<li><div><b>${E(k)}</b><small>${v.a} activos</small></div><b>${v.v} ventas</b></li>`).join("")}</ul></div>
         ${acciones([["Tablero de dirección", "direccion"], ["Segmentos de clientes", "segmentos"], ["Reportes por asesor", "panel"], ["Campañas e inversión", "marketing"], ["Conectar Evolta", "conectar"], ["Resumen de la semana", "direccion", "semana"]])}</div>`;
     }
+    // tareas pendientes de la persona o de su área (gerencia: todas)
+    if (window.vvTareas) { const P = vvTareas.pendientes().filter(x => esp === "gerencia" || x.resp === yo() || x.resp === ESP[esp].n), V = P.filter(x => x.vence && x.vence < t);
+      if (P.length) h += `<div class="es-c" id="esTk" style="margin-top:14px"><h3>${esp === "gerencia" ? "Tareas del equipo" : "Tus tareas"}: ${P.length} pendiente${P.length === 1 ? "" : "s"}${V.length ? `, <span class="es-atr">${V.length} vencida${V.length === 1 ? "" : "s"}</span>` : ""}</h3><ul>${P.slice(0, 5).map(x => `<li><div><b>${E(x.titulo)}</b><small>${E(x.resp)}${x.vence ? " · " + (x.vence < t ? "venció el " : "para el ") + x.vence.split("-").reverse().join("/") : ""}${x.inc ? " · incidencia" : ""}</small></div><span class="es-tel"><button type="button" data-tkv="${E(x.id)}">Ver</button></span></li>`).join("")}</ul></div>`; }
     sec.innerHTML = h;
   }
   sec.addEventListener("click", e => { const b = e.target.closest("[data-esp]"); if (b) return cambiar(b.dataset.esp);
+    const tk = e.target.closest("[data-tkv]"); if (tk && window.vvTareas) return vvTareas.detalle(tk.dataset.tkv);
     const cb = e.target.closest("[data-cob]"); if (cb && window.vvCobro) { if (cb.dataset.a === "wa") { const k = COB.find(x => String(x.id) === cb.dataset.cob); if (k && typeof sendWa === "function") sendWa(vvCobro.mensaje(k.id), k.phone); } else vvCobro.gestion(cb.dataset.cob); return; }
     const w = e.target.closest("[data-wa]"); if (w) { const c = CLIENTS.find(x => String(x.id) === w.dataset.wa); if (!c) return; const txt = `Hola ${String(c.name).split(" ")[0]}, te saluda tu asesor de Vivaldi Inmobiliaria. ¿Te parece si coordinamos tu visita a ${c.proj || "nuestros proyectos"}?`;
       if (typeof sendWa === "function") sendWa(txt, c.phone); else window.open("https://wa.me/51" + String(c.phone).replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank");

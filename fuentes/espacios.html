@@ -60,27 +60,27 @@ body[data-esp] #vvFiltro.on{display:flex}
   // nombres de módulos como en los CRM inmobiliarios que usa el equipo (Evolta), con lo nuestro encima
   const ESP = {
     ventas: {n: "Ventas", t: "Área de ventas", grupos: [
-      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["metas", "Mi meta del mes"]]],
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["tareas", "Mis tareas"], ["metas", "Mi meta del mes"]]],
       ["Gestión comercial", [["pipeline", "Leads y embudo"], ["clientes", "Mis clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["descuentos", "Descuentos"], ["cobranza", "Separaciones y ventas"]]],
       ["Seguimiento", [["postventa", "Postventa"], ["visitas", "Visitas"], ["conversaciones", "WhatsApp 24/7"], ["plantillas", "Mensajes listos"], ["segmentos", "Segmentos"], ["chatbot", "Chatbot de ventas"]]],
       ["Mostrar al cliente", [["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Para vender mejor", [["objeciones", "Objeciones"], ["financiamiento", "Financiamiento"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true]]},
     audiovisual: {n: "Audiovisual", t: "Marketing audiovisual", grupos: [
-      ["Inicio", [["inicio", "Inicio"]]],
+      ["Inicio", [["inicio", "Inicio"], ["tareas", "Tareas"]]],
       ["Producción", [["contenido", "Calendario de contenido"], ["experiencia3d", "Casa, lote y diseño en 3D"], ["accesos", "Web, páginas y portal"]]],
       ["Campañas", [["marketing", "Campañas y enlaces con QR"], ["plantillas", "Mensajes listos"], ["chatbot", "Chatbot de ventas"]]],
       ["Proyectos", [["oferta", "Ficha del proyecto"], ["comparativa", "Por qué Vivaldi"]], true]]},
     analitica: {n: "Analítica", t: "Marketing analítica", grupos: [
-      ["Inicio", [["inicio", "Inicio"]]],
+      ["Inicio", [["inicio", "Inicio"], ["tareas", "Tareas"]]],
       ["Resultados de marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["conversaciones", "WhatsApp 24/7"], ["comisiones", "Referidos y brokers"], ["contenido", "Calendario de contenido"]]],
       ["Resultados de ventas", [["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["pipeline", "Leads y embudo"]]],
       ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"]], true]]},
     cobranza: {n: "Cobranza", t: "Área de cobranza", grupos: [
-      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"], ["tareas", "Tareas"]]],
       ["Cobranza", [["cartera", "Cartera y mora"], ["cobranza", "Separaciones, ventas y cuotas"], ["postventa", "Postventa"]]],
       ["Clientes", [["clientes", "Clientes"], ["plantillas", "Mensajes listos"]]]]},
     gerencia: {n: "Gerencia", t: "Gerencia", grupos: [
-      ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"]]],
+      ["Reportes", [["inicio", "Inicio"], ["tareas", "Tareas e incidencias"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"]]],
       ["Ventas", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
       ["Aprobaciones y cobranza", [["cobranza", "Separaciones, ventas y cobranza"], ["cartera", "Cartera y mora"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"], ["postventa", "Postventa"]]],
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
@@ -206,9 +206,13 @@ body[data-esp] #vvFiltro.on{display:flex}
       h += `<div class="es-g"><div class="es-c"><h3>Equipo comercial</h3><ul>${Object.entries(porAs).sort((a, b) => b[1].v - a[1].v || b[1].a - a[1].a).slice(0, 6).map(([k, v]) => `<li><div><b>${E(k)}</b><small>${v.a} activos</small></div><b>${v.v} ventas</b></li>`).join("")}</ul></div>
         ${acciones([["Tablero de dirección", "direccion"], ["Segmentos de clientes", "segmentos"], ["Reportes por asesor", "panel"], ["Campañas e inversión", "marketing"], ["Conectar Evolta", "conectar"], ["Resumen de la semana", "direccion", "semana"]])}</div>`;
     }
+    // tareas pendientes de la persona o de su área (gerencia: todas)
+    if (window.vvTareas) { const P = vvTareas.pendientes().filter(x => esp === "gerencia" || x.resp === yo() || x.resp === ESP[esp].n), V = P.filter(x => x.vence && x.vence < t);
+      if (P.length) h += `<div class="es-c" id="esTk" style="margin-top:14px"><h3>${esp === "gerencia" ? "Tareas del equipo" : "Tus tareas"}: ${P.length} pendiente${P.length === 1 ? "" : "s"}${V.length ? `, <span class="es-atr">${V.length} vencida${V.length === 1 ? "" : "s"}</span>` : ""}</h3><ul>${P.slice(0, 5).map(x => `<li><div><b>${E(x.titulo)}</b><small>${E(x.resp)}${x.vence ? " · " + (x.vence < t ? "venció el " : "para el ") + x.vence.split("-").reverse().join("/") : ""}${x.inc ? " · incidencia" : ""}</small></div><span class="es-tel"><button type="button" data-tkv="${E(x.id)}">Ver</button></span></li>`).join("")}</ul></div>`; }
     sec.innerHTML = h;
   }
   sec.addEventListener("click", e => { const b = e.target.closest("[data-esp]"); if (b) return cambiar(b.dataset.esp);
+    const tk = e.target.closest("[data-tkv]"); if (tk && window.vvTareas) return vvTareas.detalle(tk.dataset.tkv);
     const cb = e.target.closest("[data-cob]"); if (cb && window.vvCobro) { if (cb.dataset.a === "wa") { const k = COB.find(x => String(x.id) === cb.dataset.cob); if (k && typeof sendWa === "function") sendWa(vvCobro.mensaje(k.id), k.phone); } else vvCobro.gestion(cb.dataset.cob); return; }
     const w = e.target.closest("[data-wa]"); if (w) { const c = CLIENTS.find(x => String(x.id) === w.dataset.wa); if (!c) return; const txt = `Hola ${String(c.name).split(" ")[0]}, te saluda tu asesor de Vivaldi Inmobiliaria. ¿Te parece si coordinamos tu visita a ${c.proj || "nuestros proyectos"}?`;
       if (typeof sendWa === "function") sendWa(txt, c.phone); else window.open("https://wa.me/51" + String(c.phone).replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank");
