@@ -171,7 +171,7 @@ body[data-esp] #vvFiltro.on{display:flex}
     } else if (esp === "analitica") {
       const delMes = cl.filter(c => String(c.created || "").slice(0, 7) === mes), canal = {};
       delMes.forEach(c => { const k = c.src || "Sin origen"; canal[k] = (canal[k] || 0) + 1; });
-      const top = Object.entries(canal).sort((a, b) => b[1] - a[1]); let inv = 0; try { const mk = JSON.parse(localStorage.getItem("vivaldi-marketing-v1") || "{}"); const m = (mk.inversion || {})[mes] || {}; inv = Object.values(m).reduce((s, x) => s + (+x || 0), 0); } catch (e) {}
+      const top = Object.entries(canal).sort((a, b) => b[1] - a[1]); let inv = 0; try { const mk = JSON.parse(localStorage.getItem("vivaldi-marketing-v1") || "{}"); const m = mk[mes] || (mk.inversion || {})[mes] || {}; inv = Object.values(m).reduce((s, x) => s + (+x || 0), 0); } catch (e) {}
       const vis = cl.filter(c => ["Visita agendada", "Separado", "Vendido"].includes(c.stage)).length, conv = cl.length ? Math.round(vis / cl.length * 100) : 0;
       h += kpis([["Prospectos del mes", delMes.length, "todas las fuentes"], ["Costo por prospecto", inv && delMes.length ? S(inv / delMes.length) : "—", inv ? "según la inversión anotada" : "anota la inversión del mes"], ["Llegan a visita", conv + " %", "de los prospectos"], ["Canal principal", top[0] ? E(top[0][0]) : "—", top[0] ? top[0][1] + " prospectos" : ""]]);
       const mx = Math.max(1, ...top.map(x => x[1]));

@@ -135,7 +135,12 @@
     const carga = Object.fromEntries(resto.map(x => [x, CLIENTS.filter(c => c.adv === x && activo(c)).length])), quien = {};
     lista.forEach(c => { const n = a === "*" ? resto.slice().sort((x, y) => carga[x] - carga[y])[0] : a; c.adv = n; carga[n] = (carga[n] || 0) + 1; quien[n] = (quien[n] || 0) + 1; c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: `Traspasado de ${de} a ${n}`}]); });
     if (typeof crmSave === "function") crmSave(); renderCrm(); opciones(); tp.hidden = true; tb.setAttribute("aria-expanded", "false"); verTras();
-    (typeof toast === "function" ? toast : alert)("Cartera traspasada: " + Object.entries(quien).map(([x, n]) => `${x} ${n}`).join(", ")); });
+    (typeof toast === "function" ? toast : alert)("Cartera traspasada: " + Object.entries(quien).map(([x, n]) => `${x} ${n}`).join(", "));
+    // con la base de datos: el dueño cambia también allí, para que cada asesor reciba sus clientes en su equipo
+    const nube = window.vivaldiNube; if (nube && nube.sesion && nube.traspasar) {
+      const por = {}; lista.forEach(c => (por[c.adv] = por[c.adv] || []).push(c.id));
+      Promise.all(Object.entries(por).map(([n, ids]) => nube.traspasar(ids, n))).then(() => nube.sync())
+        .catch(err => (typeof toast === "function" ? toast : alert)("El traspaso quedó en este equipo, pero la base no lo aceptó: " + err.message)); } });
   verTras(); document.addEventListener("vv:espacio", verTras); document.addEventListener("vivaldi:datos", verTras); setInterval(verTras, 5000);
   verRep(); document.addEventListener("vv:espacio", verRep); document.addEventListener("vivaldi:datos", verRep); setInterval(verRep, 5000);
 })();

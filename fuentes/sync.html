@@ -29,6 +29,13 @@
   const $q = s => document.querySelector(s);
   const L = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
   // claves sin el prefijo "vivaldi-": no entran en el respaldo en archivo (no se comparten credenciales)
+  const leerLS = (k, d) => { try { return JSON.parse(L.get(k)) || d; } catch (e) { return d; } };
+  const aviso = ls => { try { document.dispatchEvent(new CustomEvent("vivaldi:nube", {detail: ls})); } catch (e) {} };
+  // lista de registros con id propio (descuentos, tareas…) u objeto con una entrada por clave (metas, inversión por mes…)
+  function lista(ls, shared) { return {ls, shared: !!shared, local: true, key: r => r && r.id != null ? String(r.id) : "", get: () => leerLS(ls, []),
+    set: a => { quiet(() => L.set(ls, JSON.stringify(a))); aviso(ls); }}; }
+  function objeto(ls, shared) { return {ls, shared: !!shared, local: true, key: r => r && r.k != null ? String(r.k) : "", get: () => Object.entries(leerLS(ls, {})).map(([k, v]) => ({k, v})),
+    set: a => { quiet(() => L.set(ls, JSON.stringify(Object.fromEntries(a.map(x => [x.k, x.v]))))); aviso(ls); }}; }
   const cfg = () => { try { return Object.assign({}, SERVIDOR, JSON.parse(L.get("nube-config") || "{}")); } catch (e) { return SERVIDOR; } };
   let ses = null; try { ses = JSON.parse(L.get("nube-sesion") || "null"); } catch (e) {}
   const COLS = {
@@ -38,7 +45,21 @@
     cobranza:     {ls: "vivaldi-cobranza-v1",     key: r => r.id,                      get: () => COB, set: a => { COB = a; }},
     visitas:      {ls: "vivaldi-visitas-v1",      key: r => r.id,                      get: () => VISITS, set: a => { VISITS = a; }},
     lotes:        {ls: "vivaldi-lotes-v1",        key: r => r.id,                      get: () => INV, set: a => { INV = a; }},
+    // datos de los demás módulos: se guardan en el equipo y viajan a la base igual que los anteriores
+    metas:        objeto("vivaldi-metas-v1", 1),
+    descuentos:   lista("vivaldi-descuentos-v1"),
+    postventa:    lista("vivaldi-postventa-v1"),
+    referidos:    objeto("vivaldi-referidos-v1", 1),
+    contenido:    lista("vivaldi-contenido-v1", 1),
+    marketing:    objeto("vivaldi-marketing-v1", 1),
+    firmas:       objeto("vivaldi-firmas-v1"),
+    tareas:       lista("vivaldi-tareas-v1", 1),
+    palabras:     lista("vivaldi-palabras-v1", 1),
+    gestiones:    lista("vivaldi-gestiones-v1"),
+    consultas:    lista("vivaldi-consultas-v1"),
   };
+  // compartidas: un solo registro para todo el equipo (no uno por persona)
+  const compartida = n => n === "lotes" || !!(COLS[n] && COLS[n].shared);
   // estado: por cada registro conocido, su id en el servidor y la huella del contenido ya sincronizado
   let ST = {}; try { ST = JSON.parse(L.get("nube-estado") || "{}"); } catch (e) {} ST.rows = ST.rows || {}; ST.since = ST.since || "1970-01-01T00:00:00Z";
   const saveST = () => L.set("nube-estado", JSON.stringify(ST));
@@ -65,7 +86,7 @@
     if (ST.user && ST.user !== ses.user.id) {
       // equipo compartido: los datos del usuario anterior ya están en la base; se quitan de este equipo para no mezclarlos
       if (!confirm(`Este equipo tiene los datos de ${ST.nombre || "otro usuario"}. Para entrar como ${ses.nombre} se quitarán de este equipo (siguen guardados en la base de datos). ¿Continuar?`)) { ses = null; throw new Error("Ingreso cancelado."); }
-      quiet(() => Object.values(COLS).forEach(C => { C.set([]); L.set(C.ls, "[]"); })); rerender();
+      quiet(() => Object.values(COLS).forEach(C => { C.set([]); if (!C.local) L.set(C.ls, "[]"); })); rerender();
       ST = {rows: {}, since: "1970-01-01T00:00:00Z"};
     }
     L.set("nube-sesion", JSON.stringify(ses)); ST.user = ses.user.id; ST.nombre = ses.nombre; saveST();
@@ -138,14 +159,14 @@
         }
         if (!rows || rows.length < 500) break; page++;
       }
-      for (const c of changed) quiet(() => L.set(COLS[c].ls, JSON.stringify(COLS[c].get())));
+      for (const c of changed) if (!COLS[c].local) quiet(() => L.set(COLS[c].ls, JSON.stringify(COLS[c].get())));
       saveST();
       // 2) subir lo que cambió en este equipo
       const up = [];
       for (const [name, C] of Object.entries(COLS)) {
         const arr = C.get() || [], seen = new Set();
-        for (const r of arr) { if (r && r.demo) continue; const k = C.key(r); if (!k || k === "|") continue; const mk = name + "|" + k; seen.add(mk); const h = hash(r), kn = ST.rows[mk];
-          if (!kn || kn.h !== h) up.push({mk, h, body: {id: kn ? kn.id : `${name}:${name === "lotes" ? "" : ses.user.id + ":"}${k}`, coleccion: name, contenido: r, eliminado: false}}); }
+        for (const r of arr) { if (r && (r.demo || (r.v && r.v.demo))) continue; const k = C.key(r); if (!k || k === "|") continue; const mk = name + "|" + k; seen.add(mk); const h = hash(r), kn = ST.rows[mk];
+          if (!kn || kn.h !== h) up.push({mk, h, body: {id: kn ? kn.id : `${name}:${compartida(name) ? "" : ses.user.id + ":"}${k}`, coleccion: name, contenido: r, eliminado: false}}); }
         const gone = Object.entries(ST.rows).filter(([mk]) => mk.startsWith(name + "|") && !seen.has(mk));
         // protección: si una lista entera quedó vacía de golpe no se borra nada en el servidor
         if (!arr.length && gone.length > 3) { gone.forEach(([mk]) => delete ST.rows[mk]); ST.since = "1970-01-01T00:00:00Z"; continue; }
@@ -156,14 +177,27 @@
         const res = await api(`/rest/v1/registros?id=eq.${encodeURIComponent(u.body.id)}`, {method: "PATCH", headers: {Prefer: "return=representation"}, body: JSON.stringify({eliminado: true})});
         delete ST.rows[u.mk]; (res || []).forEach(r => { if (r.actualizado > ST.since) ST.since = r.actualizado; }); saveST();
       }
-      const ups = up.filter(u => !u.del);
+      const ups = up.filter(u => !u.del), rechazos = [];
+      const subir = async chunk => { const res = await api("/rest/v1/registros?on_conflict=id", {method: "POST", headers: {Prefer: "resolution=merge-duplicates,return=representation"}, body: JSON.stringify(chunk.map(u => u.body))});
+        chunk.forEach(u => { ST.rows[u.mk] = {id: u.body.id, h: u.h}; }); (res || []).forEach(r => { if (r.actualizado > ST.since) ST.since = r.actualizado; }); saveST(); };
       for (let i = 0; i < ups.length; i += 200) {
         const chunk = ups.slice(i, i + 200);
-        const res = await api("/rest/v1/registros?on_conflict=id", {method: "POST", headers: {Prefer: "resolution=merge-duplicates,return=representation"}, body: JSON.stringify(chunk.map(u => u.body))});
-        chunk.forEach(u => { ST.rows[u.mk] = {id: u.body.id, h: u.h}; });
-        (res || []).forEach(r => { if (r.actualizado > ST.since) ST.since = r.actualizado; });
-        saveST();
+        try { await subir(chunk); }
+        catch (e) {
+          if (!navigator.onLine || /fetch|network|Failed/i.test(e.message)) throw e;
+          // la base rechazó algún cambio (por ejemplo, un lote bloqueado por otra persona): se suben uno por uno y lo rechazado vuelve a como está en la base
+          for (const u of chunk) {
+            try { await subir([u]); continue; } catch (e1) { if (!navigator.onLine || /fetch|network|Failed/i.test(e1.message)) throw e1; rechazos.push(e1.message); }
+            const name = u.mk.slice(0, u.mk.indexOf("|")), key = u.mk.slice(u.mk.indexOf("|") + 1), C = COLS[name];
+            let srv = null; try { srv = ((await api(`/rest/v1/registros?id=eq.${encodeURIComponent(u.body.id)}&select=contenido,eliminado`, {method: "GET"})) || [])[0] || null; } catch (e2) {}
+            const arr = C.get().slice(), idx = arr.findIndex(x => C.key(x) === key);
+            if (srv && !srv.eliminado) { if (idx >= 0) arr[idx] = srv.contenido; else arr.unshift(srv.contenido); ST.rows[u.mk] = {id: u.body.id, h: hash(srv.contenido)}; }
+            else { if (idx >= 0) arr.splice(idx, 1); delete ST.rows[u.mk]; }
+            C.set(arr); if (!C.local) quiet(() => L.set(C.ls, JSON.stringify(C.get()))); changed.add(name); saveST();
+          }
+        }
       }
+      if (rechazos.length) toast("La base de datos no aceptó un cambio: " + [...new Set(rechazos)][0].replace(/^.*?:\s*/, "").slice(0, 160));
       if (changed.size) rerender();
       L.set("nube-ultima", new Date().toISOString());
       const hoyIso = todayIso(), rtxt = RECL.length ? ` Libro de Reclamaciones: ${RECL.length} sin responder; el más próximo vence el ${RECL[0].vence.split("-").reverse().join("/")} (${RECL[0].codigo}, ${RECL[0].nombre})${RECL.some(r => r.vence <= hoyIso) ? ". Hay plazos vencidos o que vencen hoy." : "."}` : "";
@@ -177,7 +211,9 @@
   let quietOn = false; const quiet = f => { quietOn = true; try { f(); } finally { quietOn = false; } };
   function rerender() { ["renderCrm", "renderSep", "renderCob", "renderInv", "renderVis", "renderPanel", "renderNumbers", "renderRank", "renderHoy", "renderPfLog"].forEach(n => { try { if (typeof window[n] === "function") window[n](); } catch (e) {} }); }
   // cada vez que la herramienta guarda algo, se programa la subida
-  const tracked = new Set(Object.values(COLS).map(c => c.ls)); let tmr = null;
+  const tracked = new Set(Object.values(COLS).map(c => c.ls));
+  // avisa a los módulos que leen sus datos al abrir (ventas, marketing, tareas…) que la base trajo cambios
+  const _rr = rerender; rerender = function () { _rr(); Object.values(COLS).filter(c => c.local).forEach(c => aviso(c.ls)); }; let tmr = null;
   const _set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) { _set.call(this, k, v); if (!quietOn && this === window.localStorage && tracked.has(k) && ses) { clearTimeout(tmr); tmr = setTimeout(sync, 2500); } };
   addEventListener("online", () => sync()); document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
@@ -199,7 +235,9 @@
   });
   $q("#nubeSync").addEventListener("click", () => sync());
   $q("#nubeOut").addEventListener("click", async () => { if (!confirm("¿Cerrar sesión en este equipo? Antes se suben los cambios pendientes.")) return; await sync(); ses = null; L.del("nube-sesion"); view(); status("", "Sin conectar"); msg("Sesión cerrada."); });
-  window.vivaldiNube = {sync, api: (p, o) => api(p, o), get sesion() { return ses; }, get estado() { return ST; }};
+  // traspaso de cartera: la jefatura cambia en la base el dueño de los clientes, para que el nuevo asesor los reciba en su equipo
+  async function traspasar(ids, asesor) { if (!ses || !ids || !ids.length) return null; await sync(); return api("/rest/v1/rpc/traspasar_clientes", {method: "POST", body: JSON.stringify({p_ids: ids.map(String), p_asesor: asesor})}); }
+  window.vivaldiNube = {sync, traspasar, api: (p, o) => api(p, o), get sesion() { return ses; }, get estado() { return ST; }, colecciones: Object.keys(COLS)};
   if (ses) setTimeout(sync, 800); else status("", "Sin conectar");
 })();
 </script>

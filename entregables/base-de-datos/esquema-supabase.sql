@@ -1032,3 +1032,117 @@ begin
 end $$;
 revoke execute on function public.marketing_resumen(date) from public, anon;
 grant execute on function public.marketing_resumen(date) to authenticated;
+
+-- =====================================================================
+-- 13. Actualización de diciembre de 2026 (también incluida al final de esquema-supabase.sql)
+--     · Todos los módulos guardan en la base: metas, descuentos, postventa, referidos, contenido, inversión de marketing,
+--       firmas, tareas, banco de palabras, gestiones de cobranza y consultas al asistente.
+--     · Nuevo rol: cobranza (ve clientes, separaciones, cobranzas y sus gestiones; no ve marketing ni comisiones).
+--     · Reglas de lotes en la base: nadie cambia un lote bloqueado por otra persona; máximo 3 bloqueos por persona.
+--     · Traspaso de cartera: la jefatura cambia el dueño de los clientes y el nuevo asesor los recibe.
+--     Si la base ya estaba instalada, correr solo este archivo (se puede correr más de una vez).
+-- =====================================================================
+alter table public.perfiles drop constraint if exists perfiles_rol_check;
+alter table public.perfiles add constraint perfiles_rol_check check (rol in ('asesor', 'marketing', 'cobranza', 'jefatura'));
+
+alter table public.registros drop constraint if exists registros_coleccion_check;
+alter table public.registros add constraint registros_coleccion_check check (coleccion in (
+  'clientes', 'proformas', 'separaciones', 'cobranza', 'visitas', 'lotes',
+  'metas', 'descuentos', 'postventa', 'referidos', 'contenido', 'marketing', 'firmas',
+  'tareas', 'palabras', 'gestiones', 'consultas'));
+
+create or replace function public.es_cobranza() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'cobranza' and activo);
+$$;
+
+-- colecciones del equipo: un solo registro para todos (inventario, metas, contenido, inversión, tareas, banco de palabras, aliados)
+create or replace function public.coleccion_compartida(c text) returns boolean
+language sql immutable set search_path = public as $$
+  select c in ('lotes', 'metas', 'referidos', 'contenido', 'marketing', 'tareas', 'palabras');
+$$;
+
+-- la fecha la pone el servidor y el dueño no cambia, salvo en un traspaso hecho por la jefatura (traspasar_clientes)
+create or replace function public.registros_antes() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.actualizado := clock_timestamp();
+  if tg_op = 'UPDATE' then
+    new.id := old.id;
+    new.coleccion := old.coleccion;
+    if coalesce(current_setting('vivaldi.traspaso', true), '') <> 'si' then new.asesor := old.asesor; end if;
+    new.creado := old.creado;
+  end if;
+  return new;
+end $$;
+
+drop policy if exists "leer registros" on public.registros;
+create policy "leer registros" on public.registros
+  for select using (public.es_activo() and (
+    asesor = auth.uid() or public.es_jefatura() or public.coleccion_compartida(coleccion)
+    or (public.es_cobranza() and coleccion in ('clientes', 'proformas', 'separaciones', 'cobranza', 'visitas', 'gestiones'))));
+
+drop policy if exists "modificar registros" on public.registros;
+create policy "modificar registros" on public.registros
+  for update using (public.es_activo() and (
+    asesor = auth.uid() or public.es_jefatura()
+    or coleccion in ('lotes', 'tareas', 'referidos')
+    or (public.es_marketing() and coleccion in ('contenido', 'marketing'))
+    or (public.es_cobranza() and coleccion in ('cobranza', 'gestiones'))))
+  with check (public.es_activo());
+
+-- reglas de lotes: las mismas que aplica la herramienta, ahora también en la base (no se saltan con un archivo modificado)
+create or replace function public.lotes_reglas() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  yo text; n integer;
+  ahora numeric := floor(extract(epoch from clock_timestamp()) * 1000);
+  ob jsonb := case when tg_op = 'UPDATE' then old.contenido -> 'bloq' end;
+  nb jsonb := new.contenido -> 'bloq';
+begin
+  if new.coleccion <> 'lotes' or auth.uid() is null or public.es_jefatura() then return new; end if;
+  -- en una subida "crear o actualizar" el registro ya existente se revisa en la actualización
+  if tg_op = 'INSERT' and exists (select 1 from public.registros where id = new.id) then return new; end if;
+  select nombre into yo from public.perfiles where id = auth.uid();
+  -- 1) lote bloqueado y vigente a nombre de otra persona: no cambia su estado, su cliente ni su bloqueo
+  if tg_op = 'UPDATE' and old.contenido ->> 'st' = 'Bloqueado' and ob is not null
+     and coalesce(nullif(ob ->> 'hasta', '')::numeric, 0) > ahora
+     and coalesce(ob ->> 'por', '') <> '' and ob ->> 'por' is distinct from yo
+     and (new.contenido -> 'st' is distinct from old.contenido -> 'st'
+          or new.contenido -> 'client' is distinct from old.contenido -> 'client'
+          or nb is distinct from ob or new.eliminado) then
+    raise exception 'Lote bloqueado por %: solo esa persona o gerencia pueden cambiarlo', ob ->> 'por';
+  end if;
+  -- 2) un bloqueo nuevo o extendido queda a nombre de quien lo hace, con un máximo de 3 vigentes por persona
+  if new.contenido ->> 'st' = 'Bloqueado' and nb is not null and nb is distinct from ob then
+    if nb ->> 'por' is distinct from yo then raise exception 'El bloqueo debe quedar a nombre de quien lo hace'; end if;
+    select count(*) into n from public.registros r
+     where r.coleccion = 'lotes' and not r.eliminado and r.id <> new.id and r.contenido ->> 'st' = 'Bloqueado'
+       and r.contenido -> 'bloq' ->> 'por' = yo and coalesce(nullif(r.contenido -> 'bloq' ->> 'hasta', '')::numeric, 0) > ahora;
+    if n >= 3 then raise exception 'Ya tienes 3 lotes bloqueados: libera uno antes de bloquear otro'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists lotes_reglas on public.registros;
+create trigger lotes_reglas before insert or update on public.registros
+  for each row execute function public.lotes_reglas();
+
+-- traspaso de cartera (solo jefatura): los clientes pasan a otro asesor, que los recibe en su equipo con su historial
+drop function if exists public.traspasar_clientes(text[], text);
+create or replace function public.traspasar_clientes(p_ids jsonb, p_asesor text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare dest uuid; n integer;
+begin
+  if not public.es_jefatura() then raise exception 'No autorizado'; end if;
+  select id into dest from public.perfiles where nombre = p_asesor and activo and rol in ('asesor', 'jefatura')
+   order by (rol = 'asesor') desc limit 1;
+  if dest is null then raise exception 'No hay un usuario activo llamado %', p_asesor; end if;
+  perform set_config('vivaldi.traspaso', 'si', true);
+  update public.registros set asesor = dest, contenido = jsonb_set(contenido, '{adv}', to_jsonb(p_asesor))
+   where coleccion = 'clientes' and not eliminado and contenido ->> 'id' in (select jsonb_array_elements_text(p_ids));
+  get diagnostics n = row_count;
+  perform set_config('vivaldi.traspaso', '', true);
+  return n;
+end $$;
+revoke execute on function public.traspasar_clientes(jsonb, text) from public, anon;
+grant execute on function public.traspasar_clientes(jsonb, text) to authenticated;

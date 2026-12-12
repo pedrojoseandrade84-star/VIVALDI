@@ -1,7 +1,7 @@
 // Servidor de prueba con la misma API que Supabase (auth + PostgREST) sobre PostgreSQL real con las políticas RLS
 const http = require("http"), {execFileSync} = require("child_process"), crypto = require("crypto");
 const PG = ["-h", "/var/tmp/vvpg", "-p", "5544", "-U", "postgres", "-d", "vv", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"];
-const USERS = {"ana@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000a", pass: "clave-ana"}, "beto@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000b", pass: "clave-beto"}, "jefa@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000c", pass: "clave-jefa"}, "baja@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000d", pass: "clave-baja"}, "mkt@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000e", pass: "clave-mkt"}};
+const USERS = {"ana@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000a", pass: "clave-ana"}, "beto@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000b", pass: "clave-beto"}, "jefa@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000c", pass: "clave-jefa"}, "baja@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000d", pass: "clave-baja"}, "mkt@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000e", pass: "clave-mkt"}, "cobranza@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000f", pass: "clave-cob"}};
 const SKEY = "service-test-key", KEY = "anon-test-key", TOK = {}, REF = {}, USADO = {}; let DOWN = false, EXPIRE_NEXT = false; const LOG = [];
 const lit = v => { const t = "q" + crypto.randomBytes(4).toString("hex"); return `$${t}$${v}$${t}$`; };
 const MAIL = {}; Object.entries(USERS).forEach(([e, x]) => MAIL[x.id] = e); const OTP = {};
