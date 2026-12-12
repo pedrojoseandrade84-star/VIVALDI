@@ -60,16 +60,20 @@
   function todas() { const propio = new Map(P.map(x => [x.id, x])); return BASE.filter(x => !propio.has(x.id)).concat(P.filter(x => !x.oculto)); }
   const destinos = () => (window.VV_ESP && VV_ESP.destinos ? VV_ESP.destinos() : []);
   const nombreDe = id => (destinos().find(d => d.id === id) || {}).t || id;
-  const VACIAS = new Set("el la los las un una unos unas de del al a en y o que como para por con mi mis me se le lo su sus es hay quiero ver necesito donde dónde cual cuál".split(" "));
+  const VACIAS = new Set("el la los las un una unos unas de del al a en y o que como para por con mi mis me se le lo su sus es hay quiero ver necesito donde cual cuales hago hacer puedo tengo esta este esto".split(" "));
   // qué término se parece más a lo escrito: frase completa > palabra de un sinónimo > parte de una palabra
-  function buscar(q, max) { const t = N(q), toks = t.split(" ").filter(w => w.length > 1 && !VACIAS.has(w)); if (!toks.length) return [];
+  // dos palabras se parecen si son iguales, si una empieza con la otra (4+ letras) o si comparten la raíz (5+ letras: «separo» y «separar»)
+  const pareja = (k, w) => k === w || (Math.min(k.length, w.length) >= 4 && (w.startsWith(k) || k.startsWith(w))) || (k.length >= 5 && w.length >= 5 && k.slice(0, 5) === w.slice(0, 5));
+  function buscar(q, max) { const t = N(q).replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim(), toks = t.split(" ").filter(w => w.length > 1 && !VACIAS.has(w)); if (!toks.length) return [];
     const out = []; todas().forEach(x => { let mejor = 0, por = "";
+      // cobertura: qué parte de lo escrito explica este término (sirve para no responder con un término que solo comparte una palabra)
+      const voc = [x.termino].concat(x.sinonimos || []).flatMap(s => N(s).split(" ")).filter(w => w.length > 1 && !VACIAS.has(w)), cob = toks.filter(k => voc.some(w => pareja(k, w))).length / toks.length;
       [x.termino].concat(x.sinonimos || []).forEach(s => { const n = N(s); if (!n) return; let p = 0;
         if ((" " + t + " ").includes(" " + n + " ")) p = 100 + n.length; else if (n.length >= 4 && t.includes(n)) p = 80 + n.length;
-        else { const ws = n.split(" ").filter(w => w.length > 2 && !VACIAS.has(w)), hit = ws.filter(w => toks.some(k => k === w || (Math.min(k.length, w.length) >= 4 && (w.startsWith(k) || k.startsWith(w))))).length;
+        else { const ws = n.split(" ").filter(w => w.length > 2 && !VACIAS.has(w)), hit = ws.filter(w => toks.some(k => pareja(k, w))).length;
           if (hit) p = 30 * hit / ws.length + hit * 5; }
         if (p > mejor) { mejor = p; por = s; } });
-      if (mejor >= 20) out.push({t: x, p: mejor, por}); });
+      if (mejor >= 20) out.push({t: x, p: mejor + cob * 40, por, cob}); });
     return out.sort((a, b) => b.p - a.p).slice(0, max || 5); }
 
   // ---------- pantalla ----------

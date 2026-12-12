@@ -8666,16 +8666,20 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   function todas() { const propio = new Map(P.map(x => [x.id, x])); return BASE.filter(x => !propio.has(x.id)).concat(P.filter(x => !x.oculto)); }
   const destinos = () => (window.VV_ESP && VV_ESP.destinos ? VV_ESP.destinos() : []);
   const nombreDe = id => (destinos().find(d => d.id === id) || {}).t || id;
-  const VACIAS = new Set("el la los las un una unos unas de del al a en y o que como para por con mi mis me se le lo su sus es hay quiero ver necesito donde dónde cual cuál".split(" "));
+  const VACIAS = new Set("el la los las un una unos unas de del al a en y o que como para por con mi mis me se le lo su sus es hay quiero ver necesito donde cual cuales hago hacer puedo tengo esta este esto".split(" "));
   // qué término se parece más a lo escrito: frase completa > palabra de un sinónimo > parte de una palabra
-  function buscar(q, max) { const t = N(q), toks = t.split(" ").filter(w => w.length > 1 && !VACIAS.has(w)); if (!toks.length) return [];
+  // dos palabras se parecen si son iguales, si una empieza con la otra (4+ letras) o si comparten la raíz (5+ letras: «separo» y «separar»)
+  const pareja = (k, w) => k === w || (Math.min(k.length, w.length) >= 4 && (w.startsWith(k) || k.startsWith(w))) || (k.length >= 5 && w.length >= 5 && k.slice(0, 5) === w.slice(0, 5));
+  function buscar(q, max) { const t = N(q).replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim(), toks = t.split(" ").filter(w => w.length > 1 && !VACIAS.has(w)); if (!toks.length) return [];
     const out = []; todas().forEach(x => { let mejor = 0, por = "";
+      // cobertura: qué parte de lo escrito explica este término (sirve para no responder con un término que solo comparte una palabra)
+      const voc = [x.termino].concat(x.sinonimos || []).flatMap(s => N(s).split(" ")).filter(w => w.length > 1 && !VACIAS.has(w)), cob = toks.filter(k => voc.some(w => pareja(k, w))).length / toks.length;
       [x.termino].concat(x.sinonimos || []).forEach(s => { const n = N(s); if (!n) return; let p = 0;
         if ((" " + t + " ").includes(" " + n + " ")) p = 100 + n.length; else if (n.length >= 4 && t.includes(n)) p = 80 + n.length;
-        else { const ws = n.split(" ").filter(w => w.length > 2 && !VACIAS.has(w)), hit = ws.filter(w => toks.some(k => k === w || (Math.min(k.length, w.length) >= 4 && (w.startsWith(k) || k.startsWith(w))))).length;
+        else { const ws = n.split(" ").filter(w => w.length > 2 && !VACIAS.has(w)), hit = ws.filter(w => toks.some(k => pareja(k, w))).length;
           if (hit) p = 30 * hit / ws.length + hit * 5; }
         if (p > mejor) { mejor = p; por = s; } });
-      if (mejor >= 20) out.push({t: x, p: mejor, por}); });
+      if (mejor >= 20) out.push({t: x, p: mejor + cob * 40, por, cob}); });
     return out.sort((a, b) => b.p - a.p).slice(0, max || 5); }
 
   // ---------- pantalla ----------
@@ -8899,6 +8903,204 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--integraciones-end-->
+<!--asistentecrm-start-->
+<style id="asistentecrm-css">
+#vaBtn{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 136px);z-index:57;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 6px;border-radius:999px;border:1px solid #0A1822;background:#0C1F2C;color:#fff;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;box-shadow:0 10px 26px rgba(6,20,32,.28)}
+@media (min-width:1200px){#vaBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 72px);right:18px}}
+#vaBtn .va-v{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#E8A93A,#C9822A);color:#1F1604;font-weight:800;font-size:1rem}
+#vaBtn .va-n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#B5412F;color:#fff;font-size:.72rem;display:grid;place-items:center}
+#vaBtn:focus-visible,#vaP button:focus-visible,#vaP input:focus-visible{outline:3px solid #E8A93A;outline-offset:2px}
+#vaP{position:fixed;z-index:120;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:min(680px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(6,20,32,.35);overflow:hidden}
+#vaP[hidden]{display:none}
+@media (max-width:640px){#vaP{right:0;left:0;bottom:0;width:100%;height:88vh;border-radius:20px 20px 0 0}}
+#vaP header{background:#0C1F2C;color:#fff;padding:14px 16px 12px}
+#vaP header .va-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#vaP header h2{margin:0;font-size:1.02rem;color:#fff}#vaP header p{margin:2px 0 0;font-size:.8rem;color:#C9D6DF}
+#vaP header button{min-width:40px;min-height:40px;border-radius:10px;border:1px solid #2B4253;background:none;color:#fff;font:inherit;cursor:pointer}
+#vaP .va-modos{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+#vaP .va-modos button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #2B4253;background:none;color:#DCE6ED;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+#vaP .va-modos button[aria-pressed="true"]{background:#E8A93A;border-color:#E8A93A;color:#1F1604}
+#vaP .va-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+#vaP .va-m{max-width:92%;padding:10px 12px;border-radius:14px;font-size:.9rem;line-height:1.45}
+#vaP .va-m.yo{align-self:flex-end;background:#0C1F2C;color:#fff;border-bottom-right-radius:4px}
+#vaP .va-m.as{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+#vaP .va-m p{margin:0 0 6px}#vaP .va-m p:last-child{margin:0}
+#vaP .va-it{border-top:1px solid var(--line);padding:8px 0 4px}#vaP .va-it b{display:block}#vaP .va-it small{display:block;color:var(--muted);font-size:.78rem}
+#vaP .va-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#vaP .va-acts button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+#vaP .va-acts button.pri{background:var(--deep);border-color:var(--deep);color:#fff}
+#vaP .va-fuente{display:block;margin-top:6px;font-size:.72rem;color:var(--muted)}
+#vaP .va-sug{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;background:var(--surface);border-top:1px solid var(--line)}
+#vaP .va-sug button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.8rem;cursor:pointer}
+#vaP form{display:flex;gap:8px;padding:10px 12px 12px;background:var(--surface)}
+#vaP form input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#vaP form button{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--deep);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#vaP .va-info{font-size:.82rem}#vaP .va-info dt{font-weight:700;margin-top:6px}#vaP .va-info dd{margin:0;color:var(--muted)}
+@media print{#vaBtn,#vaP{display:none!important}}
+</style>
+<script id="asistentecrm-js">
+/* Asistente Vivaldi: un asistente dentro de la herramienta que se adapta a cada trabajador (su nombre, su área, lo que más consulta) y responde
+   con datos de la propia herramienta y con acciones. Funciona con un motor local: no envía datos fuera de la empresa.
+   Cinco modos con alcance, fuentes, límites y a quién escalar. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (!window.VX || typeof CLIENTS === "undefined") return;
+  const {E, N, hoy, sumar, fecha, S, uid, leer, escribir, say, yo, area, ir, wa} = VX;
+  const CQ = "vivaldi-consultas-v1";
+  const MODOS = {
+    comercial: {n: "Comercial", alcance: "Clientes, seguimiento, lotes disponibles, proformas y visitas.", fuentes: "Tus clientes, el stock de lotes, las visitas y el banco de palabras.",
+      limites: "No aprueba descuentos ni cambia precios. En ventas solo muestra los clientes del asesor.", escala: "Gerencia comercial"},
+    marketing: {n: "Marketing", alcance: "Campañas, interesados por origen, calendario de contenido.", fuentes: "Clientes por origen y campaña, inversión registrada y calendario de contenido.",
+      limites: "No muestra deudas, pagos ni datos de contacto completos.", escala: "Gerencia"},
+    atencion: {n: "Atención y cobranza", alcance: "Cuotas, mora, promesas de pago, estado de cuenta y postventa.", fuentes: "Cartera y mora, gestiones de cobranza y postventa.",
+      limites: "No condona deudas ni cambia cronogramas. Los mensajes a clientes son formales y sin amenazas.", escala: "Gerencia y administración"},
+    gestion: {n: "Gestión", alcance: "Tareas, incidencias, descuentos por aprobar e indicadores.", fuentes: "Tareas del equipo, descuentos pendientes y resumen de cobranza y ventas.",
+      limites: "Solo informa: las aprobaciones se hacen en su módulo, con nombre y fecha.", escala: "Gerencia general"},
+    conocimiento: {n: "Cómo se hace", alcance: "Dónde está cada cosa en la herramienta y cómo se usa.", fuentes: "Banco de palabras clave que administra gerencia.",
+      limites: "Si no lo sabe, lo dice y lo anota para que gerencia agregue la respuesta. No inventa.", escala: "Quien administra el banco de palabras"}};
+  const POR_AREA = {ventas: ["comercial", "conocimiento"], audiovisual: ["marketing", "conocimiento"], analitica: ["marketing", "gestion", "conocimiento"],
+    cobranza: ["atencion", "conocimiento"], gerencia: ["comercial", "marketing", "atencion", "gestion", "conocimiento"]};
+  const AREA_N = {ventas: "Ventas", audiovisual: "Audiovisual", analitica: "Analítica", cobranza: "Cobranza", gerencia: "Gerencia"};
+  const permitidos = () => POR_AREA[area()] || ["conocimiento"];
+  const quien = () => yo() || AREA_N[area()] || "Equipo";
+  const nombreCorto = () => (yo() || "").split(" ")[0];
+  let modo = permitidos()[0];
+  const ACC = {}; let nAcc = 0; const accion = (l, f, pri) => { const k = "a" + (++nAcc); ACC[k] = f; return {l, k, pri}; };
+  // clientes que esta persona puede ver: en ventas, los suyos y los libres; en otras áreas, todos
+  const misClientes = () => { const n = yo(); return area() === "ventas" && n ? CLIENTS.filter(c => !c.adv || c.adv === n) : CLIENTS; };
+  const activos = L => L.filter(c => !["Vendido", "Descartado"].includes(c.stage));
+
+  // ---------- registro de consultas (para que gerencia mejore el banco de palabras) ----------
+  const registrar = (q, intento, extra) => { const L = leer(CQ, []); L.unshift(Object.assign({id: uid("q"), q: String(q).slice(0, 200), intento, modo, area: area(), por: quien(), d: new Date().toISOString()}, extra || {})); escribir(CQ, L.slice(0, 300)); };
+  const frecuentes = () => { const c = {}; leer(CQ, []).filter(x => x.por === quien() && x.intento && x.intento !== "sin").slice(0, 80).forEach(x => c[x.intento] = (c[x.intento] || 0) + 1); return c; };
+
+  // ---------- respuestas ----------
+  const R = (txt, items, acts, fuente, html) => ({txt, items: items || [], acts: acts || [], fuente, html});
+  const fichaCliente = c => ({t: c.name, s: [c.stage, c.proj, c.adv ? "Asesor: " + c.adv : "Sin asesor", c.next ? "Próximo contacto: " + fecha(c.next) : ""].filter(Boolean).join(" · "),
+    acts: [accion("Abrir ficha", () => { if (window.vvCRM && vvCRM.abrir360) vvCRM.abrir360(c); else ir("clientes"); }), c.phone ? accion("WhatsApp", () => wa(`Hola ${String(c.name).split(" ")[0]}, te saluda ${nombreCorto() || "tu asesor"} de Vivaldi.`, c.phone)) : null].filter(Boolean)});
+  function brief() { const a = area(), t = hoy(), it = [], acts = [];
+    const tk = window.vvTareas ? vvTareas.pendientes().filter(x => x.resp === quien() || x.resp === AREA_N[a] || (a === "gerencia" && x.resp === "Gerencia")) : [];
+    const tkV = tk.filter(x => x.vence && x.vence <= t);
+    if (a === "ventas" || a === "gerencia") { const seg = activos(misClientes()).filter(c => c.next && c.next <= t), vis = (typeof VISITS !== "undefined" ? VISITS : []).filter(v => v.date === t && v.st === "prog" && (a !== "ventas" || !yo() || !v.adv || v.adv === yo()));
+      it.push({t: `${seg.length} cliente${seg.length === 1 ? "" : "s"} para contactar hoy`, s: seg.slice(0, 3).map(c => c.name).join(", ") || "Al día", acts: seg.length ? [accion("Ver agenda", () => ir("hoy"))] : []});
+      it.push({t: `${vis.length} visita${vis.length === 1 ? "" : "s"} hoy`, s: vis.map(v => `${v.time || ""} ${v.name}`).join(" · ") || "Sin visitas programadas", acts: vis.length ? [accion("Ver visitas", () => ir("visitas"))] : []}); }
+    if ((a === "cobranza" || a === "gerencia") && window.vvCobro) { const r = vvCobro.resumen();
+      it.push({t: `${r.morosos} cliente${r.morosos === 1 ? "" : "s"} con cuotas vencidas · ${S(r.vencido)}`, s: `${r.promHoy} promesa${r.promHoy === 1 ? "" : "s"} vence${r.promHoy === 1 ? "" : "n"} hoy · ${r.rotas} incumplida${r.rotas === 1 ? "" : "s"}`, acts: [accion("Ver cartera", () => ir("cartera"))]}); }
+    if (a === "audiovisual" || a === "analitica") { const C = leer("vivaldi-contenido-v1", []).filter(x => x.f >= t && x.f <= sumar(t, 7) && x.estado !== "Publicado");
+      it.push({t: `${C.length} pieza${C.length === 1 ? "" : "s"} de contenido esta semana`, s: C.slice(0, 3).map(x => `${fecha(x.f)} ${x.formato}`).join(" · ") || "Nada programado", acts: [accion("Abrir calendario", () => ir("contenido"))]}); }
+    if (a === "analitica" || a === "gerencia") { const mes = t.slice(0, 7), L = CLIENTS.filter(c => String(c.created || "").slice(0, 7) === mes);
+      it.push({t: `${L.length} interesado${L.length === 1 ? "" : "s"} nuevos este mes`, s: Object.entries(L.reduce((o, c) => (o[c.src || "Sin origen"] = (o[c.src || "Sin origen"] || 0) + 1, o), {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}); }
+    if (a === "gerencia") { const D = leer("vivaldi-descuentos-v1", []).filter(x => x.estado === "Pendiente"); if (D.length) it.push({t: `${D.length} descuento${D.length === 1 ? "" : "s"} por aprobar`, s: D.map(x => `${x.cli} ${x.pct}%`).join(" · "), acts: [accion("Revisar", () => ir("descuentos"))]}); }
+    it.push({t: `${tk.length} tarea${tk.length === 1 ? "" : "s"} pendiente${tk.length === 1 ? "" : "s"}`, s: tkV.length ? `${tkV.length} vencida${tkV.length === 1 ? "" : "s"} o para hoy: ${tkV.slice(0, 2).map(x => x.titulo).join(" · ")}` : "Ninguna vencida", acts: [accion("Ver tareas", () => ir("tareas"))]});
+    return R(`${saludo()}${nombreCorto() ? ", " + nombreCorto() : ""}. Esto es lo importante de hoy en ${AREA_N[a] || "tu área"}:`, it, [], "Datos de la herramienta en este equipo"); }
+  const urgentes = () => { const a = area(), t = hoy(); let n = 0;
+    if (window.vvTareas) n += vvTareas.pendientes().filter(x => x.vence && x.vence < t && (x.resp === quien() || x.resp === AREA_N[a])).length;
+    if ((a === "cobranza" || a === "gerencia") && window.vvCobro) n += vvCobro.resumen().promHoy;
+    if (a === "ventas") n += activos(misClientes()).filter(c => c.next && c.next < t).length; return n; };
+  const saludo = () => { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; };
+
+  // intenciones: [nombre, modo que lo permite, expresión, respuesta]
+  const INT = [
+    ["resumen", null, /\b(resumen|mi dia|que tengo (para )?hoy|que hay hoy|empezar el dia|pendientes de hoy)\b/, () => brief()],
+    ["tarea_nueva", null, /^(crea|crear|anota|agenda|recuerdame)( una)? tarea:?\s+(.{4,})/, (q, m, original) => { const orig = String(original).trim().replace(/^(crea|crear|anota|agenda|recuérdame|recuerdame)( una)? tarea:?\s+/i, "").replace(/^(de|para|que)\s+/i, "");
+      return R(`Creo esta tarea a tu nombre, con vencimiento hoy:`, [{t: orig, s: `Responsable: ${quien()}`}], [accion("Crear tarea", () => { if (!window.vvTareas) return; vvTareas.crear({titulo: orig.slice(0, 120), resp: quien(), vence: hoy()}); agregar(R("Listo, la tarea quedó creada.", [], [accion("Ver tareas", () => ir("tareas"))])); }, true)]); }],
+    ["tareas", null, /\b(mis tareas|tareas|pendientes|incidencias)\b/, () => { const L = window.vvTareas ? vvTareas.pendientes().filter(x => x.resp === quien() || x.resp === AREA_N[area()] || (area() === "gerencia")) : [];
+      return R(L.length ? `Tienes ${L.length} tarea${L.length === 1 ? "" : "s"} abierta${L.length === 1 ? "" : "s"}:` : "No tienes tareas abiertas.", L.slice(0, 5).map(x => ({t: x.titulo, s: `${x.estado} · ${x.prio}${x.vence ? " · vence " + fecha(x.vence) : ""}${x.inc ? " · incidencia" : ""}`, acts: [accion("Abrir", () => vvTareas.detalle(x.id))]})), [accion("Nueva tarea", () => vvTareas.nueva && vvTareas.nueva())], "Tareas del equipo"); }],
+    ["mora", "atencion", /\b(mora|moros\w*|deud\w*|debe\w*|atrasad\w*|vencid\w*|cobrar|promesa\w*|cuotas?)\b/, () => { const L = window.vvCobro ? vvCobro.prioridad(5) : [];
+      return R(L.length ? "A quién gestionar primero (más días de atraso y más deuda):" : "No hay clientes con cuotas vencidas.", L.map(x => ({t: x.k.name, s: `${x.mora} días · ${S(x.deuda)} vencido${x.pst ? " · promesa " + x.pst : ""}`,
+        acts: [accion("Registrar gestión", () => vvCobro.gestion(x.k.id)), accion("Estado de cuenta", () => vvCobro.cuenta(x.k.id))]})), [accion("Abrir cartera", () => ir("cartera"))], "Cartera y mora"); }],
+    ["seguimiento", "comercial", /\b(a quien (llamo|llamar|escribo|escribir)|seguimiento|contactar|llamar hoy)\b/, () => { const L = activos(misClientes()).filter(c => c.next && c.next <= hoy()).sort((a, b) => a.next.localeCompare(b.next));
+      return R(L.length ? `${L.length} cliente${L.length === 1 ? "" : "s"} esperan tu contacto (los más atrasados primero):` : "Estás al día con tus contactos.", L.slice(0, 5).map(fichaCliente), [accion("Agenda y alertas", () => ir("hoy"))], "Tus clientes"); }],
+    ["visitas", "comercial", /\bvisitas?\b/, q => { const man = /manana/.test(q), d = man ? sumar(hoy(), 1) : hoy(), L = (typeof VISITS !== "undefined" ? VISITS : []).filter(v => v.date === d && (area() !== "ventas" || !yo() || !v.adv || v.adv === yo()));
+      return R(L.length ? `Visitas ${man ? "de mañana" : "de hoy"}:` : `No hay visitas ${man ? "mañana" : "hoy"}.`, L.map(v => ({t: `${v.time || "Sin hora"} · ${v.name}`, s: `${v.proj || ""}${v.people ? " · " + v.people + " persona(s)" : ""}${v.st === "ok" ? " · asistió" : v.st === "no" ? " · no asistió" : ""}`})), [accion("Abrir visitas", () => ir("visitas"))], "Visitas"); }],
+    ["lote", "comercial", /\b(?:mz\s*)?([a-z]{1,2})\s*-\s*(\d{1,3})\b/, (q, m) => { const L = INV.filter(l => N(l.mz) === m[1] && String(l.lt) === m[2]);
+      return L.length ? R(`Esto encontré para Mz ${m[1].toUpperCase()} lote ${m[2]}:`, L.map(l => ({t: `${l.proj} · Mz ${l.mz} lote ${l.lt}`, s: `${l.st} · ${l.area} m² · ${S(l.price)}${l.client && area() !== "marketing" ? " · " + l.client : ""}`, acts: [accion("Ver en el plano", () => { ir("inventario"); if (window.vvPlano) setTimeout(() => vvPlano.elegir(l.id), 300); })]})), [], "Stock de lotes") : null; }],
+    ["stock", "comercial", /\b(lotes?|stock|disponibles?|libres?)\b/, () => { const P = {}; INV.forEach(l => { const p = P[l.proj] = P[l.proj] || {d: 0, t: 0, min: Infinity}; p.t++; if (l.st === "Disponible") { p.d++; p.min = Math.min(p.min, +l.price || Infinity); } });
+      return R("Lotes disponibles por proyecto:", Object.entries(P).map(([k, p]) => ({t: k, s: `${p.d} de ${p.t} disponibles${p.d && isFinite(p.min) ? " · desde " + S(p.min) : ""}`})), [accion("Consulta de stock", () => ir("inventario"))], "Stock de lotes"); }],
+    ["contenido", "marketing", /\b(contenido|publicacion\w*|reel|post|pieza\w*|parrilla)\b/, () => { const t = hoy(), L = leer("vivaldi-contenido-v1", []).filter(x => x.f >= t && x.estado !== "Publicado").sort((a, b) => a.f.localeCompare(b.f));
+      return R(L.length ? "Lo próximo del calendario de contenido:" : "No hay piezas programadas.", L.slice(0, 5).map(x => ({t: `${fecha(x.f)} · ${x.formato} en ${x.red}`, s: `${x.tema} · ${x.estado}`})), [accion("Abrir calendario", () => ir("contenido"))], "Calendario de contenido"); }],
+    ["origen", "marketing", /\b(leads?|interesados?|campanas?|cpl|origen|de donde)\b/, () => { const mes = hoy().slice(0, 7), L = CLIENTS.filter(c => String(c.created || "").slice(0, 7) === mes), o = {};
+      L.forEach(c => { const k = c.src || "Sin origen"; o[k] = o[k] || {n: 0, v: 0}; o[k].n++; if (c.stage === "Vendido" || c.stage === "Separado") o[k].v++; });
+      return R(`Interesados de este mes por origen (${L.length} en total):`, Object.entries(o).sort((a, b) => b[1].n - a[1].n).map(([k, x]) => ({t: k, s: `${x.n} interesado${x.n === 1 ? "" : "s"} · ${x.v} separación o venta`})), [accion("Campañas e inversión", () => ir("marketing"))], "Clientes por origen"); }],
+    ["descuentos", "gestion", /\b(descuentos?|aprobar|aprobaciones)\b/, () => { const D = leer("vivaldi-descuentos-v1", []).filter(x => x.estado === "Pendiente");
+      return R(D.length ? "Descuentos esperando aprobación:" : "No hay descuentos por aprobar.", D.map(x => ({t: `${x.cli} · ${x.pct}%`, s: `${x.lote || ""} · ${x.motivo || ""} · pidió ${x.por || "—"}`})), [accion("Ir a descuentos", () => ir("descuentos"))], "Descuentos"); }],
+    ["cliente", "comercial", /^(?:busca|buscar|cliente|datos de|ficha de|como va|quien es)\s+(.{3,})/, (q, m) => buscarCliente(m[1].replace(/^(a|al|el|la|los|las)\s+/, ""))]
+  ];
+  // permisos: comercial también lo usan atención y gestión para buscar clientes
+  const puede = mo => !mo || permitidos().includes(mo) || (mo === "comercial" && permitidos().some(x => x === "atencion" || x === "gestion")) || (mo === "atencion" && permitidos().includes("gestion"));
+  function buscarCliente(txt) { const L = window.vvBusca ? vvBusca.filtrar(misClientes(), txt) : misClientes().filter(c => N(c.name).includes(N(txt)));
+    if (!L.length) return R(`No encontré a «${txt}» entre ${area() === "ventas" ? "tus clientes" : "los clientes"}.`, [], [accion("Abrir clientes", () => ir("clientes"))], "Clientes");
+    return R(L.length === 1 ? "Este es el cliente:" : `Encontré ${L.length} clientes; estos son los más parecidos:`, L.slice(0, 4).map(fichaCliente), [], "Clientes"); }
+  function responder(q) { const n = N(q).replace(/[¿?¡!.,;]/g, " ").replace(/\s+/g, " ").trim(); if (!n) return null;
+    if (/^(hola|buenas|buenos dias|buenas tardes|ayuda|que puedes hacer|que sabes hacer)\b/.test(n)) { registrar(q, "ayuda"); return R(`${saludo()}${nombreCorto() ? ", " + nombreCorto() : ""}. Puedo ayudarte con lo de ${AREA_N[area()] || "tu área"}. Prueba con una de las sugerencias de abajo o escríbeme con tus palabras.`, [], [accion("Cómo funciono", info)]); }
+    // «¿cómo…?», «¿dónde…?»: primero el banco de palabras (cómo se hace), luego los datos
+    const comoSe = /^(como|donde|en donde|que es|para que sirve|cual es el proceso)\b/.test(n), banco = () => (window.vvPalabras ? vvPalabras.buscar(q, 4).filter(x => x.cob >= 0.5 && (!window.VV_ESP || !VV_ESP.puede || VV_ESP.puede(x.t.modulo))) : []);
+    const deBanco = pw => { const x = pw[0].t; registrar(q, "palabras:" + x.id);
+      return R(x.respuesta || x.intencion, pw.slice(1, 3).map(y => ({t: y.t.intencion || y.t.termino, s: vvPalabras.nombreDe(y.t.modulo), acts: [accion("Ir", () => ir(y.t.modulo))]})), [accion("Ir a " + vvPalabras.nombreDe(x.modulo), () => ir(x.modulo), true)], `Banco de palabras · «${pw[0].por}»`); };
+    if (comoSe) { const pw = banco(); if (pw.length) return deBanco(pw); }
+    for (const [nom, mo, re, fn] of INT) { const m = n.match(re); if (!m) continue;
+      if (!puede(mo)) { registrar(q, nom, {denegada: true}); return R(`Eso lo ve el área de ${MODOS[mo].n.toLowerCase()}, y tu perfil (${AREA_N[area()]}) no tiene acceso a esos datos.`, [], [accion("Pedir a gerencia", () => escalar(q), true)]); }
+      const r = fn(n, m, q); if (!r) continue; registrar(q, nom); return r; }
+    // nombre de un cliente escrito solo
+    if (puede("comercial") && n.split(" ").length <= 4 && window.vvBusca) { const L = vvBusca.filtrar(misClientes(), n).filter(c => vvBusca.puntaje(c, n) >= 50 * n.split(" ").length);
+      if (L.length) { registrar(q, "cliente"); return R("¿Buscas a este cliente?", L.slice(0, 3).map(fichaCliente), [], "Clientes"); } }
+    // banco de palabras: dónde se hace y cómo
+    const pw = banco(); if (pw.length) return deBanco(pw);
+    registrar(q, "sin", {sin: true});
+    return R("No tengo una respuesta segura para eso y prefiero no adivinar. Anoté la consulta para que gerencia la agregue al banco de palabras.", [], [accion("Pedir ayuda a una persona", () => escalar(q), true), accion("Buscar con Ctrl+K", () => window.vivaldiBuscar && vivaldiBuscar.open())]); }
+  function escalar(q) { const resp = "Gerencia";
+    if (window.vvTareas) vvTareas.crear({titulo: `Consulta de ${quien()}: ${String(q).slice(0, 90)}`, desc: `Enviada desde el asistente (modo ${MODOS[modo].n}).`, resp, prio: "Media", vence: sumar(hoy(), 1), area: "gerencia"});
+    const L = leer(CQ, []), c = L.find(x => x.q === String(q).slice(0, 200) && x.por === quien()); if (c) { c.escalada = true; escribir(CQ, L); }
+    agregar(R(`Listo: ${resp} recibió tu consulta como tarea para mañana. Te responderán por el mismo medio de siempre.`)); }
+  // la explicación del modo se arma solo con textos fijos escapados
+  function info() { const m = MODOS[modo];
+    agregar(R(`Modo ${m.n}`, [], [], null, `<dl class="va-info"><dt>Qué cubre</dt><dd>${E(m.alcance)}</dd><dt>De dónde saca la información</dt><dd>${E(m.fuentes)}</dd><dt>Qué no hace</dt><dd>${E(m.limites)}</dd><dt>Si no puede resolverlo</dt><dd>Lo pasa a: ${E(m.escala)}</dd><dt>Privacidad</dt><dd>Responde con los datos de esta herramienta y no envía nada fuera de la empresa. Cada consulta queda registrada con tu nombre.</dd></dl>`)); }
+
+  // ---------- interfaz ----------
+  const SUG = {comercial: ["Mi resumen de hoy", "¿A quién llamo hoy?", "Visitas de hoy", "Lotes disponibles", "Busca a Lucía"], marketing: ["Mi resumen de hoy", "Interesados por origen", "Contenido de la semana", "¿Cómo creo un enlace con QR?"],
+    atencion: ["Mi resumen de hoy", "¿Quién está atrasado?", "Promesas de pago", "¿Cómo envío un estado de cuenta?"], gestion: ["Mi resumen de hoy", "Tareas e incidencias", "Descuentos por aprobar", "¿Quién está atrasado?"],
+    conocimiento: ["¿Cómo separo un lote?", "¿Cómo hago una proforma?", "¿Dónde veo la meta del mes?", "¿Cómo traspaso un cliente?"]};
+  const INT_SUG = {resumen: "Mi resumen de hoy", seguimiento: "¿A quién llamo hoy?", visitas: "Visitas de hoy", stock: "Lotes disponibles", mora: "¿Quién está atrasado?", tareas: "Mis tareas", contenido: "Contenido de la semana", origen: "Interesados por origen", descuentos: "Descuentos por aprobar"};
+  const btn = document.createElement("button"); btn.type = "button"; btn.id = "vaBtn"; btn.setAttribute("aria-controls", "vaP"); btn.setAttribute("aria-expanded", "false");
+  const pnl = document.createElement("div"); pnl.id = "vaP"; pnl.hidden = true; pnl.setAttribute("role", "dialog"); pnl.setAttribute("aria-modal", "false"); pnl.setAttribute("aria-labelledby", "vaT");
+  pnl.innerHTML = `<header><div class="va-top"><div><h2 id="vaT">Asistente Vivaldi</h2><p id="vaSub"></p></div><div style="display:flex;gap:6px"><button type="button" id="vaI" aria-label="Cómo funciona este modo">?</button><button type="button" id="vaX" aria-label="Cerrar el asistente">✕</button></div></div>
+      <div class="va-modos" role="group" aria-label="Modo del asistente" id="vaM"></div></header>
+    <div class="va-log" id="vaL" role="log" aria-live="polite" aria-label="Conversación con el asistente"></div>
+    <div class="va-sug" id="vaS" role="group" aria-label="Sugerencias"></div>
+    <form id="vaF" autocomplete="off"><label for="vaQ" class="vx-sr">Escribe tu consulta</label><input id="vaQ" maxlength="200" placeholder="Escribe como se lo dirías a un compañero"><button type="submit">Enviar</button></form>`;
+  document.body.append(btn, pnl);
+  const $ = s => pnl.querySelector(s), log = $("#vaL");
+  function pintarBtn() { const n = urgentes(); btn.innerHTML = `<span class="va-v" aria-hidden="true">V</span><span>Asistente</span>${n ? `<span class="va-n">${n}<span class="vx-sr"> pendientes urgentes</span></span>` : ""}`; btn.setAttribute("aria-label", `Asistente Vivaldi${n ? `, ${n} pendientes urgentes` : ""}`); }
+  function cabecera() { if (!permitidos().includes(modo)) modo = permitidos()[0];
+    $("#vaSub").textContent = `${quien()} · ${AREA_N[area()] || ""} · responde con los datos de esta herramienta`;
+    $("#vaM").innerHTML = permitidos().map(k => `<button type="button" data-m="${k}" aria-pressed="${k === modo}">${E(MODOS[k].n)}</button>`).join("");
+    // sugerencias: primero lo que esta persona consulta más
+    const f = frecuentes(), propias = Object.entries(f).sort((a, b) => b[1] - a[1]).map(([k]) => INT_SUG[k]).filter(Boolean), base = SUG[modo] || [];
+    $("#vaS").innerHTML = [...new Set(propias.filter(s => base.includes(s) || modo !== "conocimiento").concat(base))].slice(0, 6).map(s => `<button type="button" data-s="${E(s)}">${E(s)}</button>`).join(""); }
+  function agregar(r, yoTxt) { if (yoTxt) log.insertAdjacentHTML("beforeend", `<div class="va-m yo">${E(yoTxt)}</div>`);
+    const acts = l => l.length ? `<div class="va-acts">${l.map(a => `<button type="button" data-a="${a.k}"${a.pri ? ' class="pri"' : ""}>${E(a.l)}</button>`).join("")}</div>` : "";
+    log.insertAdjacentHTML("beforeend", `<div class="va-m as"><p>${E(r.txt)}</p>${r.html || ""}${r.items.map(i => `<div class="va-it"><b>${E(i.t)}</b>${i.s ? `<small>${E(i.s)}</small>` : ""}${acts(i.acts || [])}</div>`).join("")}${acts(r.acts)}${r.fuente ? `<span class="va-fuente">Fuente: ${E(r.fuente)}</span>` : ""}</div>`);
+    log.scrollTop = log.scrollHeight; }
+  function preguntar(q) { q = String(q || "").trim().slice(0, 200); if (!q) return; const r = responder(q); if (r) agregar(r, q); pintarBtn(); }
+  let prev = null;
+  function abrir() { prev = document.activeElement; pnl.hidden = false; btn.setAttribute("aria-expanded", "true"); cabecera();
+    const k = "vivaldi-asistente-dia"; if (!log.children.length || localStorage.getItem(k) !== hoy() + quien()) { log.innerHTML = ""; agregar(brief()); try { localStorage.setItem(k, hoy() + quien()); } catch (e) {} }
+    setTimeout(() => $("#vaQ").focus(), 30); }
+  function cerrar() { pnl.hidden = true; btn.setAttribute("aria-expanded", "false"); try { (prev && prev !== document.body ? prev : btn).focus(); } catch (e) {} }
+  btn.addEventListener("click", () => pnl.hidden ? abrir() : cerrar());
+  $("#vaX").addEventListener("click", cerrar); $("#vaI").addEventListener("click", info);
+  pnl.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } });
+  $("#vaF").addEventListener("submit", e => { e.preventDefault(); const q = $("#vaQ").value; $("#vaQ").value = ""; preguntar(q); });
+  pnl.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.m) { modo = b.dataset.m; cabecera(); agregar(R(`Modo ${MODOS[modo].n}: ${MODOS[modo].alcance}`)); }
+    else if (b.dataset.s) preguntar(b.dataset.s);
+    else if (b.dataset.a && ACC[b.dataset.a]) { const f = ACC[b.dataset.a]; if (window.matchMedia("(max-width:640px)").matches && !/^Crear|^Pedir/.test(b.textContent)) cerrar(); f(); } });
+  document.addEventListener("vv:espacio", () => { cabecera(); pintarBtn(); });
+  document.addEventListener("vivaldi:nube", pintarBtn); document.addEventListener("vivaldi:datos", pintarBtn);
+  setTimeout(pintarBtn, 800);
+  window.vvAsistente = {abrir, cerrar, preguntar, responder, brief, modos: () => permitidos(), get modo() { return modo; }, MODOS};
+})();
+</script>
+<!--asistentecrm-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
