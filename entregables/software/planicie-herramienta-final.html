@@ -5754,9 +5754,13 @@ section[id]{scroll-margin-top:76px}
       .map(([l, v, s]) => `<div class="mk-k"><span>${l}</span><b>${v}</b><small>${E(s)}</small></div>`).join("");
     const mx = Math.max(1, ...rows.map(g => g.n));
     $m("#mkTb").innerHTML = `<thead><tr><th>Canal</th><th class="r">Interesados</th><th><span class="mk-sr">Proporción de interesados</span></th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">% cierre</th><th class="r">Inversión</th><th class="r">Por interesado</th><th class="r">Por cierre</th></tr></thead><tbody>${rows.length ? rows.sort((a, b) => b.n - a.n).map(g => `<tr${best && g.k === best.k ? ' class="best"' : ""}><td><b>${E(g.l)}</b>${best && g.k === best.k ? '<span class="tag">Mejor costo</span>' : ""}</td><td class="r">${g.n}</td><td><div class="mk-bar"><i style="width:${Math.round(g.n / mx * 100)}%"></i></div></td><td class="r">${g.v}</td><td class="r">${g.c}</td><td class="r">${P(g.c, g.n)}</td><td class="r">${g.inv ? S(g.inv) : "—"}</td><td class="r">${g.inv && g.n ? S(g.inv / g.n) : "—"}</td><td class="r">${g.inv && g.c ? S(g.inv / g.c) : "—"}</td></tr>`).join("") : '<tr><td colspan="9">Aún no hay interesados registrados en este mes.</td></tr>'}</tbody>`;
-    const C = {}; del.forEach(c => { const camp = c.camp || (String(c.src || "").includes(" / ") ? String(c.src).split(" / ").slice(1).join(" / ") : ""); if (!camp) return; const k = camp.trim().toLowerCase(); C[k] = C[k] || {t: camp.trim(), canal: (CANALES.find(x => x[0] === canal(c.src)) || [])[1], n: 0, v: 0, c: 0}; C[k].n++; if (rk(c.stage) >= 2) C[k].v++; if (rk(c.stage) >= 3) C[k].c++; });
-    const cps = Object.values(C).sort((a, b) => b.c - a.c || b.n - a.n);
-    $m("#mkCp").innerHTML = `<thead><tr><th>Campaña</th><th>Canal</th><th class="r">Interesados</th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">% cierre</th></tr></thead><tbody>${cps.length ? cps.map(x => `<tr><td><b>${E(x.t)}</b></td><td>${E(x.canal || "")}</td><td class="r">${x.n}</td><td class="r">${x.v}</td><td class="r">${x.c}</td><td class="r">${P(x.c, x.n)}</td></tr>`).join("") : '<tr><td colspan="6">Sin campañas con nombre en este mes. Usa los enlaces de campaña de abajo en cada anuncio.</td></tr>'}</tbody>`;
+    // campañas: resultados del mes, inversión propia de cada campaña (parte de la del canal) y piezas de contenido que la usan
+    const C = {}, ck = t => slug(t), CI = all["camp-" + MES] || {}, PZ = (window.vvVentas && vvVentas.contenido) || [];
+    del.forEach(c => { const camp = c.camp || (String(c.src || "").includes(" / ") ? String(c.src).split(" / ").slice(1).join(" / ") : ""); if (!camp) return; const k = ck(camp); if (!k) return; C[k] = C[k] || {k, t: camp.trim(), canal: (CANALES.find(x => x[0] === canal(c.src)) || [])[1], n: 0, v: 0, c: 0}; C[k].n++; if (rk(c.stage) >= 2) C[k].v++; if (rk(c.stage) >= 3) C[k].c++; });
+    Object.keys(CI).concat(PZ.filter(x => x.camp && String(x.f || "").slice(0, 7) === MES).map(x => ck(x.camp))).forEach(k => { if (k && !C[k]) C[k] = {k, t: k, canal: "", n: 0, v: 0, c: 0}; });
+    Object.values(C).forEach(x => { x.inv = +CI[x.k] || 0; x.pz = PZ.filter(p => ck(p.camp) === x.k).length; });
+    const cps = Object.values(C).sort((a, b) => b.c - a.c || b.n - a.n || b.inv - a.inv);
+    $m("#mkCp").innerHTML = `<thead><tr><th>Campaña</th><th>Canal</th><th class="r">Interesados</th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">% cierre</th><th class="r">Inversión</th><th class="r">Por interesado</th><th class="r">Por cierre</th><th class="r">Piezas</th></tr></thead><tbody>${cps.length ? cps.map(x => `<tr><td><b>${E(x.t)}</b></td><td>${E(x.canal || "")}</td><td class="r">${x.n}</td><td class="r">${x.v}</td><td class="r">${x.c}</td><td class="r">${P(x.c, x.n)}</td><td class="r"><label class="mk-sr" for="mkCi-${E(x.k)}">Inversión de ${E(x.t)}</label><input id="mkCi-${E(x.k)}" class="mk-ci" type="number" inputmode="decimal" min="0" step="50" data-cinv="${E(x.k)}" value="${x.inv || ""}" placeholder="0" style="width:90px;min-height:36px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 6px;text-align:right"></td><td class="r">${x.inv && x.n ? S(x.inv / x.n) : "—"}</td><td class="r">${x.inv && x.c ? S(x.inv / x.c) : "—"}</td><td class="r">${x.pz || "—"}</td></tr>`).join("") : '<tr><td colspan="10">Sin campañas con nombre en este mes. Usa los enlaces de campaña de abajo para que cada interesado llegue con su campaña.</td></tr>'}</tbody>`;
     // lectura en palabras
     const ins = [], top = rows.slice().sort((a, b) => b.n - a.n)[0], conv = rows.filter(g => g.n >= 2).sort((a, b) => b.c / b.n - a.c / a.n)[0], caro = rows.filter(g => g.inv && !g.c && g.n).sort((a, b) => b.inv - a.inv)[0];
     if (top) ins.push(`<b>${E(top.l)}</b> trae más interesados (${top.n} de ${tot.n}).`);
@@ -5768,11 +5772,18 @@ section[id]{scroll-margin-top:76px}
     $m("#mkInv").innerHTML = CANALES.filter(c => c[0] !== "otros" && c[0] !== "referidos" && c[0] !== "web" && c[0] !== "whatsapp").map(([k, l]) => `<label>${E(l)}<input type="number" inputmode="decimal" min="0" step="50" data-inv="${k}" value="${guardado && guardado[k] ? guardado[k] : ""}" placeholder="${ej ? EJEMPLO[k] || 0 : 0}"></label>`).join("");
   }
   $m("#mkMes").addEventListener("change", e => { MES = e.target.value; render(); });
+  // inversión por campaña: se guarda aparte por mes («camp-AAAA-MM») para no sumarse dos veces con la del canal
+  sec.addEventListener("change", e => { const i = e.target.closest("[data-cinv]"); if (!i) return; const all = leer(), k = "camp-" + MES; all[k] = all[k] || {}; const v = Math.max(0, +i.value || 0);
+    if (v) all[k][i.dataset.cinv] = v; else delete all[k][i.dataset.cinv]; if (!Object.keys(all[k]).length) delete all[k]; try { localStorage.setItem(MK, JSON.stringify(all)); } catch (x) {} render(); });
   sec.addEventListener("change", e => { const i = e.target.closest("[data-inv]"); if (!i) return; const all = leer(); all[MES] = all[MES] || {}; const v = Math.max(0, +i.value || 0); if (v) all[MES][i.dataset.inv] = v; else delete all[MES][i.dataset.inv];
     if (!Object.keys(all[MES]).length) delete all[MES]; try { localStorage.setItem(MK, JSON.stringify(all)); } catch (x) {} render(); });
   render(); enlace();
   document.addEventListener("vivaldi:datos", render); addEventListener("storage", e => { if (!e.key || e.key === MK || e.key === "vivaldi-clientes-v1") render(); });
-  window.vivaldiMarketing = {render, canal};
+  document.addEventListener("vivaldi:nube", e => { if (e.detail === MK || e.detail === "vivaldi-contenido-v1") render(); });
+  // la pieza de contenido pide su enlace con QR: se abre el generador con su campaña y su red
+  function enlacePara(camp, red) { const m = {Instagram: "instagram", Facebook: "facebook", TikTok: "tiktok", YouTube: "google", "Estados de WhatsApp": "whatsapp"}[red];
+    $m("#mkCamp").value = slug(camp) || $m("#mkCamp").value; if (m) $m("#mkCan").value = m; enlace(); if (window.VV_ESP) VV_ESP.ver("marketing"); setTimeout(() => { const u = $m("#mkUrl"); u && u.scrollIntoView({block: "center"}); }, 200); }
+  window.vivaldiMarketing = {render, canal, slug, enlacePara};
 })();
 </script>
 <!--marketing-end-->
@@ -7493,7 +7504,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     if (!DESC.length && n("Visita agendada")) { DESC = [{id: 1, demo: true, cli: n("Visita agendada"), lote: "Mz B · Lt 14", pct: 5, motivo: "Paga la inicial al contado", por: (cliente(n("Visita agendada")) || {}).adv || "", estado: "Pendiente", f: hoy()}]; escribir(K.desc, DESC); }
     if (!POST.length && n("Vendido")) { POST = [{id: 1, demo: true, cli: n("Vendido"), lote: "Mz A · Lt 3", tipo: "Título e independización", det: "Pregunta cuándo recibe su título independizado", prio: "Media", estado: "En proceso", f: hoy(), vence: sumar(hoy(), 7)}]; escribir(K.post, POST); }
     if (!CONT.length) { const P = Object.keys(PRECIO); CONT = [
-        {id: 1, demo: true, f: sumar(hoy(), 1), red: "Instagram", formato: "Reel", proj: P[0], tema: "Recorrido con dron por las calles y el parque", resp: "Audiovisual", estado: "Por aprobar", url: ""},
+        {id: 1, demo: true, f: sumar(hoy(), 1), red: "Instagram", formato: "Reel", proj: P[0], tema: "Recorrido con dron por las calles y el parque", resp: "Audiovisual", estado: "Por aprobar", url: "", camp: "preventa-planicie"},
         {id: 2, demo: true, f: sumar(hoy(), 3), red: "TikTok", formato: "Video corto", proj: P[3], tema: "Cuánto cuesta un lote frente al mar en 2026", resp: "Audiovisual", estado: "En producción", url: ""},
         {id: 3, demo: true, f: sumar(hoy(), 5), red: "Facebook", formato: "Carrusel", proj: P[1], tema: "Separa tu lote con S/ 1,000: cómo funciona", resp: "Audiovisual", estado: "Idea", url: ""},
         {id: 4, demo: true, f: hoy().slice(0, 8) + "01", red: "Instagram", formato: "Testimonio", proj: P[2], tema: "Familia propietaria cuenta su compra", resp: "Audiovisual", estado: "Publicado", url: ""}]; escribir(K.cont, CONT); }
@@ -7585,6 +7596,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     `<div class="vt-k" id="ctK"></div><div class="cx-card"><form class="vt-f" id="ctF"><label>Fecha de publicación<input name="f" type="date" required></label><label>Red<select name="red">${REDES.map(x => `<option>${x}</option>`).join("")}</select></label>
       <label>Formato<select name="formato">${FORMATOS.map(x => `<option>${x}</option>`).join("")}</select></label><label>Proyecto<select name="proj">${Object.keys(PRECIO).map(x => `<option>${E(x)}</option>`).join("")}</select></label>
       <label style="grid-column:span 2">Tema de la pieza<input name="tema" required maxlength="120" placeholder="Recorrido con dron por el proyecto"></label><label>Responsable<input name="resp" maxlength="40" placeholder="Nombre"></label>
+      <label>Campaña<input name="camp" list="ctCamps" maxlength="60" placeholder="preventa-diciembre" spellcheck="false"></label><datalist id="ctCamps"></datalist>
       <button class="cx-b pri" type="submit">Agregar pieza</button></form>
     <div class="ct-cal"><div class="ct-mh"><button type="button" class="vt-mini" data-mes="-1" aria-label="Mes anterior">Anterior</button><h3 id="ctMes" aria-live="polite"></h3><button type="button" class="vt-mini" data-mes="1" aria-label="Mes siguiente">Siguiente</button><button type="button" class="vt-mini" data-mes="0">Hoy</button></div>
       <div class="ct-g" id="ctCal" role="group" aria-labelledby="ctMes"></div><p class="vt-nota">Toca un día para programar una pieza en esa fecha. Colores: gris idea, azul en producción, ámbar por aprobar, morado programada, verde publicada.</p></div>
@@ -7599,19 +7611,28 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     ct.querySelector("#ctCal").innerHTML = g; }
   ct.addEventListener("click", e => { const b = e.target.closest("[data-mes]"); if (b) { const k = +b.dataset.mes; if (!k) vistaMes = mes(); else { const [y, m] = vistaMes.split("-").map(Number), n = new Date(y, m - 1 + k, 1); vistaMes = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; } renderCal(); return; }
     const dd = e.target.closest("[data-dia]"); if (dd) { const f = ct.querySelector("#ctF"); f.querySelector("[name=f]").value = dd.dataset.dia; f.scrollIntoView({block: "center"}); f.querySelector("[name=tema]").focus(); } });
+  // cada pieza con su campaña: interesados, visitas y cierres que llegaron con esa campaña (desde los enlaces o el CRM)
+  const campSlug = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  const campDe = c => c.camp || (String(c.src || "").includes(" / ") ? String(c.src).split(" / ").slice(1).join(" / ") : "");
+  function resultadoCamp(k) { const R = {n: 0, v: 0, c: 0}; if (!k) return R; CLIENTS.forEach(c => { if (campSlug(campDe(c)) !== k) return; R.n++; const i = STAGES.indexOf(c.stage); if (i >= 2 && c.stage !== "Descartado") R.v++; if (c.stage === "Separado" || c.stage === "Vendido") R.c++; }); return R; }
   function renderCt() { renderCal(); const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
+    const cs = new Set(CONT.map(x => x.camp).filter(Boolean)); CLIENTS.forEach(c => { const k = campSlug(campDe(c)); if (k) cs.add(k); }); ct.querySelector("#ctCamps").innerHTML = [...cs].sort().map(x => `<option value="${E(x)}">`).join("");
     ct.querySelector("[name=f]").value ||= h;
     ct.querySelector("#ctB").innerHTML = L.map(x => { const i = ESTADOS.indexOf(x.estado), atr = x.estado !== "Publicado" && x.f < h, sig = ESTADOS[i + 1];
       const accion = x.estado === "Por aprobar" ? (esJefe() ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="Programado">Aprobar</button><button type="button" class="vt-mini" data-ct="${x.id}" data-a="En producción">Pedir cambios</button>` : "<small>Espera a gerencia</small>")
         : sig ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="${sig}">${{"En producción": "Empezar", "Por aprobar": "Enviar a aprobar", "Publicado": "Marcar publicada"}[sig] || sig}</button>` : x.url ? `<a href="${E(x.url)}" target="_blank" rel="noopener">Ver publicación</a>` : "";
-      return `<tr><td>${atr ? `<span class="vt-st venc">${E(x.f)}</span>` : E(x.f)}</td><td><b>${E(x.tema)}</b></td><td>${E(x.red)}<br><small>${E(x.formato)}</small></td><td>${E(x.proj)}</td><td>${E(x.resp || "—")}</td>
+      const rc = resultadoCamp(x.camp), campTxt = x.camp ? `<small>Campaña ${E(x.camp)} · ${rc.n} interesado${rc.n === 1 ? "" : "s"} · ${rc.c} cierre${rc.c === 1 ? "" : "s"}</small><button type="button" class="vt-mini" data-ctl="${x.id}">Enlace con QR</button>` : `<button type="button" class="vt-mini" data-ctc="${x.id}">Asignar campaña</button>`;
+      return `<tr><td>${atr ? `<span class="vt-st venc">${E(x.f)}</span>` : E(x.f)}</td><td><b>${E(x.tema)}</b><br>${campTxt}</td><td>${E(x.red)}<br><small>${E(x.formato)}</small></td><td>${E(x.proj)}</td><td>${E(x.resp || "—")}</td>
         <td><span class="vt-st ${x.estado === "Publicado" ? "ok" : x.estado === "Por aprobar" ? "pend" : ""}">${E(x.estado)}</span></td><td>${accion}</td></tr>`; }).join("") || `<tr><td colspan="7">Aún no hay piezas.</td></tr>`;
     const fin = (() => { const d = new Date(h + "T12:00:00"); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); })();
     ct.querySelector("#ctK").innerHTML = [[CONT.filter(x => x.estado !== "Publicado" && x.f >= h && x.f <= fin).length, "por publicar en 7 días"], [CONT.filter(x => x.estado === "En producción").length, "en producción"],
       [CONT.filter(x => x.estado === "Por aprobar").length, "por aprobar"], [CONT.filter(x => x.estado === "Publicado" && x.f.slice(0, 7) === mes()).length, "publicadas este mes"]].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join(""); }
   ct.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
-    CONT.push({id: Date.now(), f: f.get("f"), red: f.get("red"), formato: f.get("formato"), proj: f.get("proj"), tema: String(f.get("tema")).trim(), resp: String(f.get("resp") || "").trim(), estado: "Idea", url: ""});
+    CONT.push({id: Date.now(), f: f.get("f"), red: f.get("red"), formato: f.get("formato"), proj: f.get("proj"), tema: String(f.get("tema")).trim(), resp: String(f.get("resp") || "").trim(), camp: campSlug(f.get("camp")), estado: "Idea", url: ""});
     escribir(K.cont, CONT); e.target.reset(); renderCt(); renderIni(); say("Pieza agregada al calendario"); if (window.VV_ESP) VV_ESP.render(); });
+  ct.addEventListener("click", e => { const l = e.target.closest("[data-ctl],[data-ctc]"); if (!l) return; const x = CONT.find(y => y.id === +(l.dataset.ctl || l.dataset.ctc)); if (!x) return;
+    if (l.dataset.ctc) { const v = campSlug(prompt("Nombre de la campaña de esta pieza (el mismo de sus enlaces)", "") || ""); if (!v) return; x.camp = v; escribir(K.cont, CONT); renderCt(); say(`Pieza vinculada a la campaña ${v}`); return; }
+    if (window.vivaldiMarketing && vivaldiMarketing.enlacePara) vivaldiMarketing.enlacePara(x.camp, x.red); });
   ct.addEventListener("click", e => { const b = e.target.closest("[data-ct]"); if (!b) return; const x = CONT.find(y => y.id === +b.dataset.ct); if (!x) return;
     if (b.dataset.a === "Programado" && !esJefe()) return;
     if (b.dataset.a === "Publicado") { const u = prompt("Enlace de la publicación (opcional, para medir resultados)", "") || ""; x.url = /^https:\/\//.test(u.trim()) ? u.trim() : ""; }
@@ -7980,7 +8001,18 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
       bit(l, `${l.st === "Bloqueado" ? "Bloqueo extendido" : "Bloqueado"} ${h} h para ${cli || l.client}`); l.st = "Bloqueado"; l.client = cli || l.client; l.bloq = {hasta: desde + h * H, por: por, desde: Date.now()};
       alCliente(l.client, `Lote ${l.proj} ${lote} bloqueado ${h} h (hasta ${cuando(l.bloq.hasta)})`); guardar(l, `Lote ${lote} bloqueado ${h} h para ${l.client}`); return; }
     if (a === "separar") { if (!cli) { toast("Escribe el nombre del cliente que separa el lote"); document.getElementById("plCli").focus(); return; }
-      l.st = "Separado"; l.client = cli; delete l.bloq; bit(l, "Separado para " + cli); alCliente(cli, `Lote ${l.proj} ${lote} separado`); guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
+      // separación formal: se abre la constancia con la proforma de este lote y cliente (monto, medio de pago y debida diligencia);
+      // el lote pasa a «Separado» recién al emitirla. Si aún no hay proforma, se prepara una con el lote y el cliente.
+      const nn = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      const r = (typeof PFLOG !== "undefined" ? PFLOG : []).filter(p => p.projName === l.proj && String(p.mz) === String(l.mz) && String(p.lt) === String(l.lt) && nn(p.name) === nn(cli))
+        .sort((x, y) => String(y.at || "").localeCompare(String(x.at || "")))[0];
+      const sp = document.getElementById("sepPf");
+      if (r && sp) { if (typeof renderSep === "function") renderSep(); sp.value = r.no; sp.dispatchEvent(new Event("input", {bubbles: true})); sp.dispatchEvent(new Event("change", {bubbles: true}));
+        bit(l, `Separación iniciada para ${cli} con la proforma ${r.no}`); invSave();
+        if (!(window.VV_ESP && VV_ESP.ver("cobranza"))) document.getElementById("cobranza").scrollIntoView({behavior: "smooth"});
+        setTimeout(() => { const m = document.getElementById("sepAmt"); m && m.focus(); }, 300);
+        toast(`Proforma ${r.no} cargada: escribe el monto recibido y completa la debida diligencia. El lote ${lote} queda separado al emitir la constancia.`); return; }
+      return accion("cotizar"), toast(`El lote ${lote} aún no tiene proforma para ${cli}: emítela y luego pasa a «Separaciones y ventas».`); }
     if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; bit(l, "Vendido" + (l.client ? " a " + l.client : "")); guardar(l, `Lote ${lote} vendido`); return; }
     if (a === "liberar") { if (l.st === "Separado" && !confirm(`El lote ${lote} está separado${l.client ? " por " + l.client : ""}. ¿Liberarlo de todos modos?`)) return;
       bit(l, "Liberado" + (l.client ? " (era de " + l.client + ")" : "")); l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }
@@ -8088,6 +8120,9 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     if (f) { const el = $k(f[0]); el.scrollIntoView({block: "center"}); el.focus(); typeof toast === "function" && toast(f[1]); return null; }
     const no = base.apply(this, arguments); if (!no) return no;
     const d = Object.assign(datos(), {fecha: new Date().toISOString().slice(0, 10)}), s = SEPS.find(x => x.no === no);
+    // el lote separado deja de estar bloqueado y su historial registra la constancia
+    try { const r = s && typeof PFLOG !== "undefined" ? PFLOG.find(p => p.no === s.pf) : null, l = r && typeof findLot === "function" ? findLot(r.projName, r.mz, r.lt) : null;
+      if (l) { delete l.bloq; l.log = (l.log || []).concat([{d: new Date().toISOString(), t: `Separado con la constancia ${no} (${r.name})`, por: (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || ""}]).slice(-20); invSave(); renderInv(); } } catch (e) {}
     if (s) { s.kyc = d; try { localStorage.setItem(SEP_KEY, JSON.stringify(SEPS)); } catch (e) {} }
     const c = cliente(); if (c) { c.kyc = d; if (!c.dni) c.dni = d.doc; crmSave(); }
     return no; };
@@ -8482,7 +8517,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       ["Clientes", [["clientes", "Clientes"], ["plantillas", "Mensajes listos"]]]]},
     gerencia: {n: "Gerencia", t: "Gerencia", grupos: [
       ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"]]],
-      ["Ventas", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
+      ["Ventas", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["proforma", "Proformas"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
       ["Aprobaciones y cobranza", [["cobranza", "Separaciones, ventas y cobranza"], ["cartera", "Cartera y mora"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"], ["postventa", "Postventa"]]],
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
@@ -8901,11 +8936,12 @@ body.vv-app main > footer{display:none!important}
   function data() {
     const c = (id, name, phone, proj, stage, next, src, created, extra = {}) => Object.assign({id: "demo-" + id, demo: true, created: day(created), stageAt: day(Math.min(0, created + 2)), ts: Date.now() + created * 864e5, name, phone, proj, stage, next: next === null ? "" : day(next), budget: 0, notes: "Dato de ejemplo", src, camp: {Facebook: "preventa-noviembre", Instagram: "recorrido-3d", Google: "busqueda-lotes-asia", TikTok: "video-avance-obra"}[src] || "", adv: ADV}, extra);
     const clientes = [
-      c("c1", "Lucía Torres Ramírez", "987111222", P, "Nuevo", 0, "Facebook", 0, {plazo: "Este mes", pago: "Financiado con Vivaldi"}),
+      c("c1", "Lucía Torres Ramírez", "987111222", P, "Nuevo", 0, "Facebook", 0, {plazo: "Este mes", pago: "Financiado con Vivaldi", camp: "preventa-planicie"}),
       c("c2", "Jorge Ramos Quispe", "987333444", P, "Visita agendada", 1, "Referido", -5, {budget: 30000}),
-      c("c3", "Ana Díaz Huamán", "987555666", T, "Contactado", -2, "TikTok", -12),
+      c("c3", "Ana Díaz Huamán", "987555666", T, "Contactado", -2, "TikTok", -12, {camp: "lotes-frente-al-mar"}),
       c("c4", "Carlos Mendoza Vega", "986222333", L, "Contactado", 3, "Web", -8),
-      c("c5", "María Fernández Soto", "985444555", P, "Separado", null, "Facebook", -15, {stageAt: day(0)}),
+      c("c5", "María Fernández Soto", "985444555", P, "Separado", null, "Facebook", -15, {stageAt: day(0), camp: "preventa-planicie"}),
+      c("c9", "Martín Huerta Salinas", "985222111", P, "Vendido", null, "Referido", -152, {stageAt: day(-150), adv: "Carlos Medina"}),
       c("c6", "Pedro Salas Rojas", "984666777", P, "Vendido", null, "Referido", -40, {budget: 29000}),
       c("c7", "Elena Castillo Paredes", "983888999", PO, "Vendido", null, "Instagram", -60),
       c("c8", "Luis Gutiérrez Flores", "982111000", T, "Nuevo", -1, "Google", -1),
@@ -8934,7 +8970,7 @@ body.vv-app main > footer{display:none!important}
     const cobranza = [
       {id: "demo-k1", demo: true, at: day(-40), pf: "PF-EJ-0003", sep: "SEP-EJ-0002", adv: ADV, name: "Pedro Salas Rojas", phone: "984666777", projName: P, lot: "Mz A Lt 3", sched: s1, paid: {1: s1[0].d, 2: day(0)}},
       {id: "demo-k2", demo: true, at: day(-60), pf: "PF-EJ-0004", sep: "", adv: ADV, name: "Elena Castillo Paredes", phone: "983888999", projName: PO, lot: "Mz C Lt 12", sched: s2, paid: {}},
-      {id: "demo-k4", demo: true, at: day(-150), pf: "PF-EJ-0005", sep: "", adv: "Carlos Medina", name: "Martín Huerta Salinas", phone: "985222111", projName: P, lot: "Mz B Lt 2", sched: sched(31500, 20, 24, day(-125)), paid: {1: day(-124)}},
+      {id: "demo-k4", demo: true, at: day(-150), pf: "PF-EJ-0099", sep: "", adv: "Carlos Medina", name: "Martín Huerta Salinas", phone: "985222111", projName: P, lot: "Mz B Lt 2", sched: sched(31500, 20, 24, day(-125)), paid: {1: day(-124)}},
       {id: "demo-k3", demo: true, at: day(0), pf: "PF-EJ-0007", sep: "", adv: "Diana Ríos", name: "Raúl Torres Vega", phone: "981666777", projName: PO, lot: "Mz D Lt 3", sched: sched(37900, 20, 36, mon(1, day(0))), paid: {}},
     ];
     const v = (id, name, phone, proj, date, time, st, adv = ADV) => ({id: "demo-" + id, demo: true, name, phone, proj, date: day(date), time, meet: "En el proyecto", people: 2, notes: "Dato de ejemplo", st, adv, at: day(Math.min(date, 0) - 2)});

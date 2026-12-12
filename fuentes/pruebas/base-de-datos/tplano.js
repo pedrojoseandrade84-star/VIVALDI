@@ -46,11 +46,25 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'FAIL ') + m);
   // liberar y separar
   await p.evaluate(() => vvPlano.elegir('pz2')); await p.click('#plFicha [data-pa="liberar"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz2'); return l.st === 'Disponible' && !l.bloq && !l.client; }), 'liberar devuelve el lote a disponible');
-  await p.evaluate(() => vvPlano.elegir('pz6')); await p.fill('#plCli', 'Mario Díaz'); await p.click('#plFicha [data-pa="separar"]'); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz6'); return l.st === 'Separado' && l.client === 'Mario Díaz'; }), 'separar desde el plano con el cliente');
+  // separar sin proforma: prepara la proforma con el lote y el cliente; el lote sigue disponible
+  await p.evaluate(() => vvPlano.elegir('pz6')); await p.fill('#plCli', 'Mario Díaz'); await p.click('#plFicha [data-pa="separar"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => INV.find(l => l.id === 'pz6').st === 'Disponible' && VV_ESP.vista === 'proforma' && pf('Lt').value === '6'), 'separar un lote sin proforma prepara la proforma y no lo marca todavía');
+  // con proforma: abre la constancia formal con esa proforma; al emitirla (con debida diligencia) el lote queda separado
+  await p.evaluate(() => { const base = PFLOG.find(x => x.projName) || PFLOG[0], l = INV.find(x => x.id === 'pz6');
+    PFLOG.unshift(Object.assign({}, base, {no: 'PF-PRUEBA-0006', name: 'Mario Díaz', projName: l.proj, mz: 'Z', lt: '6', at: new Date().toISOString()})); localStorage.setItem('vivaldi-proformas-v1', JSON.stringify(PFLOG)); renderSep(); });
+  await p.evaluate(() => { vvPlano.elegir('pz6'); VV_ESP.ver('inventario'); }); await p.fill('#plCli', 'Mario Díaz'); await p.click('#plFicha [data-pa="separar"]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => VV_ESP.vista === 'cobranza' && document.getElementById('sepPf').value === 'PF-PRUEBA-0006'), 'con proforma, separar abre la constancia formal con esa proforma');
+  await p.evaluate(() => { document.getElementById('sepAmt').value = 1000; document.getElementById('sepAmt').dispatchEvent(new Event('input'));
+    const set = (id, v) => { const e = document.getElementById(id); if (!e) return; if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); e.dispatchEvent(new Event('input', {bubbles: true})); };
+    set('kycDoc', '45678912'); set('kycOcu', 'Comerciante'); set('kycFon', 'Ahorros propios'); set('kycPep', 'No'); set('kycVer', true); sepIssue(); });
+  ok(await p.evaluate(() => { const l = INV.find(l => l.id === 'pz6'); return l.st === 'Separado' && l.client === 'Mario Díaz' && !l.bloq; }), 'al emitir la constancia el lote queda separado para el cliente');
+  ok(await p.evaluate(() => SEPS.some(x => x.pf === 'PF-PRUEBA-0006' && x.kyc)), 'la separación queda registrada con su debida diligencia');
+  // se deja el formulario de separación como estaba para las pruebas siguientes
+  await p.evaluate(() => { ['kycDoc', 'kycOcu', 'kycFon', 'kycPep'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; }); const v = document.getElementById('kycVer'); if (v) v.checked = false;
+    PFLOG = PFLOG.filter(x => x.no !== 'PF-PRUEBA-0006'); localStorage.setItem('vivaldi-proformas-v1', JSON.stringify(PFLOG)); renderSep(); const sp = document.getElementById('sepPf'); sp.selectedIndex = 0; sp.dispatchEvent(new Event('input')); sp.dispatchEvent(new Event('change')); VV_ESP.ver('inventario'); });
   // movimientos del lote
-  await p.evaluate(() => vvPlano.elegir('pz6'));
-  ok(await p.evaluate(() => { const g = INV.find(l => l.id === 'pz6').log || []; return g.some(m => /Separado para Mario Díaz/.test(m.t)); }) && /Movimientos del lote/.test(await p.textContent('#plFicha')), 'cada lote guarda sus movimientos (bloqueos, separaciones, liberaciones)');
+  await p.evaluate(() => { VV_ESP.ver('inventario'); vvPlano.elegir('pz6'); });
+  ok(await p.evaluate(() => { const g = INV.find(l => l.id === 'pz6').log || []; return g.some(m => /Separado con la constancia/.test(m.t)); }) && /Movimientos del lote/.test(await p.textContent('#plFicha')), 'cada lote guarda sus movimientos (bloqueos, separaciones, liberaciones)');
   ok(await p.evaluate(() => (INV.find(l => l.id === 'pz2').log || []).map(m => m.t).join('|')).then(t => /Bloqueado 48 h para Lucía Torres/.test(t) && /Liberado/.test(t)), 'el historial del lote registra bloqueo y liberación');
   // cotizar lleva el lote a la proforma
   await p.evaluate(() => vvPlano.elegir('pz4')); await p.click('#plFicha [data-pa="cotizar"]'); await p.waitForTimeout(300);

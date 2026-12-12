@@ -176,7 +176,18 @@
       bit(l, `${l.st === "Bloqueado" ? "Bloqueo extendido" : "Bloqueado"} ${h} h para ${cli || l.client}`); l.st = "Bloqueado"; l.client = cli || l.client; l.bloq = {hasta: desde + h * H, por: por, desde: Date.now()};
       alCliente(l.client, `Lote ${l.proj} ${lote} bloqueado ${h} h (hasta ${cuando(l.bloq.hasta)})`); guardar(l, `Lote ${lote} bloqueado ${h} h para ${l.client}`); return; }
     if (a === "separar") { if (!cli) { toast("Escribe el nombre del cliente que separa el lote"); document.getElementById("plCli").focus(); return; }
-      l.st = "Separado"; l.client = cli; delete l.bloq; bit(l, "Separado para " + cli); alCliente(cli, `Lote ${l.proj} ${lote} separado`); guardar(l, `Lote ${lote} separado para ${cli}. Registra el pago en Separaciones y ventas.`); return; }
+      // separación formal: se abre la constancia con la proforma de este lote y cliente (monto, medio de pago y debida diligencia);
+      // el lote pasa a «Separado» recién al emitirla. Si aún no hay proforma, se prepara una con el lote y el cliente.
+      const nn = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      const r = (typeof PFLOG !== "undefined" ? PFLOG : []).filter(p => p.projName === l.proj && String(p.mz) === String(l.mz) && String(p.lt) === String(l.lt) && nn(p.name) === nn(cli))
+        .sort((x, y) => String(y.at || "").localeCompare(String(x.at || "")))[0];
+      const sp = document.getElementById("sepPf");
+      if (r && sp) { if (typeof renderSep === "function") renderSep(); sp.value = r.no; sp.dispatchEvent(new Event("input", {bubbles: true})); sp.dispatchEvent(new Event("change", {bubbles: true}));
+        bit(l, `Separación iniciada para ${cli} con la proforma ${r.no}`); invSave();
+        if (!(window.VV_ESP && VV_ESP.ver("cobranza"))) document.getElementById("cobranza").scrollIntoView({behavior: "smooth"});
+        setTimeout(() => { const m = document.getElementById("sepAmt"); m && m.focus(); }, 300);
+        toast(`Proforma ${r.no} cargada: escribe el monto recibido y completa la debida diligencia. El lote ${lote} queda separado al emitir la constancia.`); return; }
+      return accion("cotizar"), toast(`El lote ${lote} aún no tiene proforma para ${cli}: emítela y luego pasa a «Separaciones y ventas».`); }
     if (a === "vender") { if (!confirm(`¿Marcar el lote ${lote} como vendido${l.client ? " a " + l.client : ""}?`)) return; l.st = "Vendido"; bit(l, "Vendido" + (l.client ? " a " + l.client : "")); guardar(l, `Lote ${lote} vendido`); return; }
     if (a === "liberar") { if (l.st === "Separado" && !confirm(`El lote ${lote} está separado${l.client ? " por " + l.client : ""}. ¿Liberarlo de todos modos?`)) return;
       bit(l, "Liberado" + (l.client ? " (era de " + l.client + ")" : "")); l.st = "Disponible"; l.client = ""; delete l.bloq; guardar(l, `Lote ${lote} liberado`); return; }
@@ -284,6 +295,9 @@
     if (f) { const el = $k(f[0]); el.scrollIntoView({block: "center"}); el.focus(); typeof toast === "function" && toast(f[1]); return null; }
     const no = base.apply(this, arguments); if (!no) return no;
     const d = Object.assign(datos(), {fecha: new Date().toISOString().slice(0, 10)}), s = SEPS.find(x => x.no === no);
+    // el lote separado deja de estar bloqueado y su historial registra la constancia
+    try { const r = s && typeof PFLOG !== "undefined" ? PFLOG.find(p => p.no === s.pf) : null, l = r && typeof findLot === "function" ? findLot(r.projName, r.mz, r.lt) : null;
+      if (l) { delete l.bloq; l.log = (l.log || []).concat([{d: new Date().toISOString(), t: `Separado con la constancia ${no} (${r.name})`, por: (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || ""}]).slice(-20); invSave(); renderInv(); } } catch (e) {}
     if (s) { s.kyc = d; try { localStorage.setItem(SEP_KEY, JSON.stringify(SEPS)); } catch (e) {} }
     const c = cliente(); if (c) { c.kyc = d; if (!c.dni) c.dni = d.doc; crmSave(); }
     return no; };

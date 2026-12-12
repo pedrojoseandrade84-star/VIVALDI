@@ -102,9 +102,13 @@
       .map(([l, v, s]) => `<div class="mk-k"><span>${l}</span><b>${v}</b><small>${E(s)}</small></div>`).join("");
     const mx = Math.max(1, ...rows.map(g => g.n));
     $m("#mkTb").innerHTML = `<thead><tr><th>Canal</th><th class="r">Interesados</th><th><span class="mk-sr">Proporción de interesados</span></th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">% cierre</th><th class="r">Inversión</th><th class="r">Por interesado</th><th class="r">Por cierre</th></tr></thead><tbody>${rows.length ? rows.sort((a, b) => b.n - a.n).map(g => `<tr${best && g.k === best.k ? ' class="best"' : ""}><td><b>${E(g.l)}</b>${best && g.k === best.k ? '<span class="tag">Mejor costo</span>' : ""}</td><td class="r">${g.n}</td><td><div class="mk-bar"><i style="width:${Math.round(g.n / mx * 100)}%"></i></div></td><td class="r">${g.v}</td><td class="r">${g.c}</td><td class="r">${P(g.c, g.n)}</td><td class="r">${g.inv ? S(g.inv) : "—"}</td><td class="r">${g.inv && g.n ? S(g.inv / g.n) : "—"}</td><td class="r">${g.inv && g.c ? S(g.inv / g.c) : "—"}</td></tr>`).join("") : '<tr><td colspan="9">Aún no hay interesados registrados en este mes.</td></tr>'}</tbody>`;
-    const C = {}; del.forEach(c => { const camp = c.camp || (String(c.src || "").includes(" / ") ? String(c.src).split(" / ").slice(1).join(" / ") : ""); if (!camp) return; const k = camp.trim().toLowerCase(); C[k] = C[k] || {t: camp.trim(), canal: (CANALES.find(x => x[0] === canal(c.src)) || [])[1], n: 0, v: 0, c: 0}; C[k].n++; if (rk(c.stage) >= 2) C[k].v++; if (rk(c.stage) >= 3) C[k].c++; });
-    const cps = Object.values(C).sort((a, b) => b.c - a.c || b.n - a.n);
-    $m("#mkCp").innerHTML = `<thead><tr><th>Campaña</th><th>Canal</th><th class="r">Interesados</th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">% cierre</th></tr></thead><tbody>${cps.length ? cps.map(x => `<tr><td><b>${E(x.t)}</b></td><td>${E(x.canal || "")}</td><td class="r">${x.n}</td><td class="r">${x.v}</td><td class="r">${x.c}</td><td class="r">${P(x.c, x.n)}</td></tr>`).join("") : '<tr><td colspan="6">Sin campañas con nombre en este mes. Usa los enlaces de campaña de abajo en cada anuncio.</td></tr>'}</tbody>`;
+    // campañas: resultados del mes, inversión propia de cada campaña (parte de la del canal) y piezas de contenido que la usan
+    const C = {}, ck = t => slug(t), CI = all["camp-" + MES] || {}, PZ = (window.vvVentas && vvVentas.contenido) || [];
+    del.forEach(c => { const camp = c.camp || (String(c.src || "").includes(" / ") ? String(c.src).split(" / ").slice(1).join(" / ") : ""); if (!camp) return; const k = ck(camp); if (!k) return; C[k] = C[k] || {k, t: camp.trim(), canal: (CANALES.find(x => x[0] === canal(c.src)) || [])[1], n: 0, v: 0, c: 0}; C[k].n++; if (rk(c.stage) >= 2) C[k].v++; if (rk(c.stage) >= 3) C[k].c++; });
+    Object.keys(CI).concat(PZ.filter(x => x.camp && String(x.f || "").slice(0, 7) === MES).map(x => ck(x.camp))).forEach(k => { if (k && !C[k]) C[k] = {k, t: k, canal: "", n: 0, v: 0, c: 0}; });
+    Object.values(C).forEach(x => { x.inv = +CI[x.k] || 0; x.pz = PZ.filter(p => ck(p.camp) === x.k).length; });
+    const cps = Object.values(C).sort((a, b) => b.c - a.c || b.n - a.n || b.inv - a.inv);
+    $m("#mkCp").innerHTML = `<thead><tr><th>Campaña</th><th>Canal</th><th class="r">Interesados</th><th class="r">Visitas</th><th class="r">Cierres</th><th class="r">% cierre</th><th class="r">Inversión</th><th class="r">Por interesado</th><th class="r">Por cierre</th><th class="r">Piezas</th></tr></thead><tbody>${cps.length ? cps.map(x => `<tr><td><b>${E(x.t)}</b></td><td>${E(x.canal || "")}</td><td class="r">${x.n}</td><td class="r">${x.v}</td><td class="r">${x.c}</td><td class="r">${P(x.c, x.n)}</td><td class="r"><label class="mk-sr" for="mkCi-${E(x.k)}">Inversión de ${E(x.t)}</label><input id="mkCi-${E(x.k)}" class="mk-ci" type="number" inputmode="decimal" min="0" step="50" data-cinv="${E(x.k)}" value="${x.inv || ""}" placeholder="0" style="width:90px;min-height:36px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 6px;text-align:right"></td><td class="r">${x.inv && x.n ? S(x.inv / x.n) : "—"}</td><td class="r">${x.inv && x.c ? S(x.inv / x.c) : "—"}</td><td class="r">${x.pz || "—"}</td></tr>`).join("") : '<tr><td colspan="10">Sin campañas con nombre en este mes. Usa los enlaces de campaña de abajo para que cada interesado llegue con su campaña.</td></tr>'}</tbody>`;
     // lectura en palabras
     const ins = [], top = rows.slice().sort((a, b) => b.n - a.n)[0], conv = rows.filter(g => g.n >= 2).sort((a, b) => b.c / b.n - a.c / a.n)[0], caro = rows.filter(g => g.inv && !g.c && g.n).sort((a, b) => b.inv - a.inv)[0];
     if (top) ins.push(`<b>${E(top.l)}</b> trae más interesados (${top.n} de ${tot.n}).`);
@@ -116,11 +120,18 @@
     $m("#mkInv").innerHTML = CANALES.filter(c => c[0] !== "otros" && c[0] !== "referidos" && c[0] !== "web" && c[0] !== "whatsapp").map(([k, l]) => `<label>${E(l)}<input type="number" inputmode="decimal" min="0" step="50" data-inv="${k}" value="${guardado && guardado[k] ? guardado[k] : ""}" placeholder="${ej ? EJEMPLO[k] || 0 : 0}"></label>`).join("");
   }
   $m("#mkMes").addEventListener("change", e => { MES = e.target.value; render(); });
+  // inversión por campaña: se guarda aparte por mes («camp-AAAA-MM») para no sumarse dos veces con la del canal
+  sec.addEventListener("change", e => { const i = e.target.closest("[data-cinv]"); if (!i) return; const all = leer(), k = "camp-" + MES; all[k] = all[k] || {}; const v = Math.max(0, +i.value || 0);
+    if (v) all[k][i.dataset.cinv] = v; else delete all[k][i.dataset.cinv]; if (!Object.keys(all[k]).length) delete all[k]; try { localStorage.setItem(MK, JSON.stringify(all)); } catch (x) {} render(); });
   sec.addEventListener("change", e => { const i = e.target.closest("[data-inv]"); if (!i) return; const all = leer(); all[MES] = all[MES] || {}; const v = Math.max(0, +i.value || 0); if (v) all[MES][i.dataset.inv] = v; else delete all[MES][i.dataset.inv];
     if (!Object.keys(all[MES]).length) delete all[MES]; try { localStorage.setItem(MK, JSON.stringify(all)); } catch (x) {} render(); });
   render(); enlace();
   document.addEventListener("vivaldi:datos", render); addEventListener("storage", e => { if (!e.key || e.key === MK || e.key === "vivaldi-clientes-v1") render(); });
-  window.vivaldiMarketing = {render, canal};
+  document.addEventListener("vivaldi:nube", e => { if (e.detail === MK || e.detail === "vivaldi-contenido-v1") render(); });
+  // la pieza de contenido pide su enlace con QR: se abre el generador con su campaña y su red
+  function enlacePara(camp, red) { const m = {Instagram: "instagram", Facebook: "facebook", TikTok: "tiktok", YouTube: "google", "Estados de WhatsApp": "whatsapp"}[red];
+    $m("#mkCamp").value = slug(camp) || $m("#mkCamp").value; if (m) $m("#mkCan").value = m; enlace(); if (window.VV_ESP) VV_ESP.ver("marketing"); setTimeout(() => { const u = $m("#mkUrl"); u && u.scrollIntoView({block: "center"}); }, 200); }
+  window.vivaldiMarketing = {render, canal, slug, enlacePara};
 })();
 </script>
 <!--marketing-end-->

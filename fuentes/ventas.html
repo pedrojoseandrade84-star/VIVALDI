@@ -67,7 +67,7 @@
     if (!DESC.length && n("Visita agendada")) { DESC = [{id: 1, demo: true, cli: n("Visita agendada"), lote: "Mz B · Lt 14", pct: 5, motivo: "Paga la inicial al contado", por: (cliente(n("Visita agendada")) || {}).adv || "", estado: "Pendiente", f: hoy()}]; escribir(K.desc, DESC); }
     if (!POST.length && n("Vendido")) { POST = [{id: 1, demo: true, cli: n("Vendido"), lote: "Mz A · Lt 3", tipo: "Título e independización", det: "Pregunta cuándo recibe su título independizado", prio: "Media", estado: "En proceso", f: hoy(), vence: sumar(hoy(), 7)}]; escribir(K.post, POST); }
     if (!CONT.length) { const P = Object.keys(PRECIO); CONT = [
-        {id: 1, demo: true, f: sumar(hoy(), 1), red: "Instagram", formato: "Reel", proj: P[0], tema: "Recorrido con dron por las calles y el parque", resp: "Audiovisual", estado: "Por aprobar", url: ""},
+        {id: 1, demo: true, f: sumar(hoy(), 1), red: "Instagram", formato: "Reel", proj: P[0], tema: "Recorrido con dron por las calles y el parque", resp: "Audiovisual", estado: "Por aprobar", url: "", camp: "preventa-planicie"},
         {id: 2, demo: true, f: sumar(hoy(), 3), red: "TikTok", formato: "Video corto", proj: P[3], tema: "Cuánto cuesta un lote frente al mar en 2026", resp: "Audiovisual", estado: "En producción", url: ""},
         {id: 3, demo: true, f: sumar(hoy(), 5), red: "Facebook", formato: "Carrusel", proj: P[1], tema: "Separa tu lote con S/ 1,000: cómo funciona", resp: "Audiovisual", estado: "Idea", url: ""},
         {id: 4, demo: true, f: hoy().slice(0, 8) + "01", red: "Instagram", formato: "Testimonio", proj: P[2], tema: "Familia propietaria cuenta su compra", resp: "Audiovisual", estado: "Publicado", url: ""}]; escribir(K.cont, CONT); }
@@ -159,6 +159,7 @@
     `<div class="vt-k" id="ctK"></div><div class="cx-card"><form class="vt-f" id="ctF"><label>Fecha de publicación<input name="f" type="date" required></label><label>Red<select name="red">${REDES.map(x => `<option>${x}</option>`).join("")}</select></label>
       <label>Formato<select name="formato">${FORMATOS.map(x => `<option>${x}</option>`).join("")}</select></label><label>Proyecto<select name="proj">${Object.keys(PRECIO).map(x => `<option>${E(x)}</option>`).join("")}</select></label>
       <label style="grid-column:span 2">Tema de la pieza<input name="tema" required maxlength="120" placeholder="Recorrido con dron por el proyecto"></label><label>Responsable<input name="resp" maxlength="40" placeholder="Nombre"></label>
+      <label>Campaña<input name="camp" list="ctCamps" maxlength="60" placeholder="preventa-diciembre" spellcheck="false"></label><datalist id="ctCamps"></datalist>
       <button class="cx-b pri" type="submit">Agregar pieza</button></form>
     <div class="ct-cal"><div class="ct-mh"><button type="button" class="vt-mini" data-mes="-1" aria-label="Mes anterior">Anterior</button><h3 id="ctMes" aria-live="polite"></h3><button type="button" class="vt-mini" data-mes="1" aria-label="Mes siguiente">Siguiente</button><button type="button" class="vt-mini" data-mes="0">Hoy</button></div>
       <div class="ct-g" id="ctCal" role="group" aria-labelledby="ctMes"></div><p class="vt-nota">Toca un día para programar una pieza en esa fecha. Colores: gris idea, azul en producción, ámbar por aprobar, morado programada, verde publicada.</p></div>
@@ -173,19 +174,28 @@
     ct.querySelector("#ctCal").innerHTML = g; }
   ct.addEventListener("click", e => { const b = e.target.closest("[data-mes]"); if (b) { const k = +b.dataset.mes; if (!k) vistaMes = mes(); else { const [y, m] = vistaMes.split("-").map(Number), n = new Date(y, m - 1 + k, 1); vistaMes = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; } renderCal(); return; }
     const dd = e.target.closest("[data-dia]"); if (dd) { const f = ct.querySelector("#ctF"); f.querySelector("[name=f]").value = dd.dataset.dia; f.scrollIntoView({block: "center"}); f.querySelector("[name=tema]").focus(); } });
+  // cada pieza con su campaña: interesados, visitas y cierres que llegaron con esa campaña (desde los enlaces o el CRM)
+  const campSlug = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  const campDe = c => c.camp || (String(c.src || "").includes(" / ") ? String(c.src).split(" / ").slice(1).join(" / ") : "");
+  function resultadoCamp(k) { const R = {n: 0, v: 0, c: 0}; if (!k) return R; CLIENTS.forEach(c => { if (campSlug(campDe(c)) !== k) return; R.n++; const i = STAGES.indexOf(c.stage); if (i >= 2 && c.stage !== "Descartado") R.v++; if (c.stage === "Separado" || c.stage === "Vendido") R.c++; }); return R; }
   function renderCt() { renderCal(); const h = hoy(), L = CONT.slice().sort((a, b) => (a.estado === "Publicado") - (b.estado === "Publicado") || a.f.localeCompare(b.f));
+    const cs = new Set(CONT.map(x => x.camp).filter(Boolean)); CLIENTS.forEach(c => { const k = campSlug(campDe(c)); if (k) cs.add(k); }); ct.querySelector("#ctCamps").innerHTML = [...cs].sort().map(x => `<option value="${E(x)}">`).join("");
     ct.querySelector("[name=f]").value ||= h;
     ct.querySelector("#ctB").innerHTML = L.map(x => { const i = ESTADOS.indexOf(x.estado), atr = x.estado !== "Publicado" && x.f < h, sig = ESTADOS[i + 1];
       const accion = x.estado === "Por aprobar" ? (esJefe() ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="Programado">Aprobar</button><button type="button" class="vt-mini" data-ct="${x.id}" data-a="En producción">Pedir cambios</button>` : "<small>Espera a gerencia</small>")
         : sig ? `<button type="button" class="vt-mini" data-ct="${x.id}" data-a="${sig}">${{"En producción": "Empezar", "Por aprobar": "Enviar a aprobar", "Publicado": "Marcar publicada"}[sig] || sig}</button>` : x.url ? `<a href="${E(x.url)}" target="_blank" rel="noopener">Ver publicación</a>` : "";
-      return `<tr><td>${atr ? `<span class="vt-st venc">${E(x.f)}</span>` : E(x.f)}</td><td><b>${E(x.tema)}</b></td><td>${E(x.red)}<br><small>${E(x.formato)}</small></td><td>${E(x.proj)}</td><td>${E(x.resp || "—")}</td>
+      const rc = resultadoCamp(x.camp), campTxt = x.camp ? `<small>Campaña ${E(x.camp)} · ${rc.n} interesado${rc.n === 1 ? "" : "s"} · ${rc.c} cierre${rc.c === 1 ? "" : "s"}</small><button type="button" class="vt-mini" data-ctl="${x.id}">Enlace con QR</button>` : `<button type="button" class="vt-mini" data-ctc="${x.id}">Asignar campaña</button>`;
+      return `<tr><td>${atr ? `<span class="vt-st venc">${E(x.f)}</span>` : E(x.f)}</td><td><b>${E(x.tema)}</b><br>${campTxt}</td><td>${E(x.red)}<br><small>${E(x.formato)}</small></td><td>${E(x.proj)}</td><td>${E(x.resp || "—")}</td>
         <td><span class="vt-st ${x.estado === "Publicado" ? "ok" : x.estado === "Por aprobar" ? "pend" : ""}">${E(x.estado)}</span></td><td>${accion}</td></tr>`; }).join("") || `<tr><td colspan="7">Aún no hay piezas.</td></tr>`;
     const fin = (() => { const d = new Date(h + "T12:00:00"); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); })();
     ct.querySelector("#ctK").innerHTML = [[CONT.filter(x => x.estado !== "Publicado" && x.f >= h && x.f <= fin).length, "por publicar en 7 días"], [CONT.filter(x => x.estado === "En producción").length, "en producción"],
       [CONT.filter(x => x.estado === "Por aprobar").length, "por aprobar"], [CONT.filter(x => x.estado === "Publicado" && x.f.slice(0, 7) === mes()).length, "publicadas este mes"]].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join(""); }
   ct.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
-    CONT.push({id: Date.now(), f: f.get("f"), red: f.get("red"), formato: f.get("formato"), proj: f.get("proj"), tema: String(f.get("tema")).trim(), resp: String(f.get("resp") || "").trim(), estado: "Idea", url: ""});
+    CONT.push({id: Date.now(), f: f.get("f"), red: f.get("red"), formato: f.get("formato"), proj: f.get("proj"), tema: String(f.get("tema")).trim(), resp: String(f.get("resp") || "").trim(), camp: campSlug(f.get("camp")), estado: "Idea", url: ""});
     escribir(K.cont, CONT); e.target.reset(); renderCt(); renderIni(); say("Pieza agregada al calendario"); if (window.VV_ESP) VV_ESP.render(); });
+  ct.addEventListener("click", e => { const l = e.target.closest("[data-ctl],[data-ctc]"); if (!l) return; const x = CONT.find(y => y.id === +(l.dataset.ctl || l.dataset.ctc)); if (!x) return;
+    if (l.dataset.ctc) { const v = campSlug(prompt("Nombre de la campaña de esta pieza (el mismo de sus enlaces)", "") || ""); if (!v) return; x.camp = v; escribir(K.cont, CONT); renderCt(); say(`Pieza vinculada a la campaña ${v}`); return; }
+    if (window.vivaldiMarketing && vivaldiMarketing.enlacePara) vivaldiMarketing.enlacePara(x.camp, x.red); });
   ct.addEventListener("click", e => { const b = e.target.closest("[data-ct]"); if (!b) return; const x = CONT.find(y => y.id === +b.dataset.ct); if (!x) return;
     if (b.dataset.a === "Programado" && !esJefe()) return;
     if (b.dataset.a === "Publicado") { const u = prompt("Enlace de la publicación (opcional, para medir resultados)", "") || ""; x.url = /^https:\/\//.test(u.trim()) ? u.trim() : ""; }
