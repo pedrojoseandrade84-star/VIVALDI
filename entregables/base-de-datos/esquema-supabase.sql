@@ -1146,3 +1146,37 @@ begin
 end $$;
 revoke execute on function public.traspasar_clientes(jsonb, text) from public, anon;
 grant execute on function public.traspasar_clientes(jsonb, text) to authenticated;
+
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Integraciones (diciembre 2026): evento «visita» para llevar las visitas al calendario del asesor (plantilla de n8n)
+alter table public.webhooks_salida drop constraint if exists webhooks_salida_eventos_check;
+alter table public.webhooks_salida add constraint webhooks_salida_eventos_check check (eventos <@ array['solicitud', 'cliente_nuevo', 'cliente_etapa', 'lote_estado', 'venta', 'visita']::text[]);
+create or replace function public.webhooks_registros() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare c jsonb := new.contenido; a text;
+begin
+  if new.eliminado or coalesce(c->>'demo', 'false') = 'true' then return new; end if;
+  select nombre into a from public.perfiles where id = new.asesor;
+  if new.coleccion = 'clientes' then
+    -- lo que vino del CRM de Vivaldi no se le vuelve a enviar
+    if tg_op = 'INSERT' and coalesce(c->>'ext_conector', '') = '' then
+      perform public.webhook_encolar('cliente_nuevo', jsonb_build_object('id', new.id, 'nombre', c->>'name', 'celular', c->>'phone', 'proyecto', c->>'proj', 'etapa', c->>'stage',
+        'origen', c->>'src', 'presupuesto', c->'budget', 'asesor', a, 'fecha', c->>'created'));
+    elsif tg_op = 'UPDATE' and coalesce(c->>'stage', '') <> coalesce(old.contenido->>'stage', '') then
+      perform public.webhook_encolar('cliente_etapa', jsonb_build_object('id', new.id, 'nombre', c->>'name', 'celular', c->>'phone', 'proyecto', c->>'proj',
+        'etapa_anterior', old.contenido->>'stage', 'etapa', c->>'stage', 'asesor', a, 'crm_id', nullif(split_part(coalesce(c->>'ext_conector', ''), ':', 2), '')));
+    end if;
+  elsif new.coleccion = 'lotes' and tg_op = 'UPDATE' and coalesce(c->>'st', '') <> coalesce(old.contenido->>'st', '') then
+    perform public.webhook_encolar('lote_estado', jsonb_build_object('id', new.id, 'proyecto', c->>'proj', 'manzana', c->>'mz', 'lote', c->>'lt', 'estado_anterior', old.contenido->>'st',
+      'estado', c->>'st', 'precio', c->'price', 'area', c->'area'));
+  elsif new.coleccion = 'visitas' and (tg_op = 'INSERT' or coalesce(c->>'date', '') || coalesce(c->>'time', '') || coalesce(c->>'st', '') <> coalesce(old.contenido->>'date', '') || coalesce(old.contenido->>'time', '') || coalesce(old.contenido->>'st', '')) then
+    -- visitas para el calendario del asesor (Google Calendar mediante n8n): sin DNI ni montos
+    perform public.webhook_encolar('visita', jsonb_build_object('id', new.id, 'cliente', c->>'name', 'celular', c->>'phone', 'proyecto', c->>'proj', 'fecha', c->>'date',
+      'hora', c->>'time', 'lugar', c->>'meet', 'personas', c->'people', 'estado', c->>'st', 'nueva', tg_op = 'INSERT', 'asesor', a, 'correo_asesor', (select email from auth.users where id = new.asesor)));
+  elsif new.coleccion = 'cobranza' and tg_op = 'INSERT' then
+    perform public.webhook_encolar('venta', jsonb_build_object('id', new.id, 'cliente', c->>'name', 'celular', c->>'phone', 'proyecto', c->>'projName', 'lote', c->>'lot',
+      'fecha', c->>'at', 'asesor', a, 'cuotas', jsonb_array_length(coalesce(c->'sched', '[]'::jsonb))));
+  end if;
+  return new;
+end $$;

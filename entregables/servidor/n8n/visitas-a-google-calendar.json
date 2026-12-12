@@ -1,0 +1,74 @@
+{
+  "name": "Vivaldi · visitas al calendario del asesor",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "vivaldi-visitas-CAMBIAR-POR-UN-CODIGO-LARGO", "responseMode": "onReceived", "options": {}},
+      "name": "Visita desde el sistema comercial",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Solo visitas. Arma el evento con 1 hora de duración en hora de Lima. No incluye DNI ni montos.\nconst out = [];\nfor (const it of $input.all()) {\n  const b = it.json.body || it.json;\n  if (b.evento !== 'visita' || !b.datos || !b.datos.fecha) continue;\n  const d = b.datos, hora = /^\\d{2}:\\d{2}$/.test(d.hora || '') ? d.hora : '10:00';\n  const ini = `${d.fecha}T${hora}:00-05:00`, fin = new Date(Date.parse(ini) + 3600000).toISOString();\n  out.push({json: {clave: 'VV-' + d.id, nueva: d.nueva === true, cancelada: d.estado === 'no',\n    titulo: `Visita · ${d.cliente || 'Cliente'} · ${d.proyecto || ''}`.trim(), inicio: new Date(Date.parse(ini)).toISOString(), fin,\n    lugar: d.lugar || d.proyecto || '', detalle: `Cliente: ${d.cliente || ''}\\nCelular: ${d.celular || ''}\\nPersonas: ${d.personas || 1}\\nAsesor: ${d.asesor || ''}\\nCódigo: VV-${d.id}`}});\n}\nreturn out;"
+      },
+      "name": "Preparar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {"conditions": {"boolean": [{"value1": "={{ $json.nueva }}", "value2": true}]}},
+      "name": "¿Visita nueva?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "resource": "event", "operation": "create",
+        "calendar": {"__rl": true, "mode": "id", "value": "CAMBIAR-POR-EL-CORREO-DEL-CALENDARIO"},
+        "start": "={{ $json.inicio }}", "end": "={{ $json.fin }}",
+        "additionalFields": {"summary": "={{ $json.titulo }}", "description": "={{ $json.detalle }}", "location": "={{ $json.lugar }}"}
+      },
+      "name": "Crear evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [720, 200]
+    },
+    {
+      "parameters": {
+        "resource": "event", "operation": "getAll",
+        "calendar": {"__rl": true, "mode": "id", "value": "CAMBIAR-POR-EL-CORREO-DEL-CALENDARIO"},
+        "limit": 1, "options": {"query": "={{ $json.clave }}"}
+      },
+      "name": "Buscar evento de la visita",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [720, 400],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "resource": "event", "operation": "update",
+        "calendar": {"__rl": true, "mode": "id", "value": "CAMBIAR-POR-EL-CORREO-DEL-CALENDARIO"},
+        "eventId": "={{ $json.id }}",
+        "updateFields": {"start": "={{ $('¿Visita nueva?').item.json.inicio }}", "end": "={{ $('¿Visita nueva?').item.json.fin }}",
+          "summary": "={{ ($('¿Visita nueva?').item.json.cancelada ? 'NO ASISTIÓ · ' : '') + $('¿Visita nueva?').item.json.titulo }}"}
+      },
+      "name": "Reprogramar evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [960, 400]
+    }
+  ],
+  "connections": {
+    "Visita desde el sistema comercial": {"main": [[{"node": "Preparar evento", "type": "main", "index": 0}]]},
+    "Preparar evento": {"main": [[{"node": "¿Visita nueva?", "type": "main", "index": 0}]]},
+    "¿Visita nueva?": {"main": [[{"node": "Crear evento", "type": "main", "index": 0}], [{"node": "Buscar evento de la visita", "type": "main", "index": 0}]]},
+    "Buscar evento de la visita": {"main": [[{"node": "Reprogramar evento", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1", "timezone": "America/Lima", "saveDataSuccessExecution": "none"},
+  "pinData": {},
+  "meta": {"notas": "Plantilla SIN PROBAR con una cuenta real de Google. Al importarla: 1) cambiar la ruta del webhook por un código largo; 2) conectar la credencial de Google Calendar en los tres nodos de calendario; 3) poner el correo del calendario; 4) en la herramienta, Administración → Conectar datos → Envíos de salida → dirección del webhook con el evento «Visitas». n8n debe quedar solo en la red interna."}
+}

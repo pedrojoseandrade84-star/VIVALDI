@@ -251,17 +251,20 @@
   const gsUrl = u => { const m = u.match(/docs\.google\.com\/spreadsheets\/d\/(e\/)?([\w-]+)/); if (!m) throw new Error("Ese enlace no es de una hoja de Google Sheets");
     if (m[1] || /output=csv|format=csv/.test(u)) return u.includes("output=") || u.includes("format=") ? u : u.replace(/\/pubhtml.*$|\/pub.*$/, "/pub") + "?output=csv";
     const gid = (u.match(/[#&?]gid=(\d+)/) || [])[1]; return `https://docs.google.com/spreadsheets/d/${m[2]}/export?format=csv${gid ? "&gid=" + gid : ""}`; };
-  async function gsRead(u) { let r; try { r = await fetch(gsUrl(u), {cache: "no-store"}); } catch (e) { throw new Error("No se pudo leer la hoja. Revisa tu conexión a internet y que la hoja esté publicada en la web como CSV."); }
+  async function gsRead(u) { if (interno()) throw new Error("El modo interno está activo: la herramienta no se conecta a internet. Gerencia puede desactivarlo en Integraciones si la empresa lo aprueba."); let r; try { r = await fetch(gsUrl(u), {cache: "no-store"}); } catch (e) { throw new Error("No se pudo leer la hoja. Revisa tu conexión a internet y que la hoja esté publicada en la web como CSV."); }
     if (!r.ok) throw new Error("La hoja no está disponible (" + r.status + "). Publícala en la web como CSV o compártela con «cualquier persona con el enlace».");
     const t = await r.text(); if (/^\s*<!doctype|<html/i.test(t)) throw new Error("La hoja pide iniciar sesión. Publícala en la web como CSV."); return parseCSV(t); }
   async function syncConn(c, manual) { if (!c) return; try { const rows = await gsRead(c.url), h = headerRow(rows), heads = rows[h].map(x => String(x ?? "").trim());
       const map = heads.map(x => { const i = (c.heads || []).indexOf(x); return i >= 0 ? c.map[i] : ""; }); const st = {heads, rows: rows.slice(h + 1), type: c.type, map: map.some(Boolean) ? map : autoMap(heads, c.type), from: c.name || "Google Sheets", proj: c.proj};
       const r = apply(st, build(st)); const a = conns(), k = a.findIndex(x => x.url === c.url); if (k >= 0) { a[k].last = Date.now(); a[k].res = `${r.add} nuevos, ${r.upd} actualizados`; saveConns(a); }
-      listConns(); if (manual || r.add) say(`Google Sheets: ${r.add} nuevos, ${r.upd} actualizados`); }
-    catch (e) { if (manual) alert(e.message); } }
+      if (k >= 0) { delete a[k].error; saveConns(a); } listConns(); if (manual || r.add) say(`Google Sheets: ${r.add} nuevos, ${r.upd} actualizados`); return {ok: true, msg: a[k] ? a[k].res : ""}; }
+    catch (e) { const a = conns(), k = a.findIndex(x => x.url === c.url); if (k >= 0) { a[k].error = e.message; a[k].errorEn = Date.now(); saveConns(a); } if (manual) alert(e.message); return {ok: false, msg: e.message}; } }
   function listConns() { const a = conns(), box = $c("#cnConns"); if (!box) return;
     box.innerHTML = a.length ? a.map((c, i) => `<div class="cn-conn"><div><b>${c.type === "lotes" ? "Lotes" : "Clientes"} · ${E(c.name || "Google Sheets")}</b><small>${E(c.url)}</small><small>Última sincronización: ${c.last ? new Date(c.last).toLocaleString("es-PE") : "—"}${c.res ? " · " + E(c.res) : ""}</small></div><button type="button" class="cn-b" data-sync="${i}">Sincronizar ahora</button><button type="button" class="cn-b" data-del="${i}" aria-label="Quitar conexión">Quitar</button></div>`).join("") : ""; }
-  const auto = () => { if (navigator.onLine === false) return; conns().forEach(c => syncConn(c)); };
+  // en modo interno (sin salida a internet) o en pausa desde el panel de integraciones no se leen hojas externas
+  const interno = () => { try { return localStorage.getItem("vivaldi-modo-interno") !== "0"; } catch (e) { return true; } };
+  const auto = () => { if (navigator.onLine === false || interno()) return; conns().filter(c => !c.pausa).forEach(c => syncConn(c)); };
+  window.vvConectar = {conexiones: conns, guardar: saveConns, sincronizar: url => syncConn(conns().find(c => c.url === url), false)};
   setTimeout(auto, 4000); setInterval(auto, 10 * 60 * 1000);
 
   // ---------- desde otro sistema (Zapier, Make, n8n, formularios) ----------
@@ -300,7 +303,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     box.innerHTML = intro + `<div class="cn-card"><h3>Conectores (entrada)</h3><div id="cnCL"><p class="cn-note">Cargando…</p></div></div><div class="cn-card" id="cnNew"></div>
       <div class="cn-card"><h3>Enviar al CRM de Vivaldi (salida)</h3><p class="cn-note">Cada solicitud de la web, cliente nuevo, cambio de etapa, cambio de estado de un lote y venta se envía al instante a la dirección que indiquen: su CRM, Zapier, Make o n8n. Con reintentos y firma para que el CRM verifique que viene de Vivaldi.</p><div id="cnWL"></div><div id="cnWN"></div></div>`;
     listar(); nuevo(); wlistar(); wnuevo(); }
-  const EVS = [["solicitud", "Solicitudes de la web (consultas y separaciones)"], ["cliente_nuevo", "Clientes nuevos de la herramienta"], ["cliente_etapa", "Cambios de etapa"], ["lote_estado", "Lotes separados, vendidos o liberados"], ["venta", "Ventas registradas"]];
+  const EVS = [["solicitud", "Solicitudes de la web (consultas y separaciones)"], ["cliente_nuevo", "Clientes nuevos de la herramienta"], ["cliente_etapa", "Cambios de etapa"], ["lote_estado", "Lotes separados, vendidos o liberados"], ["venta", "Ventas registradas"], ["visita", "Visitas agendadas o reprogramadas (calendario)"]];
   const wfila = (w, demo) => `<div class="cn-c"><span class="ic" aria-hidden="true">→</span><div><b>${E(w.nombre)}${demo ? '<span class="cn-ej">Ejemplo</span>' : ""}</b><small>${E(w.url)}</small>
     <small>${(w.eventos || []).map(e => (EVS.find(x => x[0] === e) || [e, e])[1]).map(E).join(" · ")}${w.activo === false ? " · <b>en pausa</b>" : ""}</small>
     <small class="${/error/i.test(w.resultado || "") ? "err" : "okk"}">${E(w.resultado || "Aún sin envíos")}${+w.pendientes ? ` · ${w.pendientes} en cola` : ""}${+w.errores ? ` · ${w.errores} con error` : ""}</small></div>

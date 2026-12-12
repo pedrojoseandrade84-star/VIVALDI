@@ -24,7 +24,7 @@ const csv = 'Fecha de registro;Nombres y apellidos;Teléfono;Status;Vendedor;Pro
 fs.writeFileSync(path.join(TMP, 'leads.csv'), Buffer.from(csv, 'latin1'));
 let sheet = 'Nombre,Celular,Estado,Proyecto\nPedro Salas,944000111,Nuevo,Lirios\n';
 
-(async () => { const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 1366, height: 900}}); const p = await c.newPage(); const errs = [];
+(async () => { const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 1366, height: 900}}); await c.addInitScript(() => { try { if (!localStorage.getItem("vivaldi-modo-interno")) localStorage.setItem("vivaldi-modo-interno", "0"); } catch (e) {} }); /* Google Sheets se prueba con el modo interno desactivado */ const p = await c.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => { errs.push('dialogo: ' + d.message()); d.accept(); });
   await c.route(/^https?:/, r => { const u = r.request().url(); if (u.startsWith('https://docs.google.com/')) return r.fulfill({status: 200, contentType: 'text/csv', body: sheet}); r.abort(); });
   const F = process.argv[2] && process.argv[2].endsWith('.html') ? process.argv[2] : '/home/user/VIVALDI/entregables/software/planicie-herramienta-final.html';

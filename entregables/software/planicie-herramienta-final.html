@@ -6575,17 +6575,20 @@ section[id]{scroll-margin-top:76px}
   const gsUrl = u => { const m = u.match(/docs\.google\.com\/spreadsheets\/d\/(e\/)?([\w-]+)/); if (!m) throw new Error("Ese enlace no es de una hoja de Google Sheets");
     if (m[1] || /output=csv|format=csv/.test(u)) return u.includes("output=") || u.includes("format=") ? u : u.replace(/\/pubhtml.*$|\/pub.*$/, "/pub") + "?output=csv";
     const gid = (u.match(/[#&?]gid=(\d+)/) || [])[1]; return `https://docs.google.com/spreadsheets/d/${m[2]}/export?format=csv${gid ? "&gid=" + gid : ""}`; };
-  async function gsRead(u) { let r; try { r = await fetch(gsUrl(u), {cache: "no-store"}); } catch (e) { throw new Error("No se pudo leer la hoja. Revisa tu conexión a internet y que la hoja esté publicada en la web como CSV."); }
+  async function gsRead(u) { if (interno()) throw new Error("El modo interno está activo: la herramienta no se conecta a internet. Gerencia puede desactivarlo en Integraciones si la empresa lo aprueba."); let r; try { r = await fetch(gsUrl(u), {cache: "no-store"}); } catch (e) { throw new Error("No se pudo leer la hoja. Revisa tu conexión a internet y que la hoja esté publicada en la web como CSV."); }
     if (!r.ok) throw new Error("La hoja no está disponible (" + r.status + "). Publícala en la web como CSV o compártela con «cualquier persona con el enlace».");
     const t = await r.text(); if (/^\s*<!doctype|<html/i.test(t)) throw new Error("La hoja pide iniciar sesión. Publícala en la web como CSV."); return parseCSV(t); }
   async function syncConn(c, manual) { if (!c) return; try { const rows = await gsRead(c.url), h = headerRow(rows), heads = rows[h].map(x => String(x ?? "").trim());
       const map = heads.map(x => { const i = (c.heads || []).indexOf(x); return i >= 0 ? c.map[i] : ""; }); const st = {heads, rows: rows.slice(h + 1), type: c.type, map: map.some(Boolean) ? map : autoMap(heads, c.type), from: c.name || "Google Sheets", proj: c.proj};
       const r = apply(st, build(st)); const a = conns(), k = a.findIndex(x => x.url === c.url); if (k >= 0) { a[k].last = Date.now(); a[k].res = `${r.add} nuevos, ${r.upd} actualizados`; saveConns(a); }
-      listConns(); if (manual || r.add) say(`Google Sheets: ${r.add} nuevos, ${r.upd} actualizados`); }
-    catch (e) { if (manual) alert(e.message); } }
+      if (k >= 0) { delete a[k].error; saveConns(a); } listConns(); if (manual || r.add) say(`Google Sheets: ${r.add} nuevos, ${r.upd} actualizados`); return {ok: true, msg: a[k] ? a[k].res : ""}; }
+    catch (e) { const a = conns(), k = a.findIndex(x => x.url === c.url); if (k >= 0) { a[k].error = e.message; a[k].errorEn = Date.now(); saveConns(a); } if (manual) alert(e.message); return {ok: false, msg: e.message}; } }
   function listConns() { const a = conns(), box = $c("#cnConns"); if (!box) return;
     box.innerHTML = a.length ? a.map((c, i) => `<div class="cn-conn"><div><b>${c.type === "lotes" ? "Lotes" : "Clientes"} · ${E(c.name || "Google Sheets")}</b><small>${E(c.url)}</small><small>Última sincronización: ${c.last ? new Date(c.last).toLocaleString("es-PE") : "—"}${c.res ? " · " + E(c.res) : ""}</small></div><button type="button" class="cn-b" data-sync="${i}">Sincronizar ahora</button><button type="button" class="cn-b" data-del="${i}" aria-label="Quitar conexión">Quitar</button></div>`).join("") : ""; }
-  const auto = () => { if (navigator.onLine === false) return; conns().forEach(c => syncConn(c)); };
+  // en modo interno (sin salida a internet) o en pausa desde el panel de integraciones no se leen hojas externas
+  const interno = () => { try { return localStorage.getItem("vivaldi-modo-interno") !== "0"; } catch (e) { return true; } };
+  const auto = () => { if (navigator.onLine === false || interno()) return; conns().filter(c => !c.pausa).forEach(c => syncConn(c)); };
+  window.vvConectar = {conexiones: conns, guardar: saveConns, sincronizar: url => syncConn(conns().find(c => c.url === url), false)};
   setTimeout(auto, 4000); setInterval(auto, 10 * 60 * 1000);
 
   // ---------- desde otro sistema (Zapier, Make, n8n, formularios) ----------
@@ -6624,7 +6627,7 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
     box.innerHTML = intro + `<div class="cn-card"><h3>Conectores (entrada)</h3><div id="cnCL"><p class="cn-note">Cargando…</p></div></div><div class="cn-card" id="cnNew"></div>
       <div class="cn-card"><h3>Enviar al CRM de Vivaldi (salida)</h3><p class="cn-note">Cada solicitud de la web, cliente nuevo, cambio de etapa, cambio de estado de un lote y venta se envía al instante a la dirección que indiquen: su CRM, Zapier, Make o n8n. Con reintentos y firma para que el CRM verifique que viene de Vivaldi.</p><div id="cnWL"></div><div id="cnWN"></div></div>`;
     listar(); nuevo(); wlistar(); wnuevo(); }
-  const EVS = [["solicitud", "Solicitudes de la web (consultas y separaciones)"], ["cliente_nuevo", "Clientes nuevos de la herramienta"], ["cliente_etapa", "Cambios de etapa"], ["lote_estado", "Lotes separados, vendidos o liberados"], ["venta", "Ventas registradas"]];
+  const EVS = [["solicitud", "Solicitudes de la web (consultas y separaciones)"], ["cliente_nuevo", "Clientes nuevos de la herramienta"], ["cliente_etapa", "Cambios de etapa"], ["lote_estado", "Lotes separados, vendidos o liberados"], ["venta", "Ventas registradas"], ["visita", "Visitas agendadas o reprogramadas (calendario)"]];
   const wfila = (w, demo) => `<div class="cn-c"><span class="ic" aria-hidden="true">→</span><div><b>${E(w.nombre)}${demo ? '<span class="cn-ej">Ejemplo</span>' : ""}</b><small>${E(w.url)}</small>
     <small>${(w.eventos || []).map(e => (EVS.find(x => x[0] === e) || [e, e])[1]).map(E).join(" · ")}${w.activo === false ? " · <b>en pausa</b>" : ""}</small>
     <small class="${/error/i.test(w.resultado || "") ? "err" : "okk"}">${E(w.resultado || "Aún sin envíos")}${+w.pendientes ? ` · ${w.pendientes} en cola` : ""}${+w.errores ? ` · ${w.errores} con error` : ""}</small></div>
@@ -8755,6 +8758,147 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--palabras-end-->
+<!--integraciones-start-->
+<style id="integraciones-css">
+#integraciones .ig-modo{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid #9FD3B4;background:#E3F4EA;border-radius:14px;padding:12px 16px;margin:12px 0}
+#integraciones .ig-modo.off{border-color:#E7C58B;background:#FFF6E3}
+#integraciones .ig-modo p{margin:2px 0 0;font-size:.86rem;color:#24402F}#integraciones .ig-modo.off p{color:#5A3D00}
+#integraciones .ig-sw{display:flex;gap:8px;align-items:center;font-weight:700;font-size:.9rem;min-height:42px}#integraciones .ig-sw input{width:22px;height:22px}
+#integraciones .ig-c h3{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#integraciones .ig-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:.84rem;margin:8px 0 10px}#integraciones .ig-dl dt{color:var(--muted)}#integraciones .ig-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+#integraciones .ig-err{color:#9B2C1F}
+#integraciones code{font-size:.8rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+#integraciones .ig-sub{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+</style>
+<script id="integraciones-js">
+/* Integraciones: estado de cada conexión de la herramienta (servidor interno, conectores, envíos, Google Sheets, WhatsApp, Google Calendar,
+   conversiones de Meta y asistente con modelo externo), con su última sincronización, el último error, «Probar conexión» y «Pausar».
+   Las claves viven solo en el servidor: aquí se muestra su nombre, nunca su valor. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (!window.VX) return;
+  const {E, leer, escribir, say, ventana, demo, fichas} = VX;
+  const IG = "vivaldi-integraciones-v1", MODO = "vivaldi-modo-interno";
+  let S = leer(IG, {});
+  const guardar = () => escribir(IG, S);
+  const interno = () => { try { return localStorage.getItem(MODO) !== "0"; } catch (e) { return true; } };
+  const nube = () => window.vivaldiNube;
+  const sesion = () => nube() && nube().sesion;
+  const servidor = () => { const c = leer("nube-config", {}), b = window.VV_BASE || {}; return (c.url || b.url || "").replace(/\/+$/, ""); };
+  const cuando = t => t ? new Date(t).toLocaleString("es-PE", {dateStyle: "short", timeStyle: "short"}) : "—";
+  const marcar = (id, ok, msg) => { S[id] = Object.assign(S[id] || {}, ok ? {ultimo: Date.now(), ok: true, res: msg || "Correcto", error: ""} : {ok: false, error: msg || "Error", errorEn: Date.now()}); guardar(); };
+  const API = (p, body) => nube().api(p, {method: "POST", body: JSON.stringify(body || {})});
+  const GET = p => nube().api(p, {method: "GET"});
+
+  // catálogo: qué hace, si sale a internet, qué claves usa en el servidor y cómo se activa
+  const CAT = [
+    {id: "servidor", n: "Servidor interno de Vivaldi", ext: false, hace: "Guarda clientes, lotes, separaciones, cobranza y tareas en la base de datos de la empresa y los comparte entre los equipos de la oficina.",
+      claves: ["Contraseña de la base de datos (archivo .env del servidor)", "JWT_SECRET (firma de las sesiones)"],
+      pasos: ["Instalar el servidor interno con la guía «servidor-local» (sin nube).", "En la herramienta: Sincronizar → Servidor (solo administrador) → dirección interna, por ejemplo https://crm.vivaldi.local.", "Cada trabajador entra con su correo y su contraseña."]},
+    {id: "conectores", n: "Conectores de entrada (Evolta, CRM o base de datos)", ext: false, srv: true, hace: "Cada 15 minutos el servidor lee el sistema que Vivaldi ya usa y trae clientes o lotes sin duplicar.",
+      claves: ["CONECTOR_CLAVE (cifra las credenciales de cada conector)"], pasos: ["Administración → Conectar datos → «CRM o base de datos de Vivaldi».", "Elegir el sistema, probar y guardar. La contraseña del sistema se guarda cifrada en el servidor."]},
+    {id: "envios", n: "Envíos de salida (webhooks)", ext: true, srv: true, hace: "Avisa al instante a otro sistema (su CRM, n8n) cuando hay una solicitud, un cliente nuevo, un cambio de etapa, un lote o una venta.",
+      claves: ["ENVIOS_CLAVE y el secreto de firma que se indique (por ejemplo FIRMA_CRM)"], pasos: ["Administración → Conectar datos → «Enviar al CRM de Vivaldi».", "En modo interno solo deben apuntar a direcciones de la red de la oficina."]},
+    {id: "sheets", n: "Google Sheets", ext: true, hace: "Lee una hoja publicada y actualiza clientes o lotes cada 10 minutos.", claves: ["No usa claves: la hoja debe estar publicada como CSV"],
+      pasos: ["Desactivar el modo interno (solo si la empresa lo aprueba).", "Administración → Conectar datos → Google Sheets → pegar el enlace."]},
+    {id: "whatsapp", n: "WhatsApp Business (API oficial)", ext: true, srv: true, hace: "Envía las plantillas aprobadas y recibe las respuestas de los clientes en «WhatsApp 24/7».",
+      claves: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"], cuenta: "Requiere la cuenta de WhatsApp Business de Vivaldi verificada en Meta.",
+      pasos: ["Crear la app en Meta for Developers y verificar el número.", "Guardar las cuatro claves como secretos del servidor (nunca en la herramienta).", "Aprobar las plantillas de «plantillas-whatsapp.md»."]},
+    {id: "calendario", n: "Google Calendar (visitas)", ext: true, srv: true, hace: "Cada visita agendada crea el evento en el calendario del asesor, con recordatorio.",
+      claves: ["Credencial «Google Calendar» guardada dentro de n8n (cifrada con N8N_ENCRYPTION_KEY)"], cuenta: "Requiere cuentas de Google Workspace o Gmail del equipo.",
+      pasos: ["Importar en n8n la plantilla «visitas-a-google-calendar.json».", "Conectar la cuenta de Google en n8n y elegir el calendario.", "Crear un envío de salida con el evento «Visitas» hacia el webhook de n8n."]},
+    {id: "conversiones", n: "Conversiones de Meta (anuncios)", ext: true, srv: true, hace: "Avisa a Meta qué interesados llegaron a visita, separación o venta para que los anuncios busquen personas parecidas. Envía el correo y el celular cifrados (SHA-256), nunca en claro.",
+      claves: ["META_PIXEL_ID", "META_CAPI_TOKEN"], cuenta: "Requiere el Business Manager y el píxel de Vivaldi.",
+      pasos: ["Crear el token de la API de conversiones en el Administrador de eventos de Meta.", "Guardar META_PIXEL_ID y META_CAPI_TOKEN como secretos del servidor.", "Publicar la función «conversiones» y activarla aquí."]},
+    {id: "asistente", n: "Asistente con modelo externo (opcional)", ext: true, srv: true, hace: "Respuestas redactadas por un modelo de lenguaje en el servidor. Apagado: el asistente responde con el motor local, sin enviar datos fuera.",
+      claves: ["ANTHROPIC_API_KEY", "ASISTENTE_LIMITE_DIA", "ASISTENTE_TOPE_DIA"], cuenta: "Requiere contrato con el proveedor del modelo y la aprobación de la empresa (los datos saldrían de la red).",
+      pasos: ["Solo con aprobación escrita de gerencia y modo interno desactivado.", "Guardar la clave como secreto del servidor y publicar la función «asistente»."]}
+  ];
+  // filas del servidor (conectores y envíos); sin sesión, ejemplos para ver cómo se usa
+  let REM = {conectores: null, envios: null, err: ""};
+  const EJ = {conectores: [{id: "e1", nombre: "Evolta · clientes", tipo: "postgres", activo: true, ultimo: Date.now() - 6 * 6e4, resultado: "1,240 leídos · 3 nuevos · 5 actualizados"}, {id: "e2", nombre: "Evolta · lotes", tipo: "postgres", activo: true, ultimo: Date.now() - 4 * 6e4, resultado: "Error: tiempo de espera agotado al conectar"}],
+    envios: [{id: "e3", nombre: "n8n · visitas a calendario", url: "https://n8n.vivaldi.local/webhook/visitas", activo: false, resultado: "En pausa"}]};
+  async function cargar() { if (!sesion()) { REM = demo() ? {conectores: EJ.conectores, envios: EJ.envios, ej: true} : {conectores: [], envios: []}; return; }
+    try { const [c, w] = await Promise.all([API("/rest/v1/rpc/conectores_lista"), API("/rest/v1/rpc/webhooks_lista")]); REM = {conectores: Array.isArray(c) ? c : [], envios: Array.isArray(w) ? w : []}; }
+    catch (e) { REM = {conectores: [], envios: [], err: e.message || String(e)}; } }
+  const hojas = () => (window.vvConectar ? vvConectar.conexiones() : []);
+  const conErr = r => /error|fall|agotad/i.test(r || "");
+  // estado de cada integración: Activa, En pausa, Con error, Bloqueada por modo interno o Sin configurar
+  function estado(x) { const s = S[x.id] || {};
+    if (x.id === "servidor") return sesion() ? (s.ok === false ? "error" : "activa") : servidor() ? "sin-sesion" : "sin";
+    if (x.ext && interno() && !["envios"].includes(x.id)) return "interno";
+    if (s.pausa) return "pausa";
+    if (x.id === "conectores" || x.id === "envios") { const L = REM[x.id] || []; if (!L.length) return "sin"; if (L.some(r => conErr(r.resultado))) return "error"; return L.some(r => r.activo !== false) ? "activa" : "pausa"; }
+    if (x.id === "sheets") { const L = hojas(); if (!L.length) return "sin"; if (L.some(c => c.error)) return "error"; return L.every(c => c.pausa) ? "pausa" : "activa"; }
+    if (s.ok === false) return "error"; return s.config ? "activa" : "sin"; }
+  const ET = {activa: ["Activa", "v"], pausa: ["En pausa", "a"], error: ["Con error", "r"], interno: ["Bloqueada (modo interno)", "z"], sin: ["Sin configurar", ""], "sin-sesion": ["Sin sesión", "a"]};
+
+  const sec = VX.seccion("integraciones", "Administración", "Integraciones", "El estado de cada conexión de la herramienta: si funciona, cuándo sincronizó por última vez y qué falló. Las claves se guardan solo en el servidor.", ["conectar", "palabras", "datos"]);
+  const cuerpo = sec.querySelector(".vx-cuerpo");
+  function render() { const ests = CAT.map(x => [x, estado(x)]), cuenta = k => ests.filter(e => e[1] === k).length;
+    cuerpo.innerHTML = `<div class="ig-modo${interno() ? "" : " off"}"><div><b>${interno() ? "Modo interno activo: la herramienta no sale a internet" : "Modo interno desactivado: hay integraciones que pueden enviar datos fuera de la empresa"}</b>
+        <p>${interno() ? "Google Sheets, WhatsApp, Google Calendar, Meta y el modelo externo quedan apagados. La protección de fondo está en el servidor: el cortafuegos no deja salir a internet." : "Activa de nuevo el modo interno si los datos no deben salir de la red de la oficina."}</p></div>
+        <label class="ig-sw"><input type="checkbox" id="igModo"${interno() ? " checked" : ""}> Modo interno</label></div>
+      <div class="vx-k" aria-live="polite"><div class="ok"><span>Activas</span><b>${cuenta("activa")}</b></div><div><span>En pausa</span><b>${cuenta("pausa")}</b></div>
+        <div class="${cuenta("error") ? "hot" : ""}"><span>Con error</span><b>${cuenta("error")}</b></div><div><span>Bloqueadas por modo interno</span><b>${cuenta("interno")}</b></div><div><span>Sin configurar</span><b>${cuenta("sin") + cuenta("sin-sesion")}</b></div></div>
+      ${REM.err ? `<p class="ig-err">No se pudo leer el estado del servidor: ${E(REM.err)}</p>` : ""}
+      <div class="vx-g">${ests.map(([x, st]) => tarjeta(x, st)).join("")}</div>`;
+    fichas(cuerpo); }
+  function tarjeta(x, st) { const s = S[x.id] || {}, [et, cl] = ET[st], bloq = st === "interno";
+    let filas = "";
+    if (x.id === "conectores" || x.id === "envios") filas = (REM[x.id] || []).map(r => `<div class="ig-sub"><b>${E(r.nombre)}</b>${REM.ej ? '<span class="vx-ej">Ejemplo</span>' : ""} <span class="vx-tag ${r.activo === false ? "a" : conErr(r.resultado) ? "r" : "v"}">${r.activo === false ? "En pausa" : conErr(r.resultado) ? "Con error" : "Activo"}</span>
+      <dl class="ig-dl"><dt>Última</dt><dd>${cuando(r.ultimo)}</dd><dt>Resultado</dt><dd class="${conErr(r.resultado) ? "ig-err" : ""}">${E(r.resultado || "Aún sin ejecutar")}</dd></dl>
+      ${REM.ej ? "" : `<div class="vx-acts"><button type="button" class="vx-b sm" data-ig="probar-${x.id}" data-id="${E(r.id)}">Probar conexión</button><button type="button" class="vx-b sm" data-ig="pausa-${x.id}" data-id="${E(r.id)}" data-on="${r.activo === false ? 0 : 1}">${r.activo === false ? "Reanudar" : "Pausar"}</button></div>`}</div>`).join("");
+    if (x.id === "sheets") filas = hojas().map(c => `<div class="ig-sub"><b>${E(c.name || "Google Sheets")}</b> <span class="vx-tag ${c.pausa ? "a" : c.error ? "r" : "v"}">${c.pausa ? "En pausa" : c.error ? "Con error" : "Activa"}</span>
+      <dl class="ig-dl"><dt>Última</dt><dd>${cuando(c.last)}${c.res ? " · " + E(c.res) : ""}</dd>${c.error ? `<dt>Error</dt><dd class="ig-err">${E(c.error)}</dd>` : ""}</dl>
+      <div class="vx-acts"><button type="button" class="vx-b sm" data-ig="probar-hoja" data-url="${E(c.url)}"${bloq ? " disabled" : ""}>Probar conexión</button><button type="button" class="vx-b sm" data-ig="pausa-hoja" data-url="${E(c.url)}">${c.pausa ? "Reanudar" : "Pausar"}</button></div></div>`).join("");
+    const general = !["conectores", "envios", "sheets"].includes(x.id);
+    return `<article class="vx-c ig-c" data-igc="${x.id}"><h3><span>${E(x.n)}</span><span class="vx-tag ${cl}">${et}</span></h3><p>${E(x.hace)}</p>
+      <dl class="ig-dl"><dt>Sale a internet</dt><dd>${x.ext ? "Sí" : "No, solo la red de la oficina"}</dd>
+        ${general ? `<dt>Última prueba</dt><dd>${cuando(s.ultimo)}${s.res ? " · " + E(s.res) : ""}</dd>${s.error ? `<dt>Último error</dt><dd class="ig-err">${E(s.error)} (${cuando(s.errorEn)})</dd>` : ""}` : ""}
+        <dt>Claves</dt><dd>${x.claves.map(k => `<code>${E(k)}</code>`).join(" ")} <small>· en el servidor, nunca aquí</small></dd>${x.cuenta ? `<dt>Necesita</dt><dd>${E(x.cuenta)}</dd>` : ""}</dl>
+      ${filas}
+      <div class="vx-acts" style="margin-top:10px">${general ? `<button type="button" class="vx-b sm" data-ig="probar" data-id="${x.id}"${bloq ? " disabled" : ""}>Probar conexión</button>` : ""}
+        ${general && x.id !== "servidor" ? `<button type="button" class="vx-b sm" data-ig="pausa" data-id="${x.id}"${bloq ? " disabled" : ""}>${s.pausa ? "Reanudar" : "Pausar"}</button>` : ""}
+        <button type="button" class="vx-b sm" data-ig="como" data-id="${x.id}">Cómo se activa</button></div></article>`; }
+
+  // «Probar conexión»: lo que se puede comprobar desde la herramienta, sin inventar resultados
+  async function probar(id) { const x = CAT.find(c => c.id === id);
+    if (id === "servidor") { const u = servidor(); if (!u) return marcar(id, false, "No hay dirección del servidor configurada");
+      try { if (sesion()) { await GET("/rest/v1/perfiles?select=id&limit=1"); return marcar(id, true, "Responde y la sesión es válida"); }
+        const r = await fetch(u + "/auth/v1/health", {cache: "no-store"}); return marcar(id, r.ok, r.ok ? "Responde (sin sesión iniciada)" : "Respondió con " + r.status); }
+      catch (e) { return marcar(id, false, "No responde: " + (e.message || e)); } }
+    if (!sesion()) return marcar(id, false, x.srv ? "Se prueba desde el servidor: inicia sesión como gerencia" : "Sin conexión con el servidor");
+    if (id === "calendario") { const L = (REM.envios || []).filter(w => /n8n|calendar/i.test(w.url + " " + w.nombre));
+      return L.length ? marcar(id, !L.some(w => conErr(w.resultado)), L.some(w => conErr(w.resultado)) ? "El envío a n8n tiene errores" : "El envío a n8n está configurado; la prueba final se hace en n8n") : marcar(id, false, "Aún no hay un envío de salida hacia n8n"); }
+    try { const r = await API("/functions/v1/conector", {accion: "estado", integracion: id});
+      marcar(id, !!(r && r.ok), (r && (r.mensaje || r.error)) || "Sin respuesta"); if (r && r.ok) { S[id].config = true; guardar(); } }
+    catch (e) { marcar(id, false, e.message || String(e)); } }
+
+  cuerpo.addEventListener("change", e => { if (e.target.id !== "igModo") return; const on = e.target.checked;
+    if (!on && !confirm("Al desactivar el modo interno, las integraciones que actives podrán enviar datos de clientes fuera de la empresa. ¿Continuar?")) { e.target.checked = true; return; }
+    try { localStorage.setItem(MODO, on ? "1" : "0"); } catch (err) {} render(); say(on ? "Modo interno activo." : "Modo interno desactivado."); });
+  cuerpo.addEventListener("click", async e => { const b = e.target.closest("button[data-ig]"); if (!b) return; const a = b.dataset.ig, id = b.dataset.id;
+    if (a === "como") { const x = CAT.find(c => c.id === id); ventana(`<h3>${E(x.n)}</h3><p class="vx-sub">${E(x.hace)}</p><ol>${x.pasos.map(p => `<li style="margin:6px 0">${E(p)}</li>`).join("")}</ol>
+      <p style="font-size:.86rem"><b>Claves (solo en el servidor):</b> ${x.claves.map(k => `<code>${E(k)}</code>`).join(" ")}</p>${x.cuenta ? `<p style="font-size:.86rem"><b>Necesita:</b> ${E(x.cuenta)}</p>` : ""}
+      <div class="vx-pie"><button type="button" class="vx-b pri" data-cerrar>Entendido</button></div>`); return; }
+    b.disabled = true; const t = b.textContent; b.textContent = "Probando…";
+    try {
+      if (a === "probar") await probar(id);
+      else if (a === "pausa") { S[id] = Object.assign(S[id] || {}, {pausa: !(S[id] || {}).pausa}); guardar(); }
+      else if (a === "probar-hoja") { const r = await vvConectar.sincronizar(b.dataset.url); say(r && r.ok ? "Hoja leída: " + r.msg : "No se pudo leer: " + ((r && r.msg) || "")); }
+      else if (a === "pausa-hoja") { const L = vvConectar.conexiones(), c = L.find(x => x.url === b.dataset.url); if (c) { c.pausa = !c.pausa; vvConectar.guardar(L); } }
+      else if (a === "probar-conectores") { const r = await API("/functions/v1/conector", {accion: "sincronizar", id: +id}); say(r && !r.error ? "Conector sincronizado." : "Error: " + ((r && r.error) || "")); await cargar(); }
+      else if (a === "probar-envios") { await API("/rest/v1/rpc/probar_webhook", {p_id: +id}); const r = await API("/functions/v1/conector", {accion: "entregar"}); say(r && r.enviados ? "Prueba entregada." : "La prueba no se pudo entregar."); await cargar(); }
+      else if (a === "pausa-conectores" || a === "pausa-envios") { await API(a === "pausa-conectores" ? "/rest/v1/rpc/guardar_conector" : "/rest/v1/rpc/guardar_webhook", {p: {id: +id, activo: b.dataset.on !== "1"}}); await cargar(); }
+    } catch (err) { say(err.message || String(err)); }
+    render(); const v = cuerpo.querySelector(`[data-ig="${a}"][data-id="${CSS.escape(id || "")}"]`); if (v) v.focus(); else b.textContent = t; });
+  const refrescar = async () => { await cargar(); render(); };
+  document.addEventListener("vv:espacio", refrescar); document.addEventListener("vivaldi:nube", e => { if (!e.detail) refrescar(); });
+  refrescar();
+  window.vvIntegraciones = {render: refrescar, estado: id => estado(CAT.find(c => c.id === id)), interno, catalogo: () => CAT.map(x => x.id)};
+})();
+</script>
+<!--integraciones-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
@@ -8843,7 +8987,7 @@ body[data-esp] #vvFiltro.on{display:flex}
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
-      ["Administración", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"], ["palabras", "Banco de palabras clave"]], true]]}
+      ["Administración", [["gestion", "Proyectos y automatización"], ["conectar", "Conectar datos (Evolta y otros)"], ["datos", "Precios y datos"], ["web", "Web y páginas"], ["palabras", "Banco de palabras clave"], ["integraciones", "Integraciones"]], true]]}
   };
   // nombres anteriores de los espacios (enlaces guardados)
   const ALIAS = {asesor: "ventas", marketing: "analitica"};

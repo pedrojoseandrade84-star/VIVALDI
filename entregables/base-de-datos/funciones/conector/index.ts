@@ -232,6 +232,24 @@ async function sincronizar(c: any) {
     await rpc("conector_resultado", {p_id: c.id, p_resultado: res, p_error: null}); return {id: c.id, ok: true, ...tot, leidos: rows.length, resultado: res}; }
   catch (e) { const m = String((e as Error).message || e); await rpc("conector_resultado", {p_id: c.id, p_resultado: null, p_error: m}).catch(() => {}); return {id: c.id, ok: false, error: m}; } }
 
+// «Probar conexión» del panel de integraciones: dice si los secretos existen (nunca su valor) y, cuando se puede, consulta el servicio sin enviar datos de clientes.
+// Con MODO_INTERNO=si no se llama a ningún servicio externo.
+async function estadoIntegracion(id: string) {
+  const tiene = (...k: string[]) => k.every(x => !!env(x)), faltan = (...k: string[]) => k.filter(x => !env(x));
+  const graph = env("WHATSAPP_API", "https://graph.facebook.com"), ver = env("WHATSAPP_VERSION", "v21.0");
+  const consulta = async (url: string, token: string) => { const r = await fetch(url, {headers: {Authorization: `Bearer ${token}`}}); const j = await r.json().catch(() => ({}));
+    return r.ok ? {ok: true, mensaje: "El servicio respondió correctamente"} : {ok: false, mensaje: (j.error && j.error.message) || "El servicio respondió " + r.status}; };
+  const externo = env("MODO_INTERNO") === "si";
+  if (id === "whatsapp") { if (!tiene("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID")) return {ok: false, mensaje: "Faltan los secretos: " + faltan("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID").join(", ")};
+    if (externo) return {ok: false, mensaje: "Secretos guardados; el servidor está en modo interno y no sale a internet"};
+    return consulta(`${graph}/${ver}/${env("WHATSAPP_PHONE_ID")}?fields=display_phone_number`, env("WHATSAPP_TOKEN")); }
+  if (id === "conversiones") { if (!tiene("META_PIXEL_ID", "META_CAPI_TOKEN")) return {ok: false, mensaje: "Faltan los secretos: " + faltan("META_PIXEL_ID", "META_CAPI_TOKEN").join(", ")};
+    if (externo) return {ok: false, mensaje: "Secretos guardados; el servidor está en modo interno y no sale a internet"};
+    return consulta(`${graph}/${ver}/${env("META_PIXEL_ID")}?fields=name`, env("META_CAPI_TOKEN")); }
+  if (id === "asistente") return tiene("ANTHROPIC_API_KEY") ? {ok: !externo, mensaje: externo ? "Clave guardada; el servidor está en modo interno" : "La clave está guardada en el servidor"} : {ok: false, mensaje: "Falta el secreto ANTHROPIC_API_KEY (el asistente usa el motor local)"};
+  return {ok: false, mensaje: "Integración desconocida"};
+}
+
 async function atender(req: Request) {
   if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: CORS});
   let b: any = {}; try { b = await req.json(); } catch (_) { b = {}; }
@@ -251,6 +269,7 @@ async function atender(req: Request) {
       const mapa = b.config?.mapa && Object.keys(b.config.mapa).length ? b.config.mapa : autoMapa(claves, b.coleccion === "lotes" ? "lotes" : "clientes");
       return json({leidos: rows.length, columnas: claves, mapa, muestra: rows.slice(0, 5), filas: filas(rows.slice(0, 5), b.coleccion === "lotes" ? "lotes" : "clientes", mapa, b.config || {})}); }
     if (b.accion === "entregar") return json(await entregar());
+    if (b.accion === "estado") return json(await estadoIntegracion(String(b.integracion || "")));
     if (b.accion === "sincronizar" && b.id) { const lista: any[] = await rpc("conectores_pendientes", {p_id: +b.id}); if (!lista.length) return json({error: "El conector no existe"}, 404); return json(await sincronizar(lista[0])); }
     return json({error: "acción no válida"}, 400);
   } catch (e) { return json({error: String((e as Error).message || e)}, 400); }
