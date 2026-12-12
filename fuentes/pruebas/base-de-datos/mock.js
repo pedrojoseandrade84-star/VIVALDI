@@ -36,6 +36,8 @@ http.createServer((req, res) => {
     if (EXPIRE_NEXT && uid) { EXPIRE_NEXT = false; delete TOK[tok]; uid = null; }
     // solo pruebas: devuelve las contraseñas de ejemplo a su valor inicial
     if (u.pathname === "/__prueba/restablecer" && req.method === "POST") { Object.entries(PASS0).forEach(([e, p]) => { if (USERS[e]) USERS[e].pass = p; }); return send(res, 200, {ok: true}); }
+    // como GoTrue: datos del usuario con sesión (lo usa la función vivaldito para saber quién pregunta)
+    if (u.pathname === "/auth/v1/user" && req.method === "GET") { if (!uid || uid === "anon" || uid === "service") return send(res, 401, {msg: "No autorizado"}); return send(res, 200, {id: uid, email: MAIL[uid] || ""}); }
     // como GoTrue: el usuario con sesión cambia su contraseña (mínimo 12 caracteres, como en el servidor interno)
     if (u.pathname === "/auth/v1/user" && req.method === "PUT") { if (!uid || uid === "anon" || uid === "service") return send(res, 401, {msg: "No autorizado"}); const b = JSON.parse(body || "{}");
       if (String(b.password || "").length < 12) return send(res, 422, {msg: "Password should be at least 12 characters."}); const e = MAIL[uid]; if (USERS[e]) USERS[e].pass = b.password; return send(res, 200, {id: uid, email: e}); }

@@ -49,9 +49,12 @@
     {id: "conversiones", n: "Conversiones de Meta (anuncios)", ext: true, srv: true, hace: "Avisa a Meta qué interesados llegaron a visita, separación o venta para que los anuncios busquen personas parecidas. Envía el correo y el celular cifrados (SHA-256), nunca en claro.",
       claves: ["META_PIXEL_ID", "META_CAPI_TOKEN"], cuenta: "Requiere el Business Manager y el píxel de Vivaldi.",
       pasos: ["Crear el token de la API de conversiones en el Administrador de eventos de Meta.", "Guardar META_PIXEL_ID y META_CAPI_TOKEN como secretos del servidor.", "Publicar la función «conversiones» y activarla aquí."]},
-    {id: "asistente", n: "Asistente con modelo externo (opcional)", ext: true, srv: true, hace: "Respuestas redactadas por un modelo de lenguaje en el servidor. Apagado: el asistente responde con el motor local, sin enviar datos fuera.",
-      claves: ["ANTHROPIC_API_KEY", "ASISTENTE_LIMITE_DIA", "ASISTENTE_TOPE_DIA"], cuenta: "Requiere contrato con el proveedor del modelo y la aprobación de la empresa (los datos saldrían de la red).",
-      pasos: ["Solo con aprobación escrita de gerencia y modo interno desactivado.", "Guardar la clave como secreto del servidor y publicar la función «asistente»."]}
+    {id: "vivaldito", n: "Vivaldito con modelo de lenguaje", ext: true, srv: true, hace: "El asistente virtual 24/7 del CRM responde las preguntas abiertas del equipo con un modelo de lenguaje desde el servidor, con los permisos de cada persona. Al proveedor solo van nombres, etapas, fechas y montos (nunca celulares, DNI ni notas). Apagado o sin servidor: responde con el motor local, sin enviar datos fuera.",
+      claves: ["ANTHROPIC_API_KEY", "VIVALDITO_ACTIVO=si", "VIVALDITO_TOPE_DIA (consultas por persona al día; 80 si no se indica)"], cuenta: "Requiere contrato con el proveedor del modelo y la aprobación escrita de gerencia: las consultas salen del servidor hacia el proveedor.",
+      pasos: ["Gerencia aprueba por escrito el uso del proveedor del modelo.", "En el servidor: guardar ANTHROPIC_API_KEY y VIVALDITO_ACTIVO=si en el .env de Supabase y reiniciar las funciones.", "Abrir en el cortafuegos solo la salida hacia la API del modelo: sudo bash cortafuegos.sh modelo-si", "Probar conexión aquí. Para apagarlo: VIVALDITO_ACTIVO=no y sudo bash cortafuegos.sh modelo-no"]},
+    {id: "asistente", n: "Asesor virtual 24/7 de la web y WhatsApp", ext: true, srv: true, hace: "Atiende a los clientes en la web y en WhatsApp con un modelo de lenguaje (función «asistente»): responde con los datos de los proyectos, registra interesados y pasa la conversación a un asesor.",
+      claves: ["ANTHROPIC_API_KEY", "ASISTENTE_LIMITE_DIA", "ASISTENTE_TOPE_DIA"], cuenta: "Requiere contrato con el proveedor del modelo y que la web y WhatsApp lleguen al servidor; no aplica a un servidor solo interno.",
+      pasos: ["Solo con aprobación escrita de gerencia.", "Guardar la clave como secreto del servidor y publicar la función «asistente»."]}
   ];
   // filas del servidor (conectores y envíos); sin sesión, ejemplos para ver cómo se usa
   let REM = {conectores: null, envios: null, err: ""};
@@ -65,7 +68,8 @@
   // estado de cada integración: Activa, En pausa, Con error, Bloqueada por modo interno o Sin configurar
   function estado(x) { const s = S[x.id] || {};
     if (x.id === "servidor") return sesion() ? (s.ok === false ? "error" : "activa") : servidor() ? "sin-sesion" : "sin";
-    if (x.ext && interno() && !["envios"].includes(x.id)) return "interno";
+    // Vivaldito: el navegador solo habla con el servidor interno; quien decide si sale es el servidor (VIVALDITO_ACTIVO y cortafuegos)
+    if (x.ext && interno() && !["envios", "vivaldito"].includes(x.id)) return "interno";
     if (s.pausa) return "pausa";
     if (x.id === "conectores" || x.id === "envios") { const L = REM[x.id] || []; if (!L.length) return "sin"; if (L.some(r => conErr(r.resultado))) return "error"; return L.some(r => r.activo !== false) ? "activa" : "pausa"; }
     if (x.id === "sheets") { const L = hojas(); if (!L.length) return "sin"; if (L.some(c => c.error)) return "error"; return L.every(c => c.pausa) ? "pausa" : "activa"; }

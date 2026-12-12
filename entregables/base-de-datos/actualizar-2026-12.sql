@@ -145,3 +145,26 @@ begin
   end if;
   return new;
 end $$;
+
+-- Vivaldito (asistente 24/7 del CRM): cuántas consultas hace cada persona al día, para poner un techo de gasto.
+-- Solo guarda el conteo (no las preguntas). Gerencia puede ver el uso; nadie puede escribir la tabla directamente.
+create table if not exists public.vivaldito_uso (
+  usuario uuid not null references auth.users (id) on delete cascade,
+  dia     date not null,
+  n       integer not null default 0,
+  primary key (usuario, dia)
+);
+alter table public.vivaldito_uso enable row level security;
+drop policy if exists "jefatura ve uso de vivaldito" on public.vivaldito_uso;
+create policy "jefatura ve uso de vivaldito" on public.vivaldito_uso for select to authenticated using (public.es_jefatura());
+create or replace function public.vivaldito_contar(p_tope integer default 80) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'America/Lima')::date; v integer; t integer := greatest(coalesce(p_tope, 80), 1);
+begin
+  if auth.uid() is null or not public.es_activo() then raise exception 'No autorizado'; end if;
+  insert into public.vivaldito_uso as u (usuario, dia, n) values (auth.uid(), d, 1)
+    on conflict (usuario, dia) do update set n = u.n + 1 returning n into v;
+  return jsonb_build_object('ok', v <= t, 'usados', v, 'tope', t);
+end $$;
+revoke execute on function public.vivaldito_contar(integer) from public, anon;
+grant execute on function public.vivaldito_contar(integer) to authenticated;

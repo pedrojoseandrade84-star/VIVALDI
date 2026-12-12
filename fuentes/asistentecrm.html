@@ -2,7 +2,9 @@
 <style id="asistentecrm-css">
 #vaBtn{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 136px);z-index:57;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 6px;border-radius:999px;border:1px solid #0A1822;background:#0C1F2C;color:#fff;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;box-shadow:0 10px 26px rgba(6,20,32,.28)}
 @media (min-width:1200px){#vaBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 72px);right:18px}}
-#vaBtn .va-v{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#E8A93A,#C9822A);color:#1F1604;font-weight:800;font-size:1rem}
+#vaBtn .va-v,#vaP .va-av{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#E8A93A,#C9822A);color:#0C1F2C;flex:none}
+#vaBtn .va-v svg,#vaP .va-av svg{width:26px;height:26px}
+#vaP .va-tit{display:flex;gap:10px;align-items:center}
 #vaBtn .va-n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#B5412F;color:#fff;font-size:.72rem;display:grid;place-items:center}
 #vaBtn:focus-visible,#vaP button:focus-visible,#vaP input:focus-visible{outline:3px solid #E8A93A;outline-offset:2px}
 #vaP{position:fixed;z-index:120;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:min(680px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(6,20,32,.35);overflow:hidden}
@@ -30,12 +32,19 @@
 #vaP form{display:flex;gap:8px;padding:10px 12px 12px;background:var(--surface)}
 #vaP form input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 #vaP form button{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--deep);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#vaP .va-m ul{margin:4px 0 6px;padding-left:18px}#vaP .va-m li{margin:2px 0}
+#vaP .va-pen{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:.82rem}#vaP .va-pen i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:vaP 1s infinite alternate}#vaP .va-pen i:nth-child(2){animation-delay:.2s}#vaP .va-pen i:nth-child(3){animation-delay:.4s}
+@keyframes vaP{from{opacity:.25}to{opacity:1}}@media (prefers-reduced-motion:reduce){#vaP .va-pen i{animation:none}}
 #vaP .va-info{font-size:.82rem}#vaP .va-info dt{font-weight:700;margin-top:6px}#vaP .va-info dd{margin:0;color:var(--muted)}
 @media print{#vaBtn,#vaP{display:none!important}}
 </style>
 <script id="asistentecrm-js">
-/* Asistente Vivaldi: un asistente dentro de la herramienta que se adapta a cada trabajador (su nombre, su área, lo que más consulta) y responde
-   con datos de la propia herramienta y con acciones. Funciona con un motor local: no envía datos fuera de la empresa.
+/* Vivaldito: el asistente virtual 24/7 del CRM. Se adapta a cada trabajador (su nombre, su área, lo que más consulta) y responde con
+   datos del CRM y con acciones. Dos motores:
+   · Con sesión en el servidor y Vivaldito encendido allí, las preguntas abiertas las responde un modelo de lenguaje en el servidor
+     (función «vivaldito»), que consulta la base con la sesión de la persona: ve solo lo que esa persona puede ver.
+   · Sin servidor, apagado o sin conexión, responde el motor local con los datos de este equipo (no envía nada fuera).
+   Las acciones (crear tarea, resumen del día, pedir ayuda) siempre las resuelve la herramienta.
    Cinco modos con alcance, fuentes, límites y a quién escalar. Diseño y desarrollo: Pedrojose Andrade Paredes */
 (() => {
   if (!window.VX || typeof CLIENTS === "undefined") return;
@@ -126,7 +135,7 @@
     if (!L.length) return R(`No encontré a «${txt}» entre ${area() === "ventas" ? "tus clientes" : "los clientes"}.`, [], [accion("Abrir clientes", () => ir("clientes"))], "Clientes");
     return R(L.length === 1 ? "Este es el cliente:" : `Encontré ${L.length} clientes; estos son los más parecidos:`, L.slice(0, 4).map(fichaCliente), [], "Clientes"); }
   function responder(q) { const n = N(q).replace(/[¿?¡!.,;]/g, " ").replace(/\s+/g, " ").trim(); if (!n) return null;
-    if (/^(hola|buenas|buenos dias|buenas tardes|ayuda|que puedes hacer|que sabes hacer)\b/.test(n)) { registrar(q, "ayuda"); return R(`${saludo()}${nombreCorto() ? ", " + nombreCorto() : ""}. Puedo ayudarte con lo de ${AREA_N[area()] || "tu área"}. Prueba con una de las sugerencias de abajo o escríbeme con tus palabras.`, [], [accion("Cómo funciono", info)]); }
+    if (/^(hola|buenas|buenos dias|buenas tardes|ayuda|que puedes hacer|que sabes hacer)\b/.test(n)) { registrar(q, "ayuda"); return R(`${saludo()}${nombreCorto() ? ", " + nombreCorto() : ""}. Soy Vivaldito y te ayudo con lo de ${AREA_N[area()] || "tu área"} a cualquier hora. Prueba con una de las sugerencias de abajo o escríbeme con tus palabras.`, [], [accion("Cómo funciono", info)]); }
     // «¿cómo…?», «¿dónde…?»: primero el banco de palabras (cómo se hace), luego los datos
     const comoSe = /^(como|donde|en donde|que es|para que sirve|cual es el proceso)\b/.test(n), banco = () => (window.vvPalabras ? vvPalabras.buscar(q, 4).filter(x => x.cob >= 0.5 && (!window.VV_ESP || !VV_ESP.puede || VV_ESP.puede(x.t.modulo))) : []);
     const deBanco = pw => { const x = pw[0].t; registrar(q, "palabras:" + x.id);
@@ -143,39 +152,70 @@
     registrar(q, "sin", {sin: true});
     return R("No tengo una respuesta segura para eso y prefiero no adivinar. Anoté la consulta para que gerencia la agregue al banco de palabras.", [], [accion("Pedir ayuda a una persona", () => escalar(q), true), accion("Buscar con Ctrl+K", () => window.vivaldiBuscar && vivaldiBuscar.open())]); }
   function escalar(q) { const resp = "Gerencia";
-    if (window.vvTareas) vvTareas.crear({titulo: `Consulta de ${quien()}: ${String(q).slice(0, 90)}`, desc: `Enviada desde el asistente (modo ${MODOS[modo].n}).`, resp, prio: "Media", vence: sumar(hoy(), 1), area: "gerencia"});
+    if (window.vvTareas) vvTareas.crear({titulo: `Consulta de ${quien()}: ${String(q).slice(0, 90)}`, desc: `Enviada desde Vivaldito (modo ${MODOS[modo].n}).`, resp, prio: "Media", vence: sumar(hoy(), 1), area: "gerencia"});
     const L = leer(CQ, []), c = L.find(x => x.q === String(q).slice(0, 200) && x.por === quien()); if (c) { c.escalada = true; escribir(CQ, L); }
     agregar(R(`Listo: ${resp} recibió tu consulta como tarea para mañana. Te responderán por el mismo medio de siempre.`)); }
   // la explicación del modo se arma solo con textos fijos escapados
   function info() { const m = MODOS[modo];
-    agregar(R(`Modo ${m.n}`, [], [], null, `<dl class="va-info"><dt>Qué cubre</dt><dd>${E(m.alcance)}</dd><dt>De dónde saca la información</dt><dd>${E(m.fuentes)}</dd><dt>Qué no hace</dt><dd>${E(m.limites)}</dd><dt>Si no puede resolverlo</dt><dd>Lo pasa a: ${E(m.escala)}</dd><dt>Privacidad</dt><dd>Responde con los datos de esta herramienta y no envía nada fuera de la empresa. Cada consulta queda registrada con tu nombre.</dd></dl>`)); }
+    agregar(R(`Modo ${m.n}`, [], [], null, `<dl class="va-info"><dt>Qué cubre</dt><dd>${E(m.alcance)}</dd><dt>De dónde saca la información</dt><dd>${E(m.fuentes)}</dd><dt>Qué no hace</dt><dd>${E(m.limites)}</dd><dt>Si no puede resolverlo</dt><dd>Lo pasa a: ${E(m.escala)}</dd><dt>Privacidad</dt><dd>${modeloListo() ? "Las preguntas abiertas las responde un modelo de lenguaje desde el servidor de la empresa, con tus mismos permisos. Al proveedor del modelo solo van nombres, etapas, fechas y montos: nunca celulares, DNI ni notas." : "Ahora responde con los datos de esta herramienta y no envía nada fuera de la empresa."} Cada consulta queda registrada con tu nombre.</dd></dl>`)); }
 
   // ---------- interfaz ----------
+  // ícono de robot de Vivaldito (dibujo propio)
+  const ROBOT = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><line x1="16" y1="4" x2="16" y2="8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="3.6" r="2.1" fill="currentColor"/><rect x="6.5" y="8.5" width="19" height="14.5" rx="5.5" fill="currentColor"/><rect x="3.5" y="13" width="2.6" height="6" rx="1.3" fill="currentColor"/><rect x="25.9" y="13" width="2.6" height="6" rx="1.3" fill="currentColor"/><circle cx="12" cy="15" r="2.2" fill="#F3C56B"/><circle cx="20" cy="15" r="2.2" fill="#F3C56B"/><path d="M12.3 19.2q3.7 2.6 7.4 0" stroke="#F3C56B" stroke-width="1.7" fill="none" stroke-linecap="round"/><rect x="11" y="23.6" width="10" height="4.4" rx="2.2" fill="currentColor"/></svg>`;
   const SUG = {comercial: ["Mi resumen de hoy", "¿A quién llamo hoy?", "Visitas de hoy", "Lotes disponibles", "Busca a Lucía"], marketing: ["Mi resumen de hoy", "Interesados por origen", "Contenido de la semana", "¿Cómo creo un enlace con QR?"],
     atencion: ["Mi resumen de hoy", "¿Quién está atrasado?", "Promesas de pago", "¿Cómo envío un estado de cuenta?"], gestion: ["Mi resumen de hoy", "Tareas e incidencias", "Descuentos por aprobar", "¿Quién está atrasado?"],
     conocimiento: ["¿Cómo separo un lote?", "¿Cómo hago una proforma?", "¿Dónde veo la meta del mes?", "¿Cómo traspaso un cliente?"]};
   const INT_SUG = {resumen: "Mi resumen de hoy", seguimiento: "¿A quién llamo hoy?", visitas: "Visitas de hoy", stock: "Lotes disponibles", mora: "¿Quién está atrasado?", tareas: "Mis tareas", contenido: "Contenido de la semana", origen: "Interesados por origen", descuentos: "Descuentos por aprobar"};
   const btn = document.createElement("button"); btn.type = "button"; btn.id = "vaBtn"; btn.setAttribute("aria-controls", "vaP"); btn.setAttribute("aria-expanded", "false");
   const pnl = document.createElement("div"); pnl.id = "vaP"; pnl.hidden = true; pnl.setAttribute("role", "dialog"); pnl.setAttribute("aria-modal", "false"); pnl.setAttribute("aria-labelledby", "vaT");
-  pnl.innerHTML = `<header><div class="va-top"><div><h2 id="vaT">Asistente Vivaldi</h2><p id="vaSub"></p></div><div style="display:flex;gap:6px"><button type="button" id="vaI" aria-label="Cómo funciona este modo">?</button><button type="button" id="vaX" aria-label="Cerrar el asistente">✕</button></div></div>
-      <div class="va-modos" role="group" aria-label="Modo del asistente" id="vaM"></div></header>
-    <div class="va-log" id="vaL" role="log" aria-live="polite" aria-label="Conversación con el asistente"></div>
+  pnl.innerHTML = `<header><div class="va-top"><div><div class="va-tit"><span class="va-av">${ROBOT}</span><div><h2 id="vaT">Vivaldito</h2><p id="vaSub"></p></div></div></div><div style="display:flex;gap:6px"><button type="button" id="vaI" aria-label="Cómo funciona este modo">?</button><button type="button" id="vaX" aria-label="Cerrar Vivaldito">✕</button></div></div>
+      <div class="va-modos" role="group" aria-label="Modo de Vivaldito" id="vaM"></div></header>
+    <div class="va-log" id="vaL" role="log" aria-live="polite" aria-label="Conversación con Vivaldito"></div>
     <div class="va-sug" id="vaS" role="group" aria-label="Sugerencias"></div>
     <form id="vaF" autocomplete="off"><label for="vaQ" class="vx-sr">Escribe tu consulta</label><input id="vaQ" maxlength="200" placeholder="Escribe como se lo dirías a un compañero"><button type="submit">Enviar</button></form>`;
   document.body.append(btn, pnl);
   const $ = s => pnl.querySelector(s), log = $("#vaL");
-  function pintarBtn() { const n = urgentes(); btn.innerHTML = `<span class="va-v" aria-hidden="true">V</span><span>Asistente</span>${n ? `<span class="va-n">${n}<span class="vx-sr"> pendientes urgentes</span></span>` : ""}`; btn.setAttribute("aria-label", `Asistente Vivaldi${n ? `, ${n} pendientes urgentes` : ""}`); }
+  function pintarBtn() { const n = urgentes(); btn.innerHTML = `<span class="va-v" aria-hidden="true">${ROBOT}</span><span>Vivaldito</span>${n ? `<span class="va-n">${n}<span class="vx-sr"> pendientes urgentes</span></span>` : ""}`; btn.setAttribute("aria-label", `Vivaldito, asistente virtual 24/7${n ? `, ${n} pendientes urgentes` : ""}`); }
   function cabecera() { if (!permitidos().includes(modo)) modo = permitidos()[0];
-    $("#vaSub").textContent = `${quien()} · ${AREA_N[area()] || ""} · responde con los datos de esta herramienta`;
+    $("#vaSub").textContent = `Asistente virtual 24/7 · ${quien()} · ${AREA_N[area()] || ""}${modeloListo() ? "" : " · respuestas rápidas"}`;
     $("#vaM").innerHTML = permitidos().map(k => `<button type="button" data-m="${k}" aria-pressed="${k === modo}">${E(MODOS[k].n)}</button>`).join("");
     // sugerencias: primero lo que esta persona consulta más
     const f = frecuentes(), propias = Object.entries(f).sort((a, b) => b[1] - a[1]).map(([k]) => INT_SUG[k]).filter(Boolean), base = SUG[modo] || [];
     $("#vaS").innerHTML = [...new Set(propias.filter(s => base.includes(s) || modo !== "conocimiento").concat(base))].slice(0, 6).map(s => `<button type="button" data-s="${E(s)}">${E(s)}</button>`).join(""); }
   function agregar(r, yoTxt) { if (yoTxt) log.insertAdjacentHTML("beforeend", `<div class="va-m yo">${E(yoTxt)}</div>`);
     const acts = l => l.length ? `<div class="va-acts">${l.map(a => `<button type="button" data-a="${a.k}"${a.pri ? ' class="pri"' : ""}>${E(a.l)}</button>`).join("")}</div>` : "";
-    log.insertAdjacentHTML("beforeend", `<div class="va-m as"><p>${E(r.txt)}</p>${r.html || ""}${r.items.map(i => `<div class="va-it"><b>${E(i.t)}</b>${i.s ? `<small>${E(i.s)}</small>` : ""}${acts(i.acts || [])}</div>`).join("")}${acts(r.acts)}${r.fuente ? `<span class="va-fuente">Fuente: ${E(r.fuente)}</span>` : ""}</div>`);
+    log.insertAdjacentHTML("beforeend", `<div class="va-m as">${r.txt ? `<p>${E(r.txt)}</p>` : ""}${r.html || ""}${r.items.map(i => `<div class="va-it"><b>${E(i.t)}</b>${i.s ? `<small>${E(i.s)}</small>` : ""}${acts(i.acts || [])}</div>`).join("")}${acts(r.acts)}${r.fuente ? `<span class="va-fuente">Fuente: ${E(r.fuente)}</span>` : ""}</div>`);
     log.scrollTop = log.scrollHeight; }
-  function preguntar(q) { q = String(q || "").trim().slice(0, 200); if (!q) return; const r = responder(q); if (r) agregar(r, q); pintarBtn(); }
+  // ---------- motor del servidor (modelo de lenguaje) ----------
+  // Se usa solo con sesión en el servidor. Si el servidor dice que está apagado, no se vuelve a intentar por 10 minutos.
+  let apagadoHasta = 0, hist = [];
+  const nube = () => window.vivaldiNube && vivaldiNube.sesion ? vivaldiNube : null;
+  const modeloListo = () => !!nube() && Date.now() > apagadoHasta && !(window.vvIntegraciones && vvIntegraciones.estado("vivaldito") === "pausa");
+  // lo que siempre resuelve la herramienta al instante: saludo, resumen del día y acciones
+  const rapida = n => /^(hola|buenas|buenos dias|buenas tardes|ayuda|que puedes hacer|que sabes hacer)\b/.test(n) || /^(crea|crear|anota|agenda|recuerdame)( una)? tarea/.test(n) || /\b(resumen|mi dia|que tengo (para )?hoy)\b/.test(n);
+  // el texto del modelo se muestra escapado: párrafos y listas con guion
+  function formato(t) { const out = []; let ul = [];
+    const cerrar = () => { if (ul.length) { out.push(`<ul>${ul.map(x => `<li>${E(x)}</li>`).join("")}</ul>`); ul = []; } };
+    String(t || "").replace(/\*\*/g, "").split(/\n/).forEach(l => { const m = l.match(/^\s*[-•*]\s+(.*)$/); if (m) ul.push(m[1]); else { cerrar(); if (l.trim()) out.push(`<p>${E(l.trim())}</p>`); } }); cerrar(); return out.join(""); }
+  async function alServidor(q) {
+    const ayuda = window.vvPalabras ? vvPalabras.buscar(q, 3).filter(x => x.cob >= 0.5).map(x => ({intencion: x.t.intencion || x.t.termino, respuesta: x.t.respuesta || "", modulo: vvPalabras.nombreDe(x.t.modulo)})) : [];
+    return nube().api("/functions/v1/vivaldito", {method: "POST", body: JSON.stringify({mensaje: q, historial: hist.slice(-8), ayuda})}); }
+  async function preguntar(q) { q = String(q || "").trim().slice(0, 200); if (!q) return;
+    const n = N(q).replace(/[¿?¡!.,;]/g, " ").replace(/\s+/g, " ").trim();
+    if (!modeloListo() || rapida(n)) { const r = responder(q); if (r) agregar(r, q); pintarBtn(); return; }
+    log.insertAdjacentHTML("beforeend", `<div class="va-m yo">${E(q)}</div><div class="va-m as va-pen" id="vaPen" role="status"><i></i><i></i><i></i><span>Vivaldito está revisando el CRM…</span></div>`); log.scrollTop = log.scrollHeight;
+    const quitar = () => { const p = document.getElementById("vaPen"); if (p) p.remove(); };
+    try { const j = await alServidor(q); quitar();
+      hist.push({rol: "yo", texto: q}, {rol: "vivaldito", texto: String(j.respuesta || "")}); hist = hist.slice(-12);
+      const acts = [...new Set(j.modulos || [])].filter(m => !window.VV_ESP || !VV_ESP.puede || VV_ESP.puede(m)).slice(0, 2).map(m => accion("Abrir " + (window.vvPalabras ? vvPalabras.nombreDe(m) : m), () => ir(m)));
+      acts.push(accion("Pedir ayuda a una persona", () => escalar(q)));
+      registrar(q, "vivaldito");
+      agregar(R("", [], acts, "Vivaldito · datos del CRM con tus permisos", formato(j.respuesta)));
+    } catch (e) { quitar(); const m = String(e && e.message || e);
+      if (/apagado/i.test(m)) { apagadoHasta = Date.now() + 6e5; cabecera(); }
+      const r = responder(q) || R("No pude responder ahora."); r.fuente = (r.fuente ? r.fuente + " · " : "") + (/429/.test(m) ? "llegaste al límite de consultas de hoy; respuesta rápida" : "respuesta rápida de la herramienta");
+      agregar(r); }
+    pintarBtn(); }
   let prev = null;
   function abrir() { prev = document.activeElement; pnl.hidden = false; btn.setAttribute("aria-expanded", "true"); cabecera();
     const k = "vivaldi-asistente-dia"; if (!log.children.length || localStorage.getItem(k) !== hoy() + quien()) { log.innerHTML = ""; agregar(brief()); try { localStorage.setItem(k, hoy() + quien()); } catch (e) {} }
@@ -192,7 +232,7 @@
   document.addEventListener("vv:espacio", () => { cabecera(); pintarBtn(); });
   document.addEventListener("vivaldi:nube", pintarBtn); document.addEventListener("vivaldi:datos", pintarBtn);
   setTimeout(pintarBtn, 800);
-  window.vvAsistente = {abrir, cerrar, preguntar, responder, brief, modos: () => permitidos(), get modo() { return modo; }, MODOS};
+  window.vvAsistente = {abrir, cerrar, preguntar, responder, brief, formato, modeloListo, modos: () => permitidos(), get modo() { return modo; }, MODOS, nombre: "Vivaldito"};
 })();
 </script>
 <!--asistentecrm-end-->

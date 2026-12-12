@@ -125,6 +125,39 @@ Cada línea dice OK o FALLA. Revisa:
 - los permisos de las claves;
 - el respaldo de las últimas 26 horas.
 
+### 10. Vivaldito con modelo de lenguaje (opcional)
+
+Vivaldito, el asistente virtual 24/7 del CRM (botón con el robot, abajo a la derecha), funciona siempre: sin nada más, responde con las **respuestas rápidas** de la herramienta (resumen del día, a quién llamar, mora, visitas, stock, tareas y el banco de palabras), sin enviar datos fuera.
+
+Si gerencia lo aprueba por escrito, las preguntas abiertas («¿qué clientes de Cerro Azul no contacto hace una semana?», «resúmeme la mora de este mes») las responde un modelo de lenguaje de Anthropic. Funciona así:
+
+- La herramienta le pregunta al **servidor interno**, nunca directamente a internet.
+- El servidor consulta la base **con la sesión de la persona**: un asesor solo ve sus clientes, cobranza ve la cartera y marketing no ve datos personales.
+- Al proveedor del modelo solo van nombres, etapas, proyectos, fechas y montos. **Nunca** celulares, DNI, correos ni notas internas.
+- Vivaldito solo consulta: no crea, cambia ni borra nada.
+- Hay un tope de consultas por persona al día (80 por defecto) para controlar el gasto. Gerencia ve el uso en la tabla `vivaldito_uso`.
+
+Para encenderlo:
+
+1. Contrata la API de Anthropic con una cuenta de la empresa y crea una clave.
+2. En `/srv/vivaldi/supabase/.env` (con `sudo nano`; el archivo es solo legible por root) agrega:
+   ```
+   ANTHROPIC_API_KEY=la-clave-de-la-empresa
+   VIVALDITO_ACTIVO=si
+   VIVALDITO_TOPE_DIA=80
+   ```
+3. Reinicia las funciones: `cd /srv/vivaldi/supabase && sudo docker compose -f docker-compose.yml -f docker-compose.vivaldi.yml up -d functions`
+4. Abre en el cortafuegos **solo** la salida hacia la API del modelo:
+   ```bash
+   sudo bash /srv/vivaldi/cortafuegos.sh modelo-si
+   ```
+   El servidor sigue aislado: solo puede salir por HTTPS hacia las direcciones fijas que publica Anthropic (160.79.104.0/23, 153.61.224.0/22 y 2607:6bc0::/48). La opción queda guardada y se mantiene al reiniciar.
+5. En la herramienta, como gerencia: Administración → Integraciones → «Vivaldito con modelo de lenguaje» → Probar conexión.
+
+Para apagarlo: `VIVALDITO_ACTIVO=no`, reinicia las funciones y ejecuta `sudo bash /srv/vivaldi/cortafuegos.sh modelo-no`. Vivaldito vuelve solo a las respuestas rápidas.
+
+Antes de encenderlo, revisa con el área legal que el contrato con el proveedor cubra la Ley 29733: aunque no salen celulares ni DNI, sí salen nombres de clientes.
+
 ## Mantenimiento mensual
 
 Toma unos 30 minutos y se hace fuera del horario de trabajo:
@@ -153,7 +186,7 @@ Luego abre `http://localhost:8000` con el usuario `administrador` y la contrase�
 |---|---|---|
 | 1 | Gerencia, 2 asesores y cobranza | Que todos entren, cambien su contraseña y registren lo de su día. Verificación diaria. |
 | 2 | Todo ventas | Leads, proformas, separaciones desde el plano y tareas. Tiempo para registrar un cliente. |
-| 3 | Más marketing | Campañas, contenido y banco de palabras. Consultas al asistente que no entendió, para agregarlas al banco. |
+| 3 | Más marketing | Campañas, contenido y banco de palabras. Consultas que Vivaldito no entendió, para agregarlas al banco. Si gerencia lo aprobó, Vivaldito con modelo de lenguaje para un grupo pequeño. |
 | 4 | Todos | Simulacro de restauración del respaldo y de corte de luz. Decidir si pasa a producción. |
 
 Criterios para aprobar:
@@ -174,4 +207,5 @@ Criterios para aprobar:
   La instalación completa de Supabase no se pudo levantar en el entorno de desarrollo por el límite de descargas de imágenes. Por eso la primera instalación conviene hacerla en un equipo de prueba antes del servidor definitivo.
 - **Supabase autoalojado cambia de versión.** El instalador revisa que la configuración de Vivaldi encaje (`docker compose config`) y se detiene si no.
 - **Doble factor (MFA).** Supabase lo permite, pero la herramienta todavía no tiene la pantalla para activarlo. Mientras tanto, el acceso solo desde la red interna o la VPN cumple ese papel.
+- **Vivaldito con modelo de lenguaje.** Se probó con un sustituto del proveedor (permisos, datos que salen, tope diario, apagado y respaldo local) y el cortafuegos en seco. Falta una prueba con la clave real de Anthropic en el servidor.
 - **Integraciones externas.** WhatsApp, Meta, Google Calendar y Google Sheets quedan apagadas por el modo interno. Se pueden activar más adelante, una por una, con la aprobación de gerencia (Administración → Integraciones).

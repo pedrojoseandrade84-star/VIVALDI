@@ -246,6 +246,8 @@ async function estadoIntegracion(id: string) {
   if (id === "conversiones") { if (!tiene("META_PIXEL_ID", "META_CAPI_TOKEN")) return {ok: false, mensaje: "Faltan los secretos: " + faltan("META_PIXEL_ID", "META_CAPI_TOKEN").join(", ")};
     if (externo) return {ok: false, mensaje: "Secretos guardados; el servidor está en modo interno y no sale a internet"};
     return consulta(`${graph}/${ver}/${env("META_PIXEL_ID")}?fields=name`, env("META_CAPI_TOKEN")); }
+  if (id === "vivaldito") { if (!tiene("ANTHROPIC_API_KEY")) return {ok: false, mensaje: "Falta el secreto ANTHROPIC_API_KEY"};
+    return env("VIVALDITO_ACTIVO") === "si" ? {ok: true, mensaje: "Encendido: responde con el modelo de lenguaje; tope " + (env("VIVALDITO_TOPE_DIA") || "80") + " consultas por persona al día"} : {ok: false, mensaje: "Clave guardada; falta VIVALDITO_ACTIVO=si para encenderlo"}; }
   if (id === "asistente") return tiene("ANTHROPIC_API_KEY") ? {ok: !externo, mensaje: externo ? "Clave guardada; el servidor está en modo interno" : "La clave está guardada en el servidor"} : {ok: false, mensaje: "Falta el secreto ANTHROPIC_API_KEY (el asistente usa el motor local)"};
   return {ok: false, mensaje: "Integración desconocida"};
 }

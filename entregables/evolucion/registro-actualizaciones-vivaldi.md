@@ -21,6 +21,7 @@ Todo se probó con **datos de ejemplo**. Ningún módulo existente se retiró y 
 | 4. Banco de palabras clave | Administración en Gerencia → Banco de palabras clave: 34 términos base, sinónimos, intención, módulo y respuesta; alta, edición, ocultar; CSV de ida y vuelta; lista de "lo que se preguntó y no se entendió". Lo usan Ctrl+K y el asistente | `fe000cb` |
 | 5. Integraciones | Panel único con estado, última prueba y último error de 8 integraciones; **modo interno** activado por defecto (nada sale a internet). Función de conversiones de Meta (servidor) y plantilla n8n de visitas → Google Calendar | `78fc51b` |
 | 6. Asistente Vivaldi | Asistente dentro de la herramienta, con modos comercial, marketing, atención, gestión y conocimiento según el área de cada persona; resumen del día por área; consulta de stock, lotes, mora, visitas, seguimientos, tareas y descuentos; deriva a una persona cuando no sabe; registro de consultas | `a8df8fc` |
+| Vivaldito | El asistente del CRM pasa a llamarse **Vivaldito**, con ícono de robot, y es el asistente virtual 24/7 del equipo. Con el servidor encendido responde con un modelo de lenguaje que consulta la base con los permisos de cada persona (solo lectura, sin celulares, DNI ni notas, con tope diario). Sin servidor responde con el motor local. Cortafuegos con una única salida opcional hacia la API del modelo | (este cambio) |
 | Servidor interno | Instalación en un servidor propio de la empresa, sin nube: instalador, HTTPS con certificado interno, cortafuegos que aísla el servidor de internet, usuarios sin auto-registro, respaldo cifrado, verificación y cambio de contraseña | `7e95d59` |
 
 ### Estado actualizado de la Tabla 1
@@ -36,7 +37,7 @@ Todo se probó con **datos de ejemplo**. Ningún módulo existente se retiró y 
 | 12 | Marketing – inversión | Parcial | Implementada y funcionando | Inversión por campaña además de por canal |
 | 13 | Contenido audiovisual | Parcial | Implementada y funcionando | Cada pieza se vincula a su campaña y a sus resultados |
 | 14 | Píxeles y medición | Parcial | Requiere revisión o validación | Función de conversiones de Meta escrita, **sin probar** con una cuenta real |
-| 17 | Chatbots especializados | Pendiente | Implementada (motor local) | Cinco modos con alcance, fuentes, límites y escalamiento propios. Responde con los datos de la herramienta; no consulta servicios externos |
+| 17 | Chatbots especializados | Pendiente | Implementada (Vivaldito) | Cinco modos con alcance, fuentes, límites y escalamiento propios. Motor local siempre disponible; con aprobación de gerencia, modelo de lenguaje desde el servidor. **Falta probarlo con la clave real** |
 | 19 | Tablero, metas y reportes | Parcial | Implementada y funcionando | Las metas ya se sincronizan |
 | 20 | Tareas y proyectos | Pendiente | Implementada y funcionando | – |
 | 21 | Banco de palabras clave | Pendiente | Implementada y funcionando | – |
@@ -58,7 +59,7 @@ Los puntos que no figuran aquí mantienen el estado de la Tabla 1.
 | S8 | Aplicada (fase 5) |
 | S9 | Función escrita, **sin probar**: requiere cuenta de Meta, píxel y token. Google Ads offline sigue pendiente |
 | S10 | Plantilla n8n escrita y disparador en la base probado; **sin probar** contra Google Calendar |
-| S11, S12, S13 | Aplicadas como modos del Asistente Vivaldi con motor local. El asesor virtual 24/7 para clientes (servidor) sigue sin prueba con tráfico real |
+| S11, S12, S13 | Aplicadas como modos de Vivaldito (motor local y, opcional, modelo de lenguaje en el servidor). El asesor virtual 24/7 para clientes (servidor) sigue sin prueba con tráfico real |
 | S14 a S20 | Sin cambios |
 
 ### Lo que falta y quién lo hace
