@@ -1,0 +1,98 @@
+<!--comun-start-->
+<style id="comun-css">
+/* Piezas comunes de los módulos nuevos (cobranza, tareas, banco de palabras, integraciones y asistente). Usan los colores de la herramienta. */
+.vx-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.vx-k>div{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface)}
+.vx-k span{display:block;font-size:.78rem;color:var(--muted)}.vx-k b{display:block;font-size:1.35rem;margin:2px 0;color:var(--ink)}.vx-k small{font-size:.76rem;color:var(--muted)}
+.vx-k>.hot{border-color:#E7A59B;background:#FCEDEA}.vx-k>.hot b{color:#9B2C1F}.vx-k>.ok{border-color:#9FD3B4;background:#E3F4EA}.vx-k>.ok b{color:#0F4D2E}
+.vx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.vx-c{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface);min-width:0}
+.vx-c h3{margin:0 0 10px;font-size:1rem}.vx-c>p{margin:0 0 10px;color:var(--muted);font-size:.88rem}
+.vx-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin:12px 0}
+.vx-bar label,.vx-f label{font-size:.78rem;color:var(--muted);display:block}
+.vx-bar label{flex:1 1 150px;max-width:240px}
+.vx-bar select,.vx-bar input,.vx-f select,.vx-f input,.vx-f textarea{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.vx-f textarea{padding:8px 10px;min-height:70px;resize:vertical}
+.vx-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}.vx-f .full{grid-column:1/-1}
+.vx-b{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.vx-b:hover{border-color:var(--deep)}.vx-b.pri{background:var(--deep);border-color:var(--deep);color:#fff}.vx-b.wa{background:#17733F;border-color:#17733F;color:#fff}
+.vx-b.sm{min-height:34px;padding:0 10px;font-size:.8rem}.vx-b.mal{color:#9B2C1F;border-color:#E7A59B}
+.vx-b:focus-visible,.vx-chip:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.vx-acts{display:flex;flex-wrap:wrap;gap:6px}
+.vx-tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.vx-tw table{width:100%;border-collapse:collapse;font-size:.88rem}
+.vx-tw th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.vx-tw td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}.vx-tw tr:last-child td{border-bottom:0}
+.vx-tw td small{display:block;color:var(--muted);font-size:.78rem}
+.vx-tag{display:inline-block;font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#E6EBEF;color:#2C3A45;white-space:nowrap}
+.vx-tag.r{background:#FCEDEA;color:#9B2C1F}.vx-tag.a{background:#FFF1D6;color:#5A3500}.vx-tag.v{background:#E3F4EA;color:#0F4D2E}.vx-tag.z{background:#E8F1FA;color:#0B3A63}.vx-tag.m{background:#EFE6FA;color:#3D1F66}
+.vx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vx-chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.vx-chip[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.vx-vacio{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.vx-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.vx-list li{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.vx-list li small{display:block;color:var(--muted);font-size:.78rem}
+.vx-bk{position:fixed;inset:0;background:rgba(6,20,32,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9000;padding:0}
+.vx-bk[hidden]{display:none}
+.vx-dlg{background:var(--surface);color:var(--ink);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media (min-width:700px){.vx-bk{align-items:center;padding:20px}.vx-dlg{border-radius:18px}}
+.vx-dlg h3{margin:0 0 4px}.vx-dlg .vx-sub{margin:0 0 14px;color:var(--muted);font-size:.88rem}
+.vx-dlg .vx-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.vx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vx-ej{display:inline-block;margin-left:6px;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#FFF1D6;color:#5A3500;vertical-align:middle}
+@media (max-width:640px){.vx-tw.fichas table,.vx-tw.fichas tbody,.vx-tw.fichas tr,.vx-tw.fichas td{display:block}.vx-tw.fichas thead{display:none}
+  .vx-tw.fichas tr{border-bottom:1px solid var(--line);padding:6px 0}.vx-tw.fichas td{border:0;padding:4px 12px}
+  .vx-tw.fichas td[data-l]::before{content:attr(data-l);display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}}
+</style>
+<script id="comun-js">
+/* Utilidades compartidas de los módulos nuevos. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const N = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const sumar = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const dias = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.parse(a + "T12:00:00")) / 864e5);
+  const fecha = f => f ? f.slice(0, 10).split("-").reverse().join("/") : "—";
+  const S = n => "S/ " + Math.round(n || 0).toLocaleString("es-PE");
+  // identificador único entre equipos (para que dos personas no generen el mismo)
+  const uid = p => (p || "x") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { say("No hay espacio en este equipo para guardar. Descarga un respaldo."); return false; } };
+  const say = t => (typeof toast === "function" ? toast(t) : alert(t));
+  const yo = () => (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || "";
+  const area = () => (window.VV_ESP && VV_ESP.actual && VV_ESP.actual()) || "gerencia";
+  const esJefe = () => area() === "gerencia";
+  const demo = () => { try { return localStorage.getItem("vivaldi-demo") === "1" || (typeof CLIENTS !== "undefined" && CLIENTS.some(c => c.demo)); } catch (e) { return false; } };
+  const asesores = () => [...new Set((typeof CLIENTS !== "undefined" ? CLIENTS : []).map(c => c.adv).filter(Boolean))].sort();
+  const ir = id => { if (window.VV_ESP && VV_ESP.ver(id)) return true; const el = document.getElementById(id); if (el) el.scrollIntoView({behavior: "smooth"}); return !!el; };
+  const wa = (txt, tel) => { if (typeof sendWa === "function") return sendWa(txt, tel); window.open("https://wa.me/51" + String(tel || "").replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank", "noopener"); };
+  // ventana (en celular sube desde abajo); se cierra con Esc o tocando fuera y devuelve el foco
+  function ventana(html, alAbrir) {
+    const prev = document.activeElement, bk = document.createElement("div"); bk.className = "vx-bk";
+    bk.innerHTML = `<div class="vx-dlg" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`; document.body.appendChild(bk);
+    const dlg = bk.firstElementChild, cerrar = () => { bk.remove(); document.removeEventListener("keydown", esc); try { prev && prev.focus(); } catch (e) {} };
+    const esc = e => { if (e.key === "Escape") cerrar(); if (e.key === "Tab") { const f = [...dlg.querySelectorAll("button,input,select,textarea,a[href]")].filter(x => !x.disabled && x.offsetParent); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } };
+    document.addEventListener("keydown", esc); bk.addEventListener("click", e => { if (e.target === bk || e.target.closest("[data-cerrar]")) cerrar(); });
+    const pri = dlg.querySelector("input,select,textarea") || dlg; setTimeout(() => pri.focus(), 30); if (alAbrir) alAbrir(dlg, cerrar); return {dlg, cerrar};
+  }
+  // CSV (importar y exportar sin depender de otro programa)
+  const csv = filas => filas.map(r => r.map(v => { const s = String(v ?? ""); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\r\n");
+  function leerCsv(txt) { const out = [], sep = (txt.split("\n")[0].match(/;/g) || []).length > (txt.split("\n")[0].match(/,/g) || []).length ? ";" : ","; let row = [], cur = "", q = false;
+    for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+      if (q) { if (ch === '"' && txt[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === sep) { row.push(cur); cur = ""; } else if (ch === "\n") { row.push(cur.replace(/\r$/, "")); out.push(row); row = []; cur = ""; } else cur += ch; }
+    if (cur || row.length) { row.push(cur.replace(/\r$/, "")); out.push(row); } return out.filter(r => r.some(x => String(x).trim())); }
+  const bajar = (nombre, texto, tipo) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + texto], {type: tipo || "text/csv;charset=utf-8"})); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  // en celular las tablas se leen como fichas: cada celda lleva el nombre de su columna
+  const fichas = root => root.querySelectorAll(".vx-tw.fichas table").forEach(t => { const th = [...t.querySelectorAll("thead th")].map(x => x.textContent);
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (th[i] && !td.hasAttribute("colspan")) td.setAttribute("data-l", th[i]); })); });
+  // crea la sección de un módulo con su encabezado, junto a otra existente
+  function seccion(id, eyebrow, titulo, lead, despuesDe) { let s = document.getElementById(id); if (s) return s; s = document.createElement("section"); s.id = id; s.setAttribute("aria-labelledby", id + "T");
+    s.innerHTML = `<div class="sec-head"><div class="eyebrow">${E(eyebrow)}</div><h2 id="${id}T">${E(titulo)}</h2><p class="lead">${E(lead)}</p></div><div class="vx-cuerpo"></div>`;
+    const ref = (despuesDe || []).map(x => document.getElementById(x)).find(Boolean); if (ref) ref.after(s); else (document.querySelector("main") || document.body).appendChild(s); return s; }
+  window.VX = {E, N, hoy, sumar, dias, fecha, S, uid, leer, escribir, say, yo, area, esJefe, demo, asesores, ir, wa, ventana, csv, leerCsv, bajar, fichas, seccion};
+})();
+</script>
+<!--comun-end-->

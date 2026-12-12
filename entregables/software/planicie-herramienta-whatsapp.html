@@ -8104,6 +8104,301 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
 })();
 </script>
 <!--plano-end-->
+<!--comun-start-->
+<style id="comun-css">
+/* Piezas comunes de los módulos nuevos (cobranza, tareas, banco de palabras, integraciones y asistente). Usan los colores de la herramienta. */
+.vx-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.vx-k>div{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface)}
+.vx-k span{display:block;font-size:.78rem;color:var(--muted)}.vx-k b{display:block;font-size:1.35rem;margin:2px 0;color:var(--ink)}.vx-k small{font-size:.76rem;color:var(--muted)}
+.vx-k>.hot{border-color:#E7A59B;background:#FCEDEA}.vx-k>.hot b{color:#9B2C1F}.vx-k>.ok{border-color:#9FD3B4;background:#E3F4EA}.vx-k>.ok b{color:#0F4D2E}
+.vx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.vx-c{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface);min-width:0}
+.vx-c h3{margin:0 0 10px;font-size:1rem}.vx-c>p{margin:0 0 10px;color:var(--muted);font-size:.88rem}
+.vx-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin:12px 0}
+.vx-bar label,.vx-f label{font-size:.78rem;color:var(--muted);display:block}
+.vx-bar label{flex:1 1 150px;max-width:240px}
+.vx-bar select,.vx-bar input,.vx-f select,.vx-f input,.vx-f textarea{display:block;width:100%;margin-top:3px;font:inherit;font-size:16px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.vx-f textarea{padding:8px 10px;min-height:70px;resize:vertical}
+.vx-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}.vx-f .full{grid-column:1/-1}
+.vx-b{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.vx-b:hover{border-color:var(--deep)}.vx-b.pri{background:var(--deep);border-color:var(--deep);color:#fff}.vx-b.wa{background:#17733F;border-color:#17733F;color:#fff}
+.vx-b.sm{min-height:34px;padding:0 10px;font-size:.8rem}.vx-b.mal{color:#9B2C1F;border-color:#E7A59B}
+.vx-b:focus-visible,.vx-chip:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.vx-acts{display:flex;flex-wrap:wrap;gap:6px}
+.vx-tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.vx-tw table{width:100%;border-collapse:collapse;font-size:.88rem}
+.vx-tw th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.vx-tw td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}.vx-tw tr:last-child td{border-bottom:0}
+.vx-tw td small{display:block;color:var(--muted);font-size:.78rem}
+.vx-tag{display:inline-block;font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#E6EBEF;color:#2C3A45;white-space:nowrap}
+.vx-tag.r{background:#FCEDEA;color:#9B2C1F}.vx-tag.a{background:#FFF1D6;color:#5A3500}.vx-tag.v{background:#E3F4EA;color:#0F4D2E}.vx-tag.z{background:#E8F1FA;color:#0B3A63}.vx-tag.m{background:#EFE6FA;color:#3D1F66}
+.vx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vx-chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.vx-chip[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.vx-vacio{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.vx-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.vx-list li{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.vx-list li small{display:block;color:var(--muted);font-size:.78rem}
+.vx-bk{position:fixed;inset:0;background:rgba(6,20,32,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9000;padding:0}
+.vx-bk[hidden]{display:none}
+.vx-dlg{background:var(--surface);color:var(--ink);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media (min-width:700px){.vx-bk{align-items:center;padding:20px}.vx-dlg{border-radius:18px}}
+.vx-dlg h3{margin:0 0 4px}.vx-dlg .vx-sub{margin:0 0 14px;color:var(--muted);font-size:.88rem}
+.vx-dlg .vx-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.vx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vx-ej{display:inline-block;margin-left:6px;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#FFF1D6;color:#5A3500;vertical-align:middle}
+@media (max-width:640px){.vx-tw.fichas table,.vx-tw.fichas tbody,.vx-tw.fichas tr,.vx-tw.fichas td{display:block}.vx-tw.fichas thead{display:none}
+  .vx-tw.fichas tr{border-bottom:1px solid var(--line);padding:6px 0}.vx-tw.fichas td{border:0;padding:4px 12px}
+  .vx-tw.fichas td[data-l]::before{content:attr(data-l);display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}}
+</style>
+<script id="comun-js">
+/* Utilidades compartidas de los módulos nuevos. Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const N = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const sumar = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const dias = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.parse(a + "T12:00:00")) / 864e5);
+  const fecha = f => f ? f.slice(0, 10).split("-").reverse().join("/") : "—";
+  const S = n => "S/ " + Math.round(n || 0).toLocaleString("es-PE");
+  // identificador único entre equipos (para que dos personas no generen el mismo)
+  const uid = p => (p || "x") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { say("No hay espacio en este equipo para guardar. Descarga un respaldo."); return false; } };
+  const say = t => (typeof toast === "function" ? toast(t) : alert(t));
+  const yo = () => (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || "";
+  const area = () => (window.VV_ESP && VV_ESP.actual && VV_ESP.actual()) || "gerencia";
+  const esJefe = () => area() === "gerencia";
+  const demo = () => { try { return localStorage.getItem("vivaldi-demo") === "1" || (typeof CLIENTS !== "undefined" && CLIENTS.some(c => c.demo)); } catch (e) { return false; } };
+  const asesores = () => [...new Set((typeof CLIENTS !== "undefined" ? CLIENTS : []).map(c => c.adv).filter(Boolean))].sort();
+  const ir = id => { if (window.VV_ESP && VV_ESP.ver(id)) return true; const el = document.getElementById(id); if (el) el.scrollIntoView({behavior: "smooth"}); return !!el; };
+  const wa = (txt, tel) => { if (typeof sendWa === "function") return sendWa(txt, tel); window.open("https://wa.me/51" + String(tel || "").replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank", "noopener"); };
+  // ventana (en celular sube desde abajo); se cierra con Esc o tocando fuera y devuelve el foco
+  function ventana(html, alAbrir) {
+    const prev = document.activeElement, bk = document.createElement("div"); bk.className = "vx-bk";
+    bk.innerHTML = `<div class="vx-dlg" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`; document.body.appendChild(bk);
+    const dlg = bk.firstElementChild, cerrar = () => { bk.remove(); document.removeEventListener("keydown", esc); try { prev && prev.focus(); } catch (e) {} };
+    const esc = e => { if (e.key === "Escape") cerrar(); if (e.key === "Tab") { const f = [...dlg.querySelectorAll("button,input,select,textarea,a[href]")].filter(x => !x.disabled && x.offsetParent); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } };
+    document.addEventListener("keydown", esc); bk.addEventListener("click", e => { if (e.target === bk || e.target.closest("[data-cerrar]")) cerrar(); });
+    const pri = dlg.querySelector("input,select,textarea") || dlg; setTimeout(() => pri.focus(), 30); if (alAbrir) alAbrir(dlg, cerrar); return {dlg, cerrar};
+  }
+  // CSV (importar y exportar sin depender de otro programa)
+  const csv = filas => filas.map(r => r.map(v => { const s = String(v ?? ""); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\r\n");
+  function leerCsv(txt) { const out = [], sep = (txt.split("\n")[0].match(/;/g) || []).length > (txt.split("\n")[0].match(/,/g) || []).length ? ";" : ","; let row = [], cur = "", q = false;
+    for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+      if (q) { if (ch === '"' && txt[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === sep) { row.push(cur); cur = ""; } else if (ch === "\n") { row.push(cur.replace(/\r$/, "")); out.push(row); row = []; cur = ""; } else cur += ch; }
+    if (cur || row.length) { row.push(cur.replace(/\r$/, "")); out.push(row); } return out.filter(r => r.some(x => String(x).trim())); }
+  const bajar = (nombre, texto, tipo) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + texto], {type: tipo || "text/csv;charset=utf-8"})); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  // en celular las tablas se leen como fichas: cada celda lleva el nombre de su columna
+  const fichas = root => root.querySelectorAll(".vx-tw.fichas table").forEach(t => { const th = [...t.querySelectorAll("thead th")].map(x => x.textContent);
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (th[i] && !td.hasAttribute("colspan")) td.setAttribute("data-l", th[i]); })); });
+  // crea la sección de un módulo con su encabezado, junto a otra existente
+  function seccion(id, eyebrow, titulo, lead, despuesDe) { let s = document.getElementById(id); if (s) return s; s = document.createElement("section"); s.id = id; s.setAttribute("aria-labelledby", id + "T");
+    s.innerHTML = `<div class="sec-head"><div class="eyebrow">${E(eyebrow)}</div><h2 id="${id}T">${E(titulo)}</h2><p class="lead">${E(lead)}</p></div><div class="vx-cuerpo"></div>`;
+    const ref = (despuesDe || []).map(x => document.getElementById(x)).find(Boolean); if (ref) ref.after(s); else (document.querySelector("main") || document.body).appendChild(s); return s; }
+  window.VX = {E, N, hoy, sumar, dias, fecha, S, uid, leer, escribir, say, yo, area, esJefe, demo, asesores, ir, wa, ventana, csv, leerCsv, bajar, fichas, seccion};
+})();
+</script>
+<!--comun-end-->
+<!--cobro-start-->
+<style id="cobro-css">
+#cartera .cb-tramos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+@media (max-width:640px){#cartera .cb-tramos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#cartera .cb-tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+#cartera .cb-tr span{display:block;font-size:.74rem;color:var(--muted)}#cartera .cb-tr b{display:block;font-size:1.05rem}#cartera .cb-tr small{font-size:.74rem;color:var(--muted)}
+#cartera .cb-tr i{display:block;height:5px;border-radius:3px;margin-top:6px;background:var(--line)}#cartera .cb-tr i em{display:block;height:100%;border-radius:3px}
+#cartera .cb-tr[aria-pressed="true"]{outline:3px solid var(--deep);outline-offset:1px}
+#cartera .t0 em{background:#1E7A4C}#cartera .t1 em{background:#C68A00}#cartera .t2 em{background:#D2691E}#cartera .t3 em{background:#B5412F}#cartera .t4 em{background:#7A1E12}
+.cb-cr{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}.cb-cr td,.cb-cr th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.cb-cr th{font-size:.72rem;color:var(--muted);text-transform:uppercase}
+.cb-cr .num{text-align:right;white-space:nowrap}
+.cb-ck{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.cb-ck input{width:20px;height:20px}
+</style>
+<script id="cobro-js">
+/* Área de cobranza: cartera vencida por tramos de mora, gestiones de cobro (llamada, WhatsApp, visita), promesas de pago,
+   registro de pagos, estado de cuenta del cliente y reporte en Excel. Trabaja sobre las ventas registradas en «Separaciones y ventas».
+   Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof COB === "undefined" || !window.VX) return;
+  const {E, N, hoy, sumar, dias, fecha, S, uid, leer, escribir, say, yo, ventana, fichas, wa} = VX;
+  const GK = "vivaldi-gestiones-v1", TK = "vivaldi-tareas-v1";
+  let GES = leer(GK, []);
+  const guardarG = () => escribir(GK, GES);
+  const TRAMOS = [["al", "Al día", 0, 0], ["t1", "1 a 30 días", 1, 30], ["t2", "31 a 60 días", 31, 60], ["t3", "61 a 90 días", 61, 90], ["t4", "Más de 90 días", 91, 1e9]];
+  const tramoDe = d => TRAMOS.findIndex(t => d >= t[2] && d <= t[3]);
+  const RES = ["Promesa de pago", "Pagó (por confirmar)", "No contesta", "Pide reprogramar", "Número equivocado", "No reconoce la deuda"];
+  const TIPOS = ["Llamada", "WhatsApp", "Visita", "Correo", "Carta"];
+  const lbl = (k, s) => typeof cuotaLbl === "function" ? cuotaLbl(k, s) : "Cuota " + s.i;
+
+  // ---------- cálculo por venta ----------
+  function estado(k) {
+    const t = hoy(), pend = (k.sched || []).filter(s => !(k.paid || {})[s.i]), venc = pend.filter(s => s.d < t).sort((a, b) => a.d.localeCompare(b.d));
+    const mora = venc.length ? dias(venc[0].d, t) : 0, g = GES.filter(x => x.cob === k.id).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+    const ult = g[0] || null, prom = g.find(x => x.prom && x.prom.f);
+    const pagoDesde = f => Object.values(k.paid || {}).some(p => p >= String(f).slice(0, 10));
+    let pst = ""; if (prom) pst = pagoDesde(prom.d) ? "cumplida" : prom.prom.f < t ? "incumplida" : "vigente";
+    return {k, pend, venc, deuda: venc.reduce((a, s) => a + (+s.amt || 0), 0), saldo: pend.reduce((a, s) => a + (+s.amt || 0), 0), mora, tramo: tramoDe(mora),
+      prox: pend.filter(s => s.d >= t).sort((a, b) => a.d.localeCompare(b.d))[0] || null, ult, prom, pst, gestiones: g};
+  }
+  const todos = () => COB.map(estado);
+  // prioridad: más días de atraso, luego más deuda; las promesas vigentes bajan (ya hay un acuerdo)
+  const prioridad = arr => arr.filter(x => x.deuda > 0).sort((a, b) => (a.pst === "vigente") - (b.pst === "vigente") || b.mora - a.mora || b.deuda - a.deuda);
+  function resumen() { const A = todos(), t = hoy(), mes = t.slice(0, 7), V = A.filter(x => x.deuda > 0);
+    const cobrado = COB.reduce((n, k) => n + (k.sched || []).filter(s => String((k.paid || {})[s.i] || "").slice(0, 7) === mes).reduce((a, s) => a + (+s.amt || 0), 0), 0);
+    const vencia = COB.reduce((n, k) => n + (k.sched || []).filter(s => s.d.slice(0, 7) === mes && s.d <= t).reduce((a, s) => a + (+s.amt || 0), 0), 0);
+    const proms = A.filter(x => x.pst === "vigente"), rotas = A.filter(x => x.pst === "incumplida" && x.deuda > 0);
+    const tr = TRAMOS.map((T, i) => { const L = A.filter(x => x.deuda > 0 ? x.tramo === i : i === 0); return {n: L.length, monto: i === 0 ? L.reduce((a, x) => a + (x.prox ? +x.prox.amt || 0 : 0), 0) : L.reduce((a, x) => a + x.deuda, 0)}; });
+    const gHoy = GES.filter(g => String(g.d).slice(0, 10) === t);
+    return {ventas: A.length, vencido: V.reduce((a, x) => a + x.deuda, 0), morosos: V.length, mas30: V.filter(x => x.mora > 30).reduce((a, x) => a + x.deuda, 0), cobrado, vencia,
+      efectividad: vencia ? Math.min(100, Math.round(cobrado / vencia * 100)) : null, promesas: proms.length, promHoy: proms.filter(x => x.prom.prom.f <= t).length, rotas: rotas.length, tramos: tr, gestionesHoy: gHoy.length,
+      saldo: A.reduce((a, x) => a + x.saldo, 0)}; }
+
+  // ---------- datos de ejemplo (solo cuando la herramienta muestra el ejemplo) ----------
+  function ejemplo() { if (!VX.demo() || GES.some(g => g.demo)) return; const k2 = COB.find(k => k.id === "demo-k2"), k1 = COB.find(k => k.id === "demo-k1"); if (!k2) return;
+    const t = hoy(), d = n => sumar(t, n) + "T10:30:00";
+    GES.push({id: "demo-g1", demo: true, cob: k2.id, cli: k2.name, tipo: "Llamada", res: "No contesta", nota: "Se dejó mensaje de voz", por: "Carla Cobranza", d: d(-9)},
+      {id: "demo-g2", demo: true, cob: k2.id, cli: k2.name, tipo: "WhatsApp", res: "Promesa de pago", nota: "Pagará dos cuotas con su gratificación", prom: {f: sumar(t, -2), monto: Math.round((k2.sched[0] || {}).amt * 2 || 2000)}, por: "Carla Cobranza", d: d(-6)});
+    if (k1) GES.push({id: "demo-g3", demo: true, cob: k1.id, cli: k1.name, tipo: "Llamada", res: "Promesa de pago", nota: "Paga el viernes por transferencia", prom: {f: sumar(t, 3), monto: Math.round((k1.sched[2] || k1.sched[0] || {}).amt || 900)}, por: "Carla Cobranza", d: d(-1)});
+    guardarG(); }
+
+  // ---------- pantalla ----------
+  const sec = VX.seccion("cartera", "Cobranza", "Cartera y mora", "Quién debe, cuánto y desde cuándo. Registra cada gestión, las promesas de pago y los pagos; el estado de cuenta sale listo para enviar.", ["cobranza"]);
+  const cuerpo = sec.querySelector(".vx-cuerpo");
+  const F = {q: "", proj: "", adv: "", tramo: -1, solo: ""};
+  cuerpo.innerHTML = `<div id="cbK" class="vx-k" aria-live="polite"></div>
+    <div class="cb-tramos" id="cbTr" role="group" aria-label="Deuda por tramo de atraso"></div>
+    <div class="vx-bar" role="search" aria-label="Filtrar la cartera">
+      <label>Cliente o celular<input id="cbQ" type="search" autocomplete="off" placeholder="Buscar"></label>
+      <label>Proyecto<select id="cbP"></select></label><label>Asesor<select id="cbA"></select></label>
+      <label>Mostrar<select id="cbS"><option value="">Con deuda vencida</option><option value="prom">Con promesa de pago</option><option value="rota">Promesa incumplida</option><option value="sin">Sin gestión en 7 días</option><option value="todo">Toda la cartera</option></select></label>
+      <div class="vx-acts" style="margin-left:auto"><button type="button" class="vx-b" id="cbX">Reporte de mora (Excel)</button></div></div>
+    <div class="vx-tw fichas" tabindex="0" role="region" aria-label="Clientes por gestionar (se desplaza)"><table><caption class="vx-sr">Clientes por gestionar</caption>
+      <thead><tr><th>Cliente</th><th>Deuda vencida</th><th>Atraso</th><th>Última gestión</th><th>Próximo paso</th><th>Acciones</th></tr></thead><tbody id="cbB"></tbody></table></div>
+    <div class="vx-g" style="margin-top:14px"><div class="vx-c"><h3>Promesas de pago</h3><ul class="vx-list" id="cbPr"></ul></div>
+      <div class="vx-c"><h3>Gestiones recientes</h3><ul class="vx-list" id="cbGs"></ul></div></div>`;
+  const $ = s => cuerpo.querySelector(s);
+  function opciones() { const ps = [...new Set(COB.map(k => k.projName).filter(Boolean))].sort(), as = [...new Set(COB.map(k => k.adv).filter(Boolean))].sort();
+    $("#cbP").innerHTML = `<option value="">Todos</option>` + ps.map(p => `<option${p === F.proj ? " selected" : ""}>${E(p)}</option>`).join("");
+    $("#cbA").innerHTML = `<option value="">Todos</option>` + as.map(p => `<option${p === F.adv ? " selected" : ""}>${E(p)}</option>`).join(""); }
+  const tagMora = x => x.deuda <= 0 ? `<span class="vx-tag v">Al día</span>` : `<span class="vx-tag ${x.mora > 60 ? "r" : x.mora > 30 ? "a" : "z"}">${x.mora} día${x.mora === 1 ? "" : "s"}</span>`;
+  function render() {
+    const R = resumen(), t = hoy();
+    $("#cbK").innerHTML = [["Cartera vencida", S(R.vencido), `${R.morosos} cliente${R.morosos === 1 ? "" : "s"} con atraso`, R.vencido ? "hot" : "ok"], ["Atraso de más de 30 días", S(R.mas30), "prioridad de gestión", R.mas30 ? "hot" : ""],
+      ["Cobrado este mes", S(R.cobrado), R.efectividad == null ? "sin cuotas vencidas en el mes" : `${R.efectividad} % de lo que vencía`, R.efectividad >= 90 ? "ok" : ""], ["Promesas de pago", R.promesas, `${R.promHoy} vencen hoy · ${R.rotas} incumplidas`, R.rotas ? "hot" : ""],
+      ["Saldo por cobrar", S(R.saldo), `${R.ventas} ventas en cobranza`]].map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${E(s)}</small></div>`).join("");
+    const mx = Math.max(1, ...R.tramos.map(x => x.monto));
+    $("#cbTr").innerHTML = TRAMOS.map((T, i) => `<button type="button" class="cb-tr t${i}" data-tr="${i}" aria-pressed="${F.tramo === i}"><span>${T[1]}</span><b>${S(R.tramos[i].monto)}</b><small>${R.tramos[i].n} venta${R.tramos[i].n === 1 ? "" : "s"}${i === 0 ? " · próxima cuota" : ""}</small><i><em style="width:${R.tramos[i].monto / mx * 100}%"></em></i></button>`).join("");
+    let L = todos(); const q = N(F.q);
+    if (F.solo === "prom") L = L.filter(x => x.pst === "vigente"); else if (F.solo === "rota") L = L.filter(x => x.pst === "incumplida" && x.deuda > 0);
+    else if (F.solo === "sin") L = L.filter(x => x.deuda > 0 && (!x.ult || dias(String(x.ult.d).slice(0, 10), t) > 7)); else if (F.solo !== "todo") L = L.filter(x => x.deuda > 0);
+    if (F.tramo >= 0) L = L.filter(x => (x.deuda > 0 ? x.tramo : 0) === F.tramo);
+    if (q) L = L.filter(x => N(`${x.k.name} ${x.k.phone} ${x.k.lot} ${x.k.pf}`).includes(q)); if (F.proj) L = L.filter(x => x.k.projName === F.proj); if (F.adv) L = L.filter(x => x.k.adv === F.adv);
+    L = F.solo === "todo" ? L.sort((a, b) => b.mora - a.mora || b.saldo - a.saldo) : prioridad(L).concat(L.filter(x => x.deuda <= 0));
+    $("#cbB").innerHTML = L.length ? L.slice(0, 200).map(x => `<tr data-k="${E(x.k.id)}"><td><b>${E(x.k.name || "—")}</b>${x.k.demo ? '<span class="vx-ej">Ejemplo</span>' : ""}<small>${E(x.k.projName || "")}${x.k.lot ? " · " + E(x.k.lot) : ""} · ${E(x.k.adv || "sin asesor")}</small></td>
+      <td><b>${S(x.deuda)}</b><small>${x.venc.length} cuota${x.venc.length === 1 ? "" : "s"} · saldo ${S(x.saldo)}</small></td><td>${tagMora(x)}</td>
+      <td>${x.ult ? `${E(x.ult.res)}<small>${E(x.ult.tipo)} · ${fecha(String(x.ult.d).slice(0, 10))}${x.ult.por ? " · " + E(x.ult.por) : ""}</small>` : '<small>Sin gestiones</small>'}</td>
+      <td>${x.prom && x.pst !== "cumplida" ? `<span class="vx-tag ${x.pst === "incumplida" ? "r" : "m"}">Promesa ${x.pst}</span><small>${S(x.prom.prom.monto)} el ${fecha(x.prom.prom.f)}</small>` : x.prox ? `<small>Próxima cuota ${fecha(x.prox.d)} · ${S(x.prox.amt)}</small>` : "<small>—</small>"}</td>
+      <td><div class="vx-acts">${x.k.phone ? `<button type="button" class="vx-b sm wa" data-cb="wa">WhatsApp</button>` : ""}<button type="button" class="vx-b sm" data-cb="ges">Gestión</button><button type="button" class="vx-b sm pri" data-cb="pago"${x.pend.length ? "" : " disabled"}>Pago</button><button type="button" class="vx-b sm" data-cb="cuenta">Estado de cuenta</button></div></td></tr>`).join("")
+      : `<tr><td colspan="6"><div class="vx-vacio">${COB.length ? "No hay clientes en este filtro." : "Aún no hay ventas en cobranza. Se registran desde «Separaciones y ventas»."}</div></td></tr>`;
+    fichas(cuerpo);
+    const P = todos().filter(x => x.prom && x.pst !== "cumplida" && x.deuda > 0).sort((a, b) => a.prom.prom.f.localeCompare(b.prom.prom.f));
+    $("#cbPr").innerHTML = P.length ? P.slice(0, 8).map(x => `<li data-k="${E(x.k.id)}"><div><b>${E(x.k.name)}</b><small>${S(x.prom.prom.monto)} · ${x.pst === "incumplida" ? "venció el" : "para el"} ${fecha(x.prom.prom.f)}</small></div><span class="vx-tag ${x.pst === "incumplida" ? "r" : x.prom.prom.f === t ? "a" : "m"}">${x.pst === "incumplida" ? "Incumplida" : x.prom.prom.f === t ? "Hoy" : "Vigente"}</span></li>`).join("") : `<li><small>No hay promesas de pago abiertas.</small></li>`;
+    const G = GES.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 6);
+    $("#cbGs").innerHTML = G.length ? G.map(g => `<li><div><b>${E(g.cli)}</b><small>${E(g.tipo)} · ${E(g.res)}${g.nota ? " · " + E(g.nota) : ""}</small></div><small>${fecha(String(g.d).slice(0, 10))}<br>${E(g.por || "")}</small></li>`).join("") : `<li><small>Aún no hay gestiones registradas.</small></li>`;
+    document.dispatchEvent(new CustomEvent("vv:cobro"));
+  }
+
+  // ---------- acciones ----------
+  const venta = id => COB.find(k => String(k.id) === String(id));
+  const cliente = k => typeof CLIENTS !== "undefined" ? CLIENTS.find(c => (c.phone && k.phone && String(c.phone).replace(/\D/g, "").slice(-9) === String(k.phone).replace(/\D/g, "").slice(-9)) || (c.name && k.name && N(c.name) === N(k.name))) : null;
+  function alCliente(k, txt) { const c = cliente(k); if (!c) return; c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: txt, tipo: "Cobranza", por: yo() || "Cobranza"}]); if (typeof crmSave === "function") crmSave(); }
+  function mensaje(x) { const n = String(x.k.name || "").split(" ")[0], ub = `${x.k.projName}${x.k.lot ? " (" + x.k.lot + ")" : ""}`;
+    if (x.deuda <= 0 && x.prox) return `Hola ${n}, te saluda el área de cobranza de Vivaldi Inmobiliaria. Te recordamos que tu ${lbl(x.k, x.prox).toLowerCase()} de ${ub} vence el ${fecha(x.prox.d)} por ${S(x.prox.amt)}. Si ya realizaste el pago, envíanos la constancia por aquí. ¡Gracias!`;
+    if (x.mora <= 30) return `Hola ${n}, te saluda el área de cobranza de Vivaldi Inmobiliaria. Tienes ${x.venc.length === 1 ? "una cuota pendiente" : x.venc.length + " cuotas pendientes"} de ${ub} por ${S(x.deuda)}, vencida${x.venc.length === 1 ? "" : "s"} desde el ${fecha(x.venc[0].d)}. ¿Te ayudamos a regularizarla? Si ya pagaste, envíanos la constancia por aquí.`;
+    if (x.mora <= 90) return `Hola ${n}, te escribe el área de cobranza de Vivaldi Inmobiliaria. Tu cuenta de ${ub} tiene ${x.venc.length} cuotas vencidas por ${S(x.deuda)} (${x.mora} días de atraso). Queremos ayudarte a ponerte al día: respóndenos para coordinar la fecha y la forma de pago.`;
+    return `Estimado(a) ${x.k.name}: le escribe el área de cobranza de Vivaldi Inmobiliaria. Su cuenta de ${ub} registra ${x.venc.length} cuotas vencidas por ${S(x.deuda)}, con ${x.mora} días de atraso. Le pedimos comunicarse con nosotros a la brevedad para acordar la regularización según las condiciones de su contrato.`; }
+  function gestion(k, pre) { const x = estado(k);
+    ventana(`<h3>Registrar gestión</h3><p class="vx-sub">${E(k.name)} · deuda vencida ${S(x.deuda)} · ${x.mora} días de atraso</p>
+      <form class="vx-f" id="cbGf"><label>Tipo<select name="tipo">${TIPOS.map(t => `<option${t === (pre || "Llamada") ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Resultado<select name="res">${RES.map(r => `<option>${r}</option>`).join("")}</select></label>
+      <label class="cb-pf">Fecha de la promesa<input name="pf" type="date" min="${hoy()}" value="${sumar(hoy(), 3)}"></label><label class="cb-pf">Monto prometido (S/)<input name="pm" type="number" min="0" step="10" inputmode="decimal" value="${Math.round(x.deuda) || ""}"></label>
+      <label class="full">Detalle<textarea name="nota" maxlength="500" placeholder="Qué se conversó"></textarea></label>
+      <label class="full" style="display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--ink)"><input type="checkbox" name="esc" style="width:20px;height:20px;min-height:0;margin:0"> Escalar a gerencia (crea una tarea)</label></form>
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cancelar</button><button type="button" class="vx-b pri" id="cbGok">Guardar gestión</button></div>`, (dlg, cerrar) => {
+      const f = dlg.querySelector("#cbGf"), ver = () => dlg.querySelectorAll(".cb-pf").forEach(l => l.hidden = f.res.value !== "Promesa de pago");
+      f.res.addEventListener("change", () => { ver(); if (/reprogramar|reconoce/.test(f.res.value)) f.esc.checked = true; }); ver();
+      dlg.querySelector("#cbGok").onclick = () => { const g = {id: uid("g"), cob: k.id, cli: k.name, tipo: f.tipo.value, res: f.res.value, nota: f.nota.value.trim().slice(0, 500), por: yo() || "Cobranza", d: new Date().toISOString()};
+        if (g.res === "Promesa de pago") { if (!f.pf.value || !(+f.pm.value > 0)) { say("Indica la fecha y el monto de la promesa"); return; } g.prom = {f: f.pf.value, monto: +f.pm.value}; }
+        GES.push(g); guardarG(); alCliente(k, `Cobranza: ${g.tipo.toLowerCase()} · ${g.res}${g.prom ? ` (${S(g.prom.monto)} el ${fecha(g.prom.f)})` : ""}`);
+        if (f.esc.checked) tarea(k, x, g); cerrar(); render(); say("Gestión registrada" + (f.esc.checked ? " y enviada a gerencia" : "")); }; }); }
+  function tarea(k, x, g) { const T = leer(TK, []); T.unshift({id: uid("t"), titulo: `Cobranza: ${k.name} (${x.mora} días de atraso)`, desc: `${g.res}. ${g.nota || ""} Deuda vencida ${S(x.deuda)}.`.trim(), resp: "Gerencia", creador: yo() || "Cobranza",
+      prio: x.mora > 60 ? "Alta" : "Media", estado: "Pendiente", vence: sumar(hoy(), 2), area: "cobranza", inc: /reconoce/.test(g.res), vinc: {tipo: "cobranza", ref: k.id, txt: k.name}, subt: [], com: [], hist: [{d: new Date().toISOString(), por: yo() || "Cobranza", t: "Creada desde cobranza"}], creada: hoy()});
+    escribir(TK, T); document.dispatchEvent(new CustomEvent("vivaldi:nube", {detail: TK})); }
+  function pago(k) { const x = estado(k); if (!x.pend.length) return;
+    const P = x.pend.slice().sort((a, b) => a.d.localeCompare(b.d));
+    ventana(`<h3>Registrar pago</h3><p class="vx-sub">${E(k.name)} · marca las cuotas que pagó (las más antiguas primero)</p>
+      <div id="cbCk">${P.slice(0, 24).map((s, i) => `<label class="cb-ck"><input type="checkbox" value="${s.i}"${i < Math.max(1, x.venc.length) ? " checked" : ""}> <span style="flex:1">${E(lbl(k, s))} · vence ${fecha(s.d)}</span><b>${S(s.amt)}</b></label>`).join("")}</div>
+      <form class="vx-f" id="cbPf" style="margin-top:12px"><label>Fecha del pago<input name="f" type="date" max="${hoy()}" value="${hoy()}"></label>
+      <label>Medio<select name="m"><option>Transferencia bancaria</option><option>Depósito en cuenta</option><option>Yape</option><option>Plin</option><option>Efectivo en oficina</option></select></label>
+      <label class="full">N° de operación<input name="op" autocomplete="off" maxlength="40"></label></form><p class="vx-sub" id="cbTot" style="margin-top:10px"></p>
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cancelar</button><button type="button" class="vx-b pri" id="cbPok">Registrar pago</button></div>`, (dlg, cerrar) => {
+      const tot = () => { const s = [...dlg.querySelectorAll("#cbCk input:checked")].reduce((a, c) => a + (+(P.find(q => q.i === +c.value) || {}).amt || 0), 0); dlg.querySelector("#cbTot").textContent = "Total: " + S(s); return s; };
+      dlg.querySelector("#cbCk").addEventListener("change", tot); tot();
+      dlg.querySelector("#cbPok").onclick = () => { const sel = [...dlg.querySelectorAll("#cbCk input:checked")].map(c => +c.value), f = dlg.querySelector("#cbPf"); if (!sel.length) { say("Marca al menos una cuota"); return; }
+        if (!f.f.value || f.f.value > hoy()) { say("Revisa la fecha del pago"); return; }
+        if (f.m.value === "Efectivo en oficina" && !confirm("Pago en efectivo: confirma que se emitió el recibo y que el origen del dinero quedó registrado en la debida diligencia del cliente.")) return;
+        k.paid = k.paid || {}; sel.forEach(i => k.paid[i] = f.f.value); if (typeof cobSave === "function") cobSave(); else escribir("vivaldi-cobranza-v1", COB);
+        GES.push({id: uid("g"), cob: k.id, cli: k.name, tipo: "Pago", res: "Pago registrado", nota: `${sel.length} cuota${sel.length === 1 ? "" : "s"} · ${S(tot())} · ${f.m.value}${f.op.value.trim() ? " · op. " + f.op.value.trim() : ""}`, monto: tot(), medio: f.m.value, op: f.op.value.trim(), por: yo() || "Cobranza", d: new Date().toISOString()});
+        guardarG(); alCliente(k, `Pago registrado: ${S(tot())} (${f.m.value})`); if (typeof renderCob === "function") renderCob(); cerrar(); render(); say(`Pago de ${k.name} registrado`); }; }); }
+  function cuenta(k) { const x = estado(k), t = hoy(), sc = (k.sched || []).slice().sort((a, b) => a.i - b.i), pag = sc.filter(s => (k.paid || {})[s.i]);
+    const filas = sc.map(s => { const p = (k.paid || {})[s.i]; return `<tr><td>${E(lbl(k, s))}</td><td>${fecha(s.d)}</td><td class="num">${S(s.amt)}</td><td>${p ? `<span class="vx-tag v">Pagada ${fecha(p)}</span>` : s.d < t ? `<span class="vx-tag r">Vencida</span>` : `<span class="vx-tag">Por vencer</span>`}</td></tr>`; }).join("");
+    ventana(`<h3>Estado de cuenta</h3><p class="vx-sub">${E(k.name)} · ${E(k.projName)}${k.lot ? " · " + E(k.lot) : ""}${k.pf ? " · " + E(k.pf) : ""}</p>
+      <div class="vx-k" style="margin:0"><div><span>Pagado</span><b>${S(pag.reduce((a, s) => a + (+s.amt || 0), 0))}</b><small>${pag.length} de ${sc.length} pagos</small></div><div class="${x.deuda ? "hot" : "ok"}"><span>Vencido</span><b>${S(x.deuda)}</b><small>${x.mora ? x.mora + " días de atraso" : "al día"}</small></div><div><span>Saldo total</span><b>${S(x.saldo)}</b><small>${x.prox ? "próxima " + fecha(x.prox.d) : "sin cuotas futuras"}</small></div></div>
+      <div style="max-height:300px;overflow:auto;margin-top:10px"><table class="cb-cr"><thead><tr><th>Cuota</th><th>Vence</th><th class="num">Importe</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table></div>
+      ${x.gestiones.length ? `<h4 style="margin:14px 0 6px">Gestiones</h4><ul class="vx-list">${x.gestiones.slice(0, 8).map(g => `<li><div><b>${E(g.res)}</b><small>${E(g.tipo)} · ${E(g.nota || "")}</small></div><small>${fecha(String(g.d).slice(0, 10))}</small></li>`).join("")}</ul>` : ""}
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cerrar</button>${k.phone ? `<button type="button" class="vx-b wa" id="cbCw">Enviar por WhatsApp</button>` : ""}<button type="button" class="vx-b pri" id="cbCx">Descargar Excel</button></div>`, dlg => {
+      const w = dlg.querySelector("#cbCw"); if (w) w.onclick = () => wa(`*VIVALDI INMOBILIARIA – Estado de cuenta*\n${k.name}\n${k.projName}${k.lot ? " · " + k.lot : ""}\n\nPagado: ${S(pag.reduce((a, s) => a + (+s.amt || 0), 0))} (${pag.length} de ${sc.length} pagos)\nVencido: ${S(x.deuda)}${x.venc.length ? ` (${x.venc.length} cuota${x.venc.length === 1 ? "" : "s"})` : ""}\nSaldo total: ${S(x.saldo)}${x.prox ? `\nPróxima cuota: ${fecha(x.prox.d)} · ${S(x.prox.amt)}` : ""}\n\nCualquier consulta, responde a este mensaje.`, k.phone);
+      dlg.querySelector("#cbCx").onclick = () => excel([x], `estado-de-cuenta-${N(k.name).replace(/[^a-z0-9]+/g, "-")}-${t}.xlsx`, true); }); }
+  async function excel(lista, nombre, detalle) {
+    if (typeof ExcelJS === "undefined" || typeof xlHead !== "function") { // sin Excel disponible: CSV
+      VX.bajar(nombre.replace(/\.xlsx$/, ".csv"), VX.csv([["Cliente", "Celular", "Proyecto", "Lote", "Asesor", "Deuda vencida", "Cuotas vencidas", "Días de atraso", "Tramo", "Saldo", "Última gestión", "Promesa"]].concat(lista.map(x => [x.k.name, x.k.phone, x.k.projName, x.k.lot, x.k.adv, Math.round(x.deuda), x.venc.length, x.mora, TRAMOS[x.deuda > 0 ? x.tramo : 0][1], Math.round(x.saldo), x.ult ? x.ult.res + " " + fecha(String(x.ult.d).slice(0, 10)) : "", x.prom && x.pst !== "cumplida" ? `${S(x.prom.prom.monto)} ${fecha(x.prom.prom.f)} (${x.pst})` : ""])))); return; }
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(detalle ? "Estado de cuenta" : "Mora");
+    if (detalle) { const x = lista[0], k = x.k; let r = xlHead(wb, ws, 5, "ESTADO DE CUENTA", `${k.name} · ${k.projName}${k.lot ? " · " + k.lot : ""} · al ${fecha(hoy())}`);
+      xlTable(ws, r, [{h: "Cuota", w: 20}, {h: "Vence", w: 13, fmt: XL.date, al: "center"}, {h: "Importe", w: 14, fmt: XL.money}, {h: "Pagada el", w: 14}, {h: "Estado", w: 16}],
+        (k.sched || []).map(s => { const p = (k.paid || {})[s.i], row = [lbl(k, s), new Date(s.d + "T12:00"), +s.amt || 0, p ? fecha(p) : "", p ? "Pagada" : s.d < hoy() ? "Vencida" : "Por vencer"]; if (!p && s.d < hoy()) row.tint = "FFFBE3DF"; return row; }), {total: {label: "TOTAL", sum: [2]}}); }
+    else { let r = xlHead(wb, ws, 10, "CARTERA EN MORA", `Al ${fecha(hoy())} · ${lista.length} clientes`);
+      xlTable(ws, r, [{h: "Cliente", w: 28}, {h: "Celular", w: 13}, {h: "Proyecto", w: 22}, {h: "Lote", w: 12}, {h: "Asesor", w: 18}, {h: "Deuda vencida", w: 15, fmt: XL.money}, {h: "Cuotas vencidas", w: 10, al: "center"}, {h: "Días de atraso", w: 10, al: "center"}, {h: "Tramo", w: 16}, {h: "Última gestión", w: 30}],
+        lista.map(x => { const row = [x.k.name, x.k.phone, x.k.projName, x.k.lot, x.k.adv, x.deuda, x.venc.length, x.mora, TRAMOS[x.tramo][1], x.ult ? `${x.ult.res} (${fecha(String(x.ult.d).slice(0, 10))})` : "Sin gestión"]; if (x.mora > 60) row.tint = "FFFBE3DF"; return row; }), {total: {label: "TOTAL", sum: [5]}, freeze: true}); }
+    await xlSave(wb, nombre); }
+
+  cuerpo.addEventListener("click", e => { const tr = e.target.closest("[data-tr]"); if (tr) { F.tramo = F.tramo === +tr.dataset.tr ? -1 : +tr.dataset.tr; render(); return; }
+    const b = e.target.closest("[data-cb]"), fila = e.target.closest("[data-k]"); if (b && fila) { const k = venta(fila.dataset.k); if (!k) return; const x = estado(k);
+      if (b.dataset.cb === "wa") { wa(mensaje(x), k.phone); GES.push({id: uid("g"), cob: k.id, cli: k.name, tipo: "WhatsApp", res: "Recordatorio enviado", nota: x.deuda ? `Deuda ${S(x.deuda)}` : "Próxima cuota", por: yo() || "Cobranza", d: new Date().toISOString()}); guardarG(); render(); }
+      if (b.dataset.cb === "ges") gestion(k); if (b.dataset.cb === "pago") pago(k); if (b.dataset.cb === "cuenta") cuenta(k); return; }
+    if (fila && e.target.closest("#cbPr")) { const k = venta(fila.dataset.k); if (k) gestion(k, "Llamada"); }
+    if (e.target.closest("#cbX")) excel(prioridad(todos()), `mora-vivaldi-${hoy()}.xlsx`); });
+  cuerpo.addEventListener("input", e => { if (e.target.id === "cbQ") { F.q = e.target.value; clearTimeout(cuerpo._t); cuerpo._t = setTimeout(render, 120); } });
+  cuerpo.addEventListener("change", e => { const t = e.target; if (t.id === "cbP") F.proj = t.value; if (t.id === "cbA") F.adv = t.value; if (t.id === "cbS") F.solo = t.value; if (/^cb[PAS]$/.test(t.id)) render(); });
+
+  // Agenda y alertas: promesas de pago que vencen hoy o ya vencieron
+  const hoyL = document.getElementById("hoyList");
+  if (typeof renderHoy === "function" && hoyL) { const baseH = renderHoy;
+    renderHoy = function () { baseH.apply(this, arguments); const t = hoy(), P = todos().filter(x => x.prom && x.deuda > 0 && (x.pst === "incumplida" || (x.pst === "vigente" && x.prom.prom.f <= t))); if (!P.length) return;
+      if (hoyL.querySelector(".hoy-ok")) hoyL.innerHTML = "";
+      hoyL.insertAdjacentHTML("beforeend", `<h3 class="hoy-g">Promesas de pago (${P.length})</h3>` + P.map(x => `<div class="hoy-it" data-k="pr" data-id="${E(x.k.id)}"><div class="tx"><b>${E(x.k.name)}</b><span>${S(x.prom.prom.monto)} prometido para el ${fecha(x.prom.prom.f)} · deuda ${S(x.deuda)}</span></div><span class="tg ${x.pst === "incumplida" ? "late" : ""}">${x.pst === "incumplida" ? "Incumplida" : "Vence hoy"}</span><div class="crm-acts"><button type="button" data-cbh="ges">Registrar gestión</button><button type="button" data-cbh="pago">Registrar pago</button></div></div>`).join("")); };
+    hoyL.addEventListener("click", e => { const b = e.target.closest("[data-cbh]"); if (!b) return; e.stopPropagation(); const k = venta(b.closest("[data-id]").dataset.id); if (!k) return; b.dataset.cbh === "pago" ? pago(k) : gestion(k); }, true);
+    const baseC = renderCob; renderCob = function () { baseC.apply(this, arguments); try { render(); } catch (e) {} }; }
+
+  const recargar = () => { GES = leer(GK, []); opciones(); render(); if (window.hoyReady && typeof renderHoy === "function") renderHoy(); };
+  document.addEventListener("vivaldi:nube", e => { if (e.detail === GK || e.detail === "vivaldi-cobranza-v1") recargar(); });
+  addEventListener("storage", e => { if (e.key === GK || e.key === "vivaldi-cobranza-v1") recargar(); });
+  document.addEventListener("vivaldi:datos", recargar);
+  ejemplo(); opciones(); render();
+  window.vvCobro = {resumen, prioridad: n => prioridad(todos()).slice(0, n || 10), estado, gestion: id => { const k = venta(id); if (k) gestion(k); }, pago: id => { const k = venta(id); if (k) pago(k); }, cuenta: id => { const k = venta(id); if (k) cuenta(k); }, mensaje: id => { const k = venta(id); return k ? mensaje(estado(k)) : ""; }, render, TRAMOS};
+})();
+</script>
+<!--cobro-end-->
 <!--espacios-start-->
 <style id="espacios-css">
 /* Espacios por rol: cada persona ve solo lo suyo, en el mismo CRM */
@@ -8181,10 +8476,14 @@ body[data-esp] #vvFiltro.on{display:flex}
       ["Resultados de marketing", [["marketing", "Presupuesto y medios de llegada"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"], ["conversaciones", "WhatsApp 24/7"], ["comisiones", "Referidos y brokers"], ["contenido", "Calendario de contenido"]]],
       ["Resultados de ventas", [["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["pipeline", "Leads y embudo"]]],
       ["Mercado", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"]], true]]},
+    cobranza: {n: "Cobranza", t: "Área de cobranza", grupos: [
+      ["Mi día", [["inicio", "Inicio"], ["hoy", "Agenda y alertas"]]],
+      ["Cobranza", [["cartera", "Cartera y mora"], ["cobranza", "Separaciones, ventas y cuotas"], ["postventa", "Postventa"]]],
+      ["Clientes", [["clientes", "Clientes"], ["plantillas", "Mensajes listos"]]]]},
     gerencia: {n: "Gerencia", t: "Gerencia", grupos: [
       ["Reportes", [["inicio", "Inicio"], ["direccion", "Tablero de dirección"], ["metas", "Metas y pronóstico"], ["panel", "Reporte por asesor"], ["perfiles", "Perfiles de cliente"], ["segmentos", "Segmentos de clientes"]]],
       ["Ventas", [["pipeline", "Leads y embudo"], ["clientes", "Clientes"], ["inventario", "Consulta de stock"], ["hoy", "Agenda y alertas"], ["conversaciones", "WhatsApp 24/7"], ["chatbot", "Chatbot de ventas"]]],
-      ["Aprobaciones y cobranza", [["cobranza", "Separaciones, ventas y cobranza"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"], ["postventa", "Postventa"]]],
+      ["Aprobaciones y cobranza", [["cobranza", "Separaciones, ventas y cobranza"], ["cartera", "Cartera y mora"], ["descuentos", "Aprobación de descuentos"], ["comisiones", "Referidos y comisiones"], ["postventa", "Postventa"]]],
       ["Marketing", [["marketing", "Presupuesto y medios de llegada"], ["contenido", "Calendario de contenido"]]],
       ["Web y 3D", [["accesos", "Web, páginas y portal"], ["experiencia3d", "Casa, lote y diseño en 3D"]]],
       ["Análisis", [["precios", "Precio por m²"], ["mapa", "Por kilómetro"], ["duelo", "Cara a cara"], ["presupuesto", "Presupuesto"], ["financiamiento", "Financiamiento"], ["plusvalia", "Plusvalía"], ["comparativa", "Por qué Vivaldi"], ["oferta", "Ficha del proyecto"]], true],
@@ -8193,9 +8492,9 @@ body[data-esp] #vvFiltro.on{display:flex}
   // nombres anteriores de los espacios (enlaces guardados)
   const ALIAS = {asesor: "ventas", marketing: "analitica"};
   const nube = () => window.vivaldiNube && window.vivaldiNube.sesion;
-  const rolNube = () => { const s = nube(); if (!s) return null; return s.rol === "jefatura" ? "gerencia" : s.rol === "marketing" ? (esp === "audiovisual" ? "audiovisual" : "analitica") : "ventas"; };
+  const rolNube = () => { const s = nube(); if (!s) return null; return s.rol === "jefatura" ? "gerencia" : s.rol === "cobranza" ? "cobranza" : s.rol === "marketing" ? (esp === "audiovisual" ? "audiovisual" : "analitica") : "ventas"; };
   // sin sesión (demostración) o gerencia: todas las áreas; marketing: sus dos áreas; ventas: solo la suya
-  const permitidos = () => { const s = nube(); if (!s || s.rol === "jefatura") return Object.keys(ESP); return s.rol === "marketing" ? ["audiovisual", "analitica"] : ["ventas"]; };
+  const permitidos = () => { const s = nube(); if (!s || s.rol === "jefatura") return Object.keys(ESP); return s.rol === "marketing" ? ["audiovisual", "analitica"] : s.rol === "cobranza" ? ["cobranza"] : ["ventas"]; };
   const puedeCambiar = () => permitidos().length > 1;
   let esp = (() => { try { let v = new URLSearchParams(location.search).get("espacio") || localStorage.getItem("vivaldi-espacio"); v = ALIAS[v] || v; return ESP[v] ? v : "gerencia"; } catch (e) { return "gerencia"; } })();
   const yo = () => { const s = nube(); if (s) return s.nombre; try { return localStorage.getItem("vivaldi-asesor") || ""; } catch (e) { return ""; } };
@@ -8263,7 +8562,7 @@ body[data-esp] #vvFiltro.on{display:flex}
     const temp = c => (window.vvCRM && vvCRM.temperatura) ? (vvCRM.temperatura(c) || {}).t || 0 : 0;
     const sw = puedeCambiar() ? `<div class="es-sw" role="group" aria-label="Área">${permitidos().map(k => `<button type="button" data-esp="${k}" aria-pressed="${k === esp}">${ESP[k].n}</button>`).join("")}</div>` : "";
     const tit = yo() && (esp === "ventas" || nube()) ? "Hola, " + E(yo().split(" ")[0]) : ESP[esp].t;
-    const sub = {ventas: "Tus prospectos, tu agenda y tus ventas.", audiovisual: "Piezas del mes, recorridos 3D y páginas de cada proyecto.", analitica: "De dónde llegan los prospectos, cuánto cuestan y qué rinde.", gerencia: "Ventas, embudo, equipo, cobranza y marketing en una pantalla."}[esp];
+    const sub = {ventas: "Tus prospectos, tu agenda y tus ventas.", audiovisual: "Piezas del mes, recorridos 3D y páginas de cada proyecto.", analitica: "De dónde llegan los prospectos, cuánto cuestan y qué rinde.", cobranza: "Cuotas vencidas, promesas de pago y lo cobrado en el mes.", gerencia: "Ventas, embudo, equipo, cobranza y marketing en una pantalla."}[esp];
     let h = `<div class="es-hd"><div><h2 id="esT">${tit}</h2><p>${sub}</p></div>${sw}</div>`;
     if (esp === "ventas") {
       const cal = act.filter(c => temp(c) >= 60), atr = act.filter(c => c.next && c.next < t), hoyL = act.filter(c => c.next === t);
@@ -8284,6 +8583,13 @@ body[data-esp] #vvFiltro.on{display:flex}
       h += `<div class="es-g"><div class="es-c"><h3>Prospectos del mes por canal</h3>${top.length ? `<ul>${top.slice(0, 7).map(([k, n]) => `<li><div style="flex:1"><b>${E(k)}</b><div class="es-bar"><i style="width:${n / mx * 100}%"></i></div></div><b>${n}</b></li>`).join("")}</ul>` : "<p>Aún no hay prospectos este mes.</p>"}</div>
         ${acciones([["Campañas e inversión", "marketing"], ["Crear enlace con QR", "marketing", "qr"], ["Segmentos de clientes", "segmentos"], ["Probar el chatbot", "chatbot"], ["Contenido 3D", "experiencia3d"], ["Precio por m² vs zona", "precios"]])}</div>
         <p class="es-priv">Marketing ve cifras por canal y campaña, sin los celulares ni las notas de los clientes.</p>`;
+    } else if (esp === "cobranza" && window.vvCobro) {
+      const R = vvCobro.resumen(), P = vvCobro.prioridad(6);
+      h += kpis([["Cartera vencida", S(R.vencido), `${R.morosos} clientes con atraso`, R.vencido ? "hot" : "ok"], ["Más de 30 días", S(R.mas30), "prioridad", R.mas30 ? "hot" : ""], ["Cobrado este mes", S(R.cobrado), R.efectividad == null ? "—" : R.efectividad + " % de lo que vencía", R.efectividad >= 90 ? "ok" : ""], ["Promesas de pago", R.promesas, `${R.rotas} incumplidas`, R.rotas ? "hot" : ""]]);
+      h += `<div class="es-g"><div class="es-c"><h3>A quién gestionar primero</h3>${P.length ? `<ul>${P.map(x => `<li><div><b>${E(x.k.name)}</b><small>${S(x.deuda)} vencido · ${x.mora} días${x.pst ? " · promesa " + x.pst : ""}</small></div><span class="es-tel"><button type="button" data-cob="${E(x.k.id)}" data-a="ges">Gestión</button>${x.k.phone ? `<button type="button" data-cob="${E(x.k.id)}" data-a="wa">WhatsApp</button>` : ""}</span></li>`).join("")}</ul>` : "<p>No hay cuotas vencidas. Buen trabajo.</p>"}</div>
+        ${acciones([["Cartera y mora", "cartera"], ["Agenda de hoy", "hoy"], ["Separaciones y cuotas", "cobranza"], ["Mensajes listos", "plantillas"], ["Postventa", "postventa"]])}</div>
+        <div class="es-c" style="margin-top:14px"><h3>Deuda por tramo de atraso</h3><ul>${vvCobro.TRAMOS.slice(1).map((t, i) => `<li><div style="flex:1"><b>${t[1]}</b><div class="es-bar"><i style="width:${R.vencido ? R.tramos[i + 1].monto / R.vencido * 100 : 0}%"></i></div></div><b>${S(R.tramos[i + 1].monto)}</b></li>`).join("")}</ul></div>
+        <p class="es-priv">Cobranza ve clientes, ventas y cuotas para gestionar el cobro; no ve marketing ni comisiones.</p>`;
     } else if (esp === "audiovisual") {
       const C = (window.vvVentas && vvVentas.contenido) || [], sem = (() => { const d = new Date(t + "T12:00:00"); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); })();
       const prox = C.filter(x => x.estado !== "Publicado" && x.f >= t && x.f <= sem), prod = C.filter(x => x.estado === "En producción"), apr = C.filter(x => x.estado === "Por aprobar"), pub = C.filter(x => x.estado === "Publicado" && String(x.f).slice(0, 7) === mes);
@@ -8304,6 +8610,7 @@ body[data-esp] #vvFiltro.on{display:flex}
     sec.innerHTML = h;
   }
   sec.addEventListener("click", e => { const b = e.target.closest("[data-esp]"); if (b) return cambiar(b.dataset.esp);
+    const cb = e.target.closest("[data-cob]"); if (cb && window.vvCobro) { if (cb.dataset.a === "wa") { const k = COB.find(x => String(x.id) === cb.dataset.cob); if (k && typeof sendWa === "function") sendWa(vvCobro.mensaje(k.id), k.phone); } else vvCobro.gestion(cb.dataset.cob); return; }
     const w = e.target.closest("[data-wa]"); if (w) { const c = CLIENTS.find(x => String(x.id) === w.dataset.wa); if (!c) return; const txt = `Hola ${String(c.name).split(" ")[0]}, te saluda tu asesor de Vivaldi Inmobiliaria. ¿Te parece si coordinamos tu visita a ${c.proj || "nuestros proyectos"}?`;
       if (typeof sendWa === "function") sendWa(txt, c.phone); else window.open("https://wa.me/51" + String(c.phone).replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank");
       c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: "WhatsApp desde Inicio"}]); if (typeof crmSave === "function") crmSave(); return; }
@@ -8627,6 +8934,7 @@ body.vv-app main > footer{display:none!important}
     const cobranza = [
       {id: "demo-k1", demo: true, at: day(-40), pf: "PF-EJ-0003", sep: "SEP-EJ-0002", adv: ADV, name: "Pedro Salas Rojas", phone: "984666777", projName: P, lot: "Mz A Lt 3", sched: s1, paid: {1: s1[0].d, 2: day(0)}},
       {id: "demo-k2", demo: true, at: day(-60), pf: "PF-EJ-0004", sep: "", adv: ADV, name: "Elena Castillo Paredes", phone: "983888999", projName: PO, lot: "Mz C Lt 12", sched: s2, paid: {}},
+      {id: "demo-k4", demo: true, at: day(-150), pf: "PF-EJ-0005", sep: "", adv: "Carlos Medina", name: "Martín Huerta Salinas", phone: "985222111", projName: P, lot: "Mz B Lt 2", sched: sched(31500, 20, 24, day(-125)), paid: {1: day(-124)}},
       {id: "demo-k3", demo: true, at: day(0), pf: "PF-EJ-0007", sep: "", adv: "Diana Ríos", name: "Raúl Torres Vega", phone: "981666777", projName: PO, lot: "Mz D Lt 3", sched: sched(37900, 20, 36, mon(1, day(0))), paid: {}},
     ];
     const v = (id, name, phone, proj, date, time, st, adv = ADV) => ({id: "demo-" + id, demo: true, name, phone, proj, date: day(date), time, meet: "En el proyecto", people: 2, notes: "Dato de ejemplo", st, adv, at: day(Math.min(date, 0) - 2)});
@@ -8664,6 +8972,8 @@ body.vv-app main > footer{display:none!important}
   function clear() {
     if (!confirm("¿Quitar los datos de ejemplo? Tus datos reales no se tocan.")) return;
     Object.values(KEYS).forEach(key => put(key, get(key).filter(r => !r.demo)));
+    // lo que crean de ejemplo los demás módulos (gestiones, tareas, descuentos, contenido, banco de palabras, consultas)
+    ["vivaldi-gestiones-v1", "vivaldi-tareas-v1", "vivaldi-descuentos-v1", "vivaldi-postventa-v1", "vivaldi-contenido-v1", "vivaldi-palabras-v1", "vivaldi-consultas-v1"].forEach(key => { const a = get(key); if (Array.isArray(a)) put(key, a.filter(r => !r.demo)); });
     try { localStorage.removeItem("vivaldi-demo"); if (localStorage.getItem("vivaldi-asesor") === ADV) localStorage.removeItem("vivaldi-asesor"); } catch (e) {}
     location.reload();
   }

@@ -1,0 +1,197 @@
+<!--cobro-start-->
+<style id="cobro-css">
+#cartera .cb-tramos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+@media (max-width:640px){#cartera .cb-tramos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#cartera .cb-tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+#cartera .cb-tr span{display:block;font-size:.74rem;color:var(--muted)}#cartera .cb-tr b{display:block;font-size:1.05rem}#cartera .cb-tr small{font-size:.74rem;color:var(--muted)}
+#cartera .cb-tr i{display:block;height:5px;border-radius:3px;margin-top:6px;background:var(--line)}#cartera .cb-tr i em{display:block;height:100%;border-radius:3px}
+#cartera .cb-tr[aria-pressed="true"]{outline:3px solid var(--deep);outline-offset:1px}
+#cartera .t0 em{background:#1E7A4C}#cartera .t1 em{background:#C68A00}#cartera .t2 em{background:#D2691E}#cartera .t3 em{background:#B5412F}#cartera .t4 em{background:#7A1E12}
+.cb-cr{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}.cb-cr td,.cb-cr th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.cb-cr th{font-size:.72rem;color:var(--muted);text-transform:uppercase}
+.cb-cr .num{text-align:right;white-space:nowrap}
+.cb-ck{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.cb-ck input{width:20px;height:20px}
+</style>
+<script id="cobro-js">
+/* Área de cobranza: cartera vencida por tramos de mora, gestiones de cobro (llamada, WhatsApp, visita), promesas de pago,
+   registro de pagos, estado de cuenta del cliente y reporte en Excel. Trabaja sobre las ventas registradas en «Separaciones y ventas».
+   Diseño y desarrollo: Pedrojose Andrade Paredes */
+(() => {
+  if (typeof COB === "undefined" || !window.VX) return;
+  const {E, N, hoy, sumar, dias, fecha, S, uid, leer, escribir, say, yo, ventana, fichas, wa} = VX;
+  const GK = "vivaldi-gestiones-v1", TK = "vivaldi-tareas-v1";
+  let GES = leer(GK, []);
+  const guardarG = () => escribir(GK, GES);
+  const TRAMOS = [["al", "Al día", 0, 0], ["t1", "1 a 30 días", 1, 30], ["t2", "31 a 60 días", 31, 60], ["t3", "61 a 90 días", 61, 90], ["t4", "Más de 90 días", 91, 1e9]];
+  const tramoDe = d => TRAMOS.findIndex(t => d >= t[2] && d <= t[3]);
+  const RES = ["Promesa de pago", "Pagó (por confirmar)", "No contesta", "Pide reprogramar", "Número equivocado", "No reconoce la deuda"];
+  const TIPOS = ["Llamada", "WhatsApp", "Visita", "Correo", "Carta"];
+  const lbl = (k, s) => typeof cuotaLbl === "function" ? cuotaLbl(k, s) : "Cuota " + s.i;
+
+  // ---------- cálculo por venta ----------
+  function estado(k) {
+    const t = hoy(), pend = (k.sched || []).filter(s => !(k.paid || {})[s.i]), venc = pend.filter(s => s.d < t).sort((a, b) => a.d.localeCompare(b.d));
+    const mora = venc.length ? dias(venc[0].d, t) : 0, g = GES.filter(x => x.cob === k.id).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+    const ult = g[0] || null, prom = g.find(x => x.prom && x.prom.f);
+    const pagoDesde = f => Object.values(k.paid || {}).some(p => p >= String(f).slice(0, 10));
+    let pst = ""; if (prom) pst = pagoDesde(prom.d) ? "cumplida" : prom.prom.f < t ? "incumplida" : "vigente";
+    return {k, pend, venc, deuda: venc.reduce((a, s) => a + (+s.amt || 0), 0), saldo: pend.reduce((a, s) => a + (+s.amt || 0), 0), mora, tramo: tramoDe(mora),
+      prox: pend.filter(s => s.d >= t).sort((a, b) => a.d.localeCompare(b.d))[0] || null, ult, prom, pst, gestiones: g};
+  }
+  const todos = () => COB.map(estado);
+  // prioridad: más días de atraso, luego más deuda; las promesas vigentes bajan (ya hay un acuerdo)
+  const prioridad = arr => arr.filter(x => x.deuda > 0).sort((a, b) => (a.pst === "vigente") - (b.pst === "vigente") || b.mora - a.mora || b.deuda - a.deuda);
+  function resumen() { const A = todos(), t = hoy(), mes = t.slice(0, 7), V = A.filter(x => x.deuda > 0);
+    const cobrado = COB.reduce((n, k) => n + (k.sched || []).filter(s => String((k.paid || {})[s.i] || "").slice(0, 7) === mes).reduce((a, s) => a + (+s.amt || 0), 0), 0);
+    const vencia = COB.reduce((n, k) => n + (k.sched || []).filter(s => s.d.slice(0, 7) === mes && s.d <= t).reduce((a, s) => a + (+s.amt || 0), 0), 0);
+    const proms = A.filter(x => x.pst === "vigente"), rotas = A.filter(x => x.pst === "incumplida" && x.deuda > 0);
+    const tr = TRAMOS.map((T, i) => { const L = A.filter(x => x.deuda > 0 ? x.tramo === i : i === 0); return {n: L.length, monto: i === 0 ? L.reduce((a, x) => a + (x.prox ? +x.prox.amt || 0 : 0), 0) : L.reduce((a, x) => a + x.deuda, 0)}; });
+    const gHoy = GES.filter(g => String(g.d).slice(0, 10) === t);
+    return {ventas: A.length, vencido: V.reduce((a, x) => a + x.deuda, 0), morosos: V.length, mas30: V.filter(x => x.mora > 30).reduce((a, x) => a + x.deuda, 0), cobrado, vencia,
+      efectividad: vencia ? Math.min(100, Math.round(cobrado / vencia * 100)) : null, promesas: proms.length, promHoy: proms.filter(x => x.prom.prom.f <= t).length, rotas: rotas.length, tramos: tr, gestionesHoy: gHoy.length,
+      saldo: A.reduce((a, x) => a + x.saldo, 0)}; }
+
+  // ---------- datos de ejemplo (solo cuando la herramienta muestra el ejemplo) ----------
+  function ejemplo() { if (!VX.demo() || GES.some(g => g.demo)) return; const k2 = COB.find(k => k.id === "demo-k2"), k1 = COB.find(k => k.id === "demo-k1"); if (!k2) return;
+    const t = hoy(), d = n => sumar(t, n) + "T10:30:00";
+    GES.push({id: "demo-g1", demo: true, cob: k2.id, cli: k2.name, tipo: "Llamada", res: "No contesta", nota: "Se dejó mensaje de voz", por: "Carla Cobranza", d: d(-9)},
+      {id: "demo-g2", demo: true, cob: k2.id, cli: k2.name, tipo: "WhatsApp", res: "Promesa de pago", nota: "Pagará dos cuotas con su gratificación", prom: {f: sumar(t, -2), monto: Math.round((k2.sched[0] || {}).amt * 2 || 2000)}, por: "Carla Cobranza", d: d(-6)});
+    if (k1) GES.push({id: "demo-g3", demo: true, cob: k1.id, cli: k1.name, tipo: "Llamada", res: "Promesa de pago", nota: "Paga el viernes por transferencia", prom: {f: sumar(t, 3), monto: Math.round((k1.sched[2] || k1.sched[0] || {}).amt || 900)}, por: "Carla Cobranza", d: d(-1)});
+    guardarG(); }
+
+  // ---------- pantalla ----------
+  const sec = VX.seccion("cartera", "Cobranza", "Cartera y mora", "Quién debe, cuánto y desde cuándo. Registra cada gestión, las promesas de pago y los pagos; el estado de cuenta sale listo para enviar.", ["cobranza"]);
+  const cuerpo = sec.querySelector(".vx-cuerpo");
+  const F = {q: "", proj: "", adv: "", tramo: -1, solo: ""};
+  cuerpo.innerHTML = `<div id="cbK" class="vx-k" aria-live="polite"></div>
+    <div class="cb-tramos" id="cbTr" role="group" aria-label="Deuda por tramo de atraso"></div>
+    <div class="vx-bar" role="search" aria-label="Filtrar la cartera">
+      <label>Cliente o celular<input id="cbQ" type="search" autocomplete="off" placeholder="Buscar"></label>
+      <label>Proyecto<select id="cbP"></select></label><label>Asesor<select id="cbA"></select></label>
+      <label>Mostrar<select id="cbS"><option value="">Con deuda vencida</option><option value="prom">Con promesa de pago</option><option value="rota">Promesa incumplida</option><option value="sin">Sin gestión en 7 días</option><option value="todo">Toda la cartera</option></select></label>
+      <div class="vx-acts" style="margin-left:auto"><button type="button" class="vx-b" id="cbX">Reporte de mora (Excel)</button></div></div>
+    <div class="vx-tw fichas" tabindex="0" role="region" aria-label="Clientes por gestionar (se desplaza)"><table><caption class="vx-sr">Clientes por gestionar</caption>
+      <thead><tr><th>Cliente</th><th>Deuda vencida</th><th>Atraso</th><th>Última gestión</th><th>Próximo paso</th><th>Acciones</th></tr></thead><tbody id="cbB"></tbody></table></div>
+    <div class="vx-g" style="margin-top:14px"><div class="vx-c"><h3>Promesas de pago</h3><ul class="vx-list" id="cbPr"></ul></div>
+      <div class="vx-c"><h3>Gestiones recientes</h3><ul class="vx-list" id="cbGs"></ul></div></div>`;
+  const $ = s => cuerpo.querySelector(s);
+  function opciones() { const ps = [...new Set(COB.map(k => k.projName).filter(Boolean))].sort(), as = [...new Set(COB.map(k => k.adv).filter(Boolean))].sort();
+    $("#cbP").innerHTML = `<option value="">Todos</option>` + ps.map(p => `<option${p === F.proj ? " selected" : ""}>${E(p)}</option>`).join("");
+    $("#cbA").innerHTML = `<option value="">Todos</option>` + as.map(p => `<option${p === F.adv ? " selected" : ""}>${E(p)}</option>`).join(""); }
+  const tagMora = x => x.deuda <= 0 ? `<span class="vx-tag v">Al día</span>` : `<span class="vx-tag ${x.mora > 60 ? "r" : x.mora > 30 ? "a" : "z"}">${x.mora} día${x.mora === 1 ? "" : "s"}</span>`;
+  function render() {
+    const R = resumen(), t = hoy();
+    $("#cbK").innerHTML = [["Cartera vencida", S(R.vencido), `${R.morosos} cliente${R.morosos === 1 ? "" : "s"} con atraso`, R.vencido ? "hot" : "ok"], ["Atraso de más de 30 días", S(R.mas30), "prioridad de gestión", R.mas30 ? "hot" : ""],
+      ["Cobrado este mes", S(R.cobrado), R.efectividad == null ? "sin cuotas vencidas en el mes" : `${R.efectividad} % de lo que vencía`, R.efectividad >= 90 ? "ok" : ""], ["Promesas de pago", R.promesas, `${R.promHoy} vencen hoy · ${R.rotas} incumplidas`, R.rotas ? "hot" : ""],
+      ["Saldo por cobrar", S(R.saldo), `${R.ventas} ventas en cobranza`]].map(([l, v, s, c]) => `<div class="${c || ""}"><span>${l}</span><b>${v}</b><small>${E(s)}</small></div>`).join("");
+    const mx = Math.max(1, ...R.tramos.map(x => x.monto));
+    $("#cbTr").innerHTML = TRAMOS.map((T, i) => `<button type="button" class="cb-tr t${i}" data-tr="${i}" aria-pressed="${F.tramo === i}"><span>${T[1]}</span><b>${S(R.tramos[i].monto)}</b><small>${R.tramos[i].n} venta${R.tramos[i].n === 1 ? "" : "s"}${i === 0 ? " · próxima cuota" : ""}</small><i><em style="width:${R.tramos[i].monto / mx * 100}%"></em></i></button>`).join("");
+    let L = todos(); const q = N(F.q);
+    if (F.solo === "prom") L = L.filter(x => x.pst === "vigente"); else if (F.solo === "rota") L = L.filter(x => x.pst === "incumplida" && x.deuda > 0);
+    else if (F.solo === "sin") L = L.filter(x => x.deuda > 0 && (!x.ult || dias(String(x.ult.d).slice(0, 10), t) > 7)); else if (F.solo !== "todo") L = L.filter(x => x.deuda > 0);
+    if (F.tramo >= 0) L = L.filter(x => (x.deuda > 0 ? x.tramo : 0) === F.tramo);
+    if (q) L = L.filter(x => N(`${x.k.name} ${x.k.phone} ${x.k.lot} ${x.k.pf}`).includes(q)); if (F.proj) L = L.filter(x => x.k.projName === F.proj); if (F.adv) L = L.filter(x => x.k.adv === F.adv);
+    L = F.solo === "todo" ? L.sort((a, b) => b.mora - a.mora || b.saldo - a.saldo) : prioridad(L).concat(L.filter(x => x.deuda <= 0));
+    $("#cbB").innerHTML = L.length ? L.slice(0, 200).map(x => `<tr data-k="${E(x.k.id)}"><td><b>${E(x.k.name || "—")}</b>${x.k.demo ? '<span class="vx-ej">Ejemplo</span>' : ""}<small>${E(x.k.projName || "")}${x.k.lot ? " · " + E(x.k.lot) : ""} · ${E(x.k.adv || "sin asesor")}</small></td>
+      <td><b>${S(x.deuda)}</b><small>${x.venc.length} cuota${x.venc.length === 1 ? "" : "s"} · saldo ${S(x.saldo)}</small></td><td>${tagMora(x)}</td>
+      <td>${x.ult ? `${E(x.ult.res)}<small>${E(x.ult.tipo)} · ${fecha(String(x.ult.d).slice(0, 10))}${x.ult.por ? " · " + E(x.ult.por) : ""}</small>` : '<small>Sin gestiones</small>'}</td>
+      <td>${x.prom && x.pst !== "cumplida" ? `<span class="vx-tag ${x.pst === "incumplida" ? "r" : "m"}">Promesa ${x.pst}</span><small>${S(x.prom.prom.monto)} el ${fecha(x.prom.prom.f)}</small>` : x.prox ? `<small>Próxima cuota ${fecha(x.prox.d)} · ${S(x.prox.amt)}</small>` : "<small>—</small>"}</td>
+      <td><div class="vx-acts">${x.k.phone ? `<button type="button" class="vx-b sm wa" data-cb="wa">WhatsApp</button>` : ""}<button type="button" class="vx-b sm" data-cb="ges">Gestión</button><button type="button" class="vx-b sm pri" data-cb="pago"${x.pend.length ? "" : " disabled"}>Pago</button><button type="button" class="vx-b sm" data-cb="cuenta">Estado de cuenta</button></div></td></tr>`).join("")
+      : `<tr><td colspan="6"><div class="vx-vacio">${COB.length ? "No hay clientes en este filtro." : "Aún no hay ventas en cobranza. Se registran desde «Separaciones y ventas»."}</div></td></tr>`;
+    fichas(cuerpo);
+    const P = todos().filter(x => x.prom && x.pst !== "cumplida" && x.deuda > 0).sort((a, b) => a.prom.prom.f.localeCompare(b.prom.prom.f));
+    $("#cbPr").innerHTML = P.length ? P.slice(0, 8).map(x => `<li data-k="${E(x.k.id)}"><div><b>${E(x.k.name)}</b><small>${S(x.prom.prom.monto)} · ${x.pst === "incumplida" ? "venció el" : "para el"} ${fecha(x.prom.prom.f)}</small></div><span class="vx-tag ${x.pst === "incumplida" ? "r" : x.prom.prom.f === t ? "a" : "m"}">${x.pst === "incumplida" ? "Incumplida" : x.prom.prom.f === t ? "Hoy" : "Vigente"}</span></li>`).join("") : `<li><small>No hay promesas de pago abiertas.</small></li>`;
+    const G = GES.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 6);
+    $("#cbGs").innerHTML = G.length ? G.map(g => `<li><div><b>${E(g.cli)}</b><small>${E(g.tipo)} · ${E(g.res)}${g.nota ? " · " + E(g.nota) : ""}</small></div><small>${fecha(String(g.d).slice(0, 10))}<br>${E(g.por || "")}</small></li>`).join("") : `<li><small>Aún no hay gestiones registradas.</small></li>`;
+    document.dispatchEvent(new CustomEvent("vv:cobro"));
+  }
+
+  // ---------- acciones ----------
+  const venta = id => COB.find(k => String(k.id) === String(id));
+  const cliente = k => typeof CLIENTS !== "undefined" ? CLIENTS.find(c => (c.phone && k.phone && String(c.phone).replace(/\D/g, "").slice(-9) === String(k.phone).replace(/\D/g, "").slice(-9)) || (c.name && k.name && N(c.name) === N(k.name))) : null;
+  function alCliente(k, txt) { const c = cliente(k); if (!c) return; c.hist = (c.hist || []).concat([{d: new Date().toISOString(), t: txt, tipo: "Cobranza", por: yo() || "Cobranza"}]); if (typeof crmSave === "function") crmSave(); }
+  function mensaje(x) { const n = String(x.k.name || "").split(" ")[0], ub = `${x.k.projName}${x.k.lot ? " (" + x.k.lot + ")" : ""}`;
+    if (x.deuda <= 0 && x.prox) return `Hola ${n}, te saluda el área de cobranza de Vivaldi Inmobiliaria. Te recordamos que tu ${lbl(x.k, x.prox).toLowerCase()} de ${ub} vence el ${fecha(x.prox.d)} por ${S(x.prox.amt)}. Si ya realizaste el pago, envíanos la constancia por aquí. ¡Gracias!`;
+    if (x.mora <= 30) return `Hola ${n}, te saluda el área de cobranza de Vivaldi Inmobiliaria. Tienes ${x.venc.length === 1 ? "una cuota pendiente" : x.venc.length + " cuotas pendientes"} de ${ub} por ${S(x.deuda)}, vencida${x.venc.length === 1 ? "" : "s"} desde el ${fecha(x.venc[0].d)}. ¿Te ayudamos a regularizarla? Si ya pagaste, envíanos la constancia por aquí.`;
+    if (x.mora <= 90) return `Hola ${n}, te escribe el área de cobranza de Vivaldi Inmobiliaria. Tu cuenta de ${ub} tiene ${x.venc.length} cuotas vencidas por ${S(x.deuda)} (${x.mora} días de atraso). Queremos ayudarte a ponerte al día: respóndenos para coordinar la fecha y la forma de pago.`;
+    return `Estimado(a) ${x.k.name}: le escribe el área de cobranza de Vivaldi Inmobiliaria. Su cuenta de ${ub} registra ${x.venc.length} cuotas vencidas por ${S(x.deuda)}, con ${x.mora} días de atraso. Le pedimos comunicarse con nosotros a la brevedad para acordar la regularización según las condiciones de su contrato.`; }
+  function gestion(k, pre) { const x = estado(k);
+    ventana(`<h3>Registrar gestión</h3><p class="vx-sub">${E(k.name)} · deuda vencida ${S(x.deuda)} · ${x.mora} días de atraso</p>
+      <form class="vx-f" id="cbGf"><label>Tipo<select name="tipo">${TIPOS.map(t => `<option${t === (pre || "Llamada") ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Resultado<select name="res">${RES.map(r => `<option>${r}</option>`).join("")}</select></label>
+      <label class="cb-pf">Fecha de la promesa<input name="pf" type="date" min="${hoy()}" value="${sumar(hoy(), 3)}"></label><label class="cb-pf">Monto prometido (S/)<input name="pm" type="number" min="0" step="10" inputmode="decimal" value="${Math.round(x.deuda) || ""}"></label>
+      <label class="full">Detalle<textarea name="nota" maxlength="500" placeholder="Qué se conversó"></textarea></label>
+      <label class="full" style="display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--ink)"><input type="checkbox" name="esc" style="width:20px;height:20px;min-height:0;margin:0"> Escalar a gerencia (crea una tarea)</label></form>
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cancelar</button><button type="button" class="vx-b pri" id="cbGok">Guardar gestión</button></div>`, (dlg, cerrar) => {
+      const f = dlg.querySelector("#cbGf"), ver = () => dlg.querySelectorAll(".cb-pf").forEach(l => l.hidden = f.res.value !== "Promesa de pago");
+      f.res.addEventListener("change", () => { ver(); if (/reprogramar|reconoce/.test(f.res.value)) f.esc.checked = true; }); ver();
+      dlg.querySelector("#cbGok").onclick = () => { const g = {id: uid("g"), cob: k.id, cli: k.name, tipo: f.tipo.value, res: f.res.value, nota: f.nota.value.trim().slice(0, 500), por: yo() || "Cobranza", d: new Date().toISOString()};
+        if (g.res === "Promesa de pago") { if (!f.pf.value || !(+f.pm.value > 0)) { say("Indica la fecha y el monto de la promesa"); return; } g.prom = {f: f.pf.value, monto: +f.pm.value}; }
+        GES.push(g); guardarG(); alCliente(k, `Cobranza: ${g.tipo.toLowerCase()} · ${g.res}${g.prom ? ` (${S(g.prom.monto)} el ${fecha(g.prom.f)})` : ""}`);
+        if (f.esc.checked) tarea(k, x, g); cerrar(); render(); say("Gestión registrada" + (f.esc.checked ? " y enviada a gerencia" : "")); }; }); }
+  function tarea(k, x, g) { const T = leer(TK, []); T.unshift({id: uid("t"), titulo: `Cobranza: ${k.name} (${x.mora} días de atraso)`, desc: `${g.res}. ${g.nota || ""} Deuda vencida ${S(x.deuda)}.`.trim(), resp: "Gerencia", creador: yo() || "Cobranza",
+      prio: x.mora > 60 ? "Alta" : "Media", estado: "Pendiente", vence: sumar(hoy(), 2), area: "cobranza", inc: /reconoce/.test(g.res), vinc: {tipo: "cobranza", ref: k.id, txt: k.name}, subt: [], com: [], hist: [{d: new Date().toISOString(), por: yo() || "Cobranza", t: "Creada desde cobranza"}], creada: hoy()});
+    escribir(TK, T); document.dispatchEvent(new CustomEvent("vivaldi:nube", {detail: TK})); }
+  function pago(k) { const x = estado(k); if (!x.pend.length) return;
+    const P = x.pend.slice().sort((a, b) => a.d.localeCompare(b.d));
+    ventana(`<h3>Registrar pago</h3><p class="vx-sub">${E(k.name)} · marca las cuotas que pagó (las más antiguas primero)</p>
+      <div id="cbCk">${P.slice(0, 24).map((s, i) => `<label class="cb-ck"><input type="checkbox" value="${s.i}"${i < Math.max(1, x.venc.length) ? " checked" : ""}> <span style="flex:1">${E(lbl(k, s))} · vence ${fecha(s.d)}</span><b>${S(s.amt)}</b></label>`).join("")}</div>
+      <form class="vx-f" id="cbPf" style="margin-top:12px"><label>Fecha del pago<input name="f" type="date" max="${hoy()}" value="${hoy()}"></label>
+      <label>Medio<select name="m"><option>Transferencia bancaria</option><option>Depósito en cuenta</option><option>Yape</option><option>Plin</option><option>Efectivo en oficina</option></select></label>
+      <label class="full">N° de operación<input name="op" autocomplete="off" maxlength="40"></label></form><p class="vx-sub" id="cbTot" style="margin-top:10px"></p>
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cancelar</button><button type="button" class="vx-b pri" id="cbPok">Registrar pago</button></div>`, (dlg, cerrar) => {
+      const tot = () => { const s = [...dlg.querySelectorAll("#cbCk input:checked")].reduce((a, c) => a + (+(P.find(q => q.i === +c.value) || {}).amt || 0), 0); dlg.querySelector("#cbTot").textContent = "Total: " + S(s); return s; };
+      dlg.querySelector("#cbCk").addEventListener("change", tot); tot();
+      dlg.querySelector("#cbPok").onclick = () => { const sel = [...dlg.querySelectorAll("#cbCk input:checked")].map(c => +c.value), f = dlg.querySelector("#cbPf"); if (!sel.length) { say("Marca al menos una cuota"); return; }
+        if (!f.f.value || f.f.value > hoy()) { say("Revisa la fecha del pago"); return; }
+        if (f.m.value === "Efectivo en oficina" && !confirm("Pago en efectivo: confirma que se emitió el recibo y que el origen del dinero quedó registrado en la debida diligencia del cliente.")) return;
+        k.paid = k.paid || {}; sel.forEach(i => k.paid[i] = f.f.value); if (typeof cobSave === "function") cobSave(); else escribir("vivaldi-cobranza-v1", COB);
+        GES.push({id: uid("g"), cob: k.id, cli: k.name, tipo: "Pago", res: "Pago registrado", nota: `${sel.length} cuota${sel.length === 1 ? "" : "s"} · ${S(tot())} · ${f.m.value}${f.op.value.trim() ? " · op. " + f.op.value.trim() : ""}`, monto: tot(), medio: f.m.value, op: f.op.value.trim(), por: yo() || "Cobranza", d: new Date().toISOString()});
+        guardarG(); alCliente(k, `Pago registrado: ${S(tot())} (${f.m.value})`); if (typeof renderCob === "function") renderCob(); cerrar(); render(); say(`Pago de ${k.name} registrado`); }; }); }
+  function cuenta(k) { const x = estado(k), t = hoy(), sc = (k.sched || []).slice().sort((a, b) => a.i - b.i), pag = sc.filter(s => (k.paid || {})[s.i]);
+    const filas = sc.map(s => { const p = (k.paid || {})[s.i]; return `<tr><td>${E(lbl(k, s))}</td><td>${fecha(s.d)}</td><td class="num">${S(s.amt)}</td><td>${p ? `<span class="vx-tag v">Pagada ${fecha(p)}</span>` : s.d < t ? `<span class="vx-tag r">Vencida</span>` : `<span class="vx-tag">Por vencer</span>`}</td></tr>`; }).join("");
+    ventana(`<h3>Estado de cuenta</h3><p class="vx-sub">${E(k.name)} · ${E(k.projName)}${k.lot ? " · " + E(k.lot) : ""}${k.pf ? " · " + E(k.pf) : ""}</p>
+      <div class="vx-k" style="margin:0"><div><span>Pagado</span><b>${S(pag.reduce((a, s) => a + (+s.amt || 0), 0))}</b><small>${pag.length} de ${sc.length} pagos</small></div><div class="${x.deuda ? "hot" : "ok"}"><span>Vencido</span><b>${S(x.deuda)}</b><small>${x.mora ? x.mora + " días de atraso" : "al día"}</small></div><div><span>Saldo total</span><b>${S(x.saldo)}</b><small>${x.prox ? "próxima " + fecha(x.prox.d) : "sin cuotas futuras"}</small></div></div>
+      <div style="max-height:300px;overflow:auto;margin-top:10px"><table class="cb-cr"><thead><tr><th>Cuota</th><th>Vence</th><th class="num">Importe</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table></div>
+      ${x.gestiones.length ? `<h4 style="margin:14px 0 6px">Gestiones</h4><ul class="vx-list">${x.gestiones.slice(0, 8).map(g => `<li><div><b>${E(g.res)}</b><small>${E(g.tipo)} · ${E(g.nota || "")}</small></div><small>${fecha(String(g.d).slice(0, 10))}</small></li>`).join("")}</ul>` : ""}
+      <div class="vx-pie"><button type="button" class="vx-b" data-cerrar>Cerrar</button>${k.phone ? `<button type="button" class="vx-b wa" id="cbCw">Enviar por WhatsApp</button>` : ""}<button type="button" class="vx-b pri" id="cbCx">Descargar Excel</button></div>`, dlg => {
+      const w = dlg.querySelector("#cbCw"); if (w) w.onclick = () => wa(`*VIVALDI INMOBILIARIA – Estado de cuenta*\n${k.name}\n${k.projName}${k.lot ? " · " + k.lot : ""}\n\nPagado: ${S(pag.reduce((a, s) => a + (+s.amt || 0), 0))} (${pag.length} de ${sc.length} pagos)\nVencido: ${S(x.deuda)}${x.venc.length ? ` (${x.venc.length} cuota${x.venc.length === 1 ? "" : "s"})` : ""}\nSaldo total: ${S(x.saldo)}${x.prox ? `\nPróxima cuota: ${fecha(x.prox.d)} · ${S(x.prox.amt)}` : ""}\n\nCualquier consulta, responde a este mensaje.`, k.phone);
+      dlg.querySelector("#cbCx").onclick = () => excel([x], `estado-de-cuenta-${N(k.name).replace(/[^a-z0-9]+/g, "-")}-${t}.xlsx`, true); }); }
+  async function excel(lista, nombre, detalle) {
+    if (typeof ExcelJS === "undefined" || typeof xlHead !== "function") { // sin Excel disponible: CSV
+      VX.bajar(nombre.replace(/\.xlsx$/, ".csv"), VX.csv([["Cliente", "Celular", "Proyecto", "Lote", "Asesor", "Deuda vencida", "Cuotas vencidas", "Días de atraso", "Tramo", "Saldo", "Última gestión", "Promesa"]].concat(lista.map(x => [x.k.name, x.k.phone, x.k.projName, x.k.lot, x.k.adv, Math.round(x.deuda), x.venc.length, x.mora, TRAMOS[x.deuda > 0 ? x.tramo : 0][1], Math.round(x.saldo), x.ult ? x.ult.res + " " + fecha(String(x.ult.d).slice(0, 10)) : "", x.prom && x.pst !== "cumplida" ? `${S(x.prom.prom.monto)} ${fecha(x.prom.prom.f)} (${x.pst})` : ""])))); return; }
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(detalle ? "Estado de cuenta" : "Mora");
+    if (detalle) { const x = lista[0], k = x.k; let r = xlHead(wb, ws, 5, "ESTADO DE CUENTA", `${k.name} · ${k.projName}${k.lot ? " · " + k.lot : ""} · al ${fecha(hoy())}`);
+      xlTable(ws, r, [{h: "Cuota", w: 20}, {h: "Vence", w: 13, fmt: XL.date, al: "center"}, {h: "Importe", w: 14, fmt: XL.money}, {h: "Pagada el", w: 14}, {h: "Estado", w: 16}],
+        (k.sched || []).map(s => { const p = (k.paid || {})[s.i], row = [lbl(k, s), new Date(s.d + "T12:00"), +s.amt || 0, p ? fecha(p) : "", p ? "Pagada" : s.d < hoy() ? "Vencida" : "Por vencer"]; if (!p && s.d < hoy()) row.tint = "FFFBE3DF"; return row; }), {total: {label: "TOTAL", sum: [2]}}); }
+    else { let r = xlHead(wb, ws, 10, "CARTERA EN MORA", `Al ${fecha(hoy())} · ${lista.length} clientes`);
+      xlTable(ws, r, [{h: "Cliente", w: 28}, {h: "Celular", w: 13}, {h: "Proyecto", w: 22}, {h: "Lote", w: 12}, {h: "Asesor", w: 18}, {h: "Deuda vencida", w: 15, fmt: XL.money}, {h: "Cuotas vencidas", w: 10, al: "center"}, {h: "Días de atraso", w: 10, al: "center"}, {h: "Tramo", w: 16}, {h: "Última gestión", w: 30}],
+        lista.map(x => { const row = [x.k.name, x.k.phone, x.k.projName, x.k.lot, x.k.adv, x.deuda, x.venc.length, x.mora, TRAMOS[x.tramo][1], x.ult ? `${x.ult.res} (${fecha(String(x.ult.d).slice(0, 10))})` : "Sin gestión"]; if (x.mora > 60) row.tint = "FFFBE3DF"; return row; }), {total: {label: "TOTAL", sum: [5]}, freeze: true}); }
+    await xlSave(wb, nombre); }
+
+  cuerpo.addEventListener("click", e => { const tr = e.target.closest("[data-tr]"); if (tr) { F.tramo = F.tramo === +tr.dataset.tr ? -1 : +tr.dataset.tr; render(); return; }
+    const b = e.target.closest("[data-cb]"), fila = e.target.closest("[data-k]"); if (b && fila) { const k = venta(fila.dataset.k); if (!k) return; const x = estado(k);
+      if (b.dataset.cb === "wa") { wa(mensaje(x), k.phone); GES.push({id: uid("g"), cob: k.id, cli: k.name, tipo: "WhatsApp", res: "Recordatorio enviado", nota: x.deuda ? `Deuda ${S(x.deuda)}` : "Próxima cuota", por: yo() || "Cobranza", d: new Date().toISOString()}); guardarG(); render(); }
+      if (b.dataset.cb === "ges") gestion(k); if (b.dataset.cb === "pago") pago(k); if (b.dataset.cb === "cuenta") cuenta(k); return; }
+    if (fila && e.target.closest("#cbPr")) { const k = venta(fila.dataset.k); if (k) gestion(k, "Llamada"); }
+    if (e.target.closest("#cbX")) excel(prioridad(todos()), `mora-vivaldi-${hoy()}.xlsx`); });
+  cuerpo.addEventListener("input", e => { if (e.target.id === "cbQ") { F.q = e.target.value; clearTimeout(cuerpo._t); cuerpo._t = setTimeout(render, 120); } });
+  cuerpo.addEventListener("change", e => { const t = e.target; if (t.id === "cbP") F.proj = t.value; if (t.id === "cbA") F.adv = t.value; if (t.id === "cbS") F.solo = t.value; if (/^cb[PAS]$/.test(t.id)) render(); });
+
+  // Agenda y alertas: promesas de pago que vencen hoy o ya vencieron
+  const hoyL = document.getElementById("hoyList");
+  if (typeof renderHoy === "function" && hoyL) { const baseH = renderHoy;
+    renderHoy = function () { baseH.apply(this, arguments); const t = hoy(), P = todos().filter(x => x.prom && x.deuda > 0 && (x.pst === "incumplida" || (x.pst === "vigente" && x.prom.prom.f <= t))); if (!P.length) return;
+      if (hoyL.querySelector(".hoy-ok")) hoyL.innerHTML = "";
+      hoyL.insertAdjacentHTML("beforeend", `<h3 class="hoy-g">Promesas de pago (${P.length})</h3>` + P.map(x => `<div class="hoy-it" data-k="pr" data-id="${E(x.k.id)}"><div class="tx"><b>${E(x.k.name)}</b><span>${S(x.prom.prom.monto)} prometido para el ${fecha(x.prom.prom.f)} · deuda ${S(x.deuda)}</span></div><span class="tg ${x.pst === "incumplida" ? "late" : ""}">${x.pst === "incumplida" ? "Incumplida" : "Vence hoy"}</span><div class="crm-acts"><button type="button" data-cbh="ges">Registrar gestión</button><button type="button" data-cbh="pago">Registrar pago</button></div></div>`).join("")); };
+    hoyL.addEventListener("click", e => { const b = e.target.closest("[data-cbh]"); if (!b) return; e.stopPropagation(); const k = venta(b.closest("[data-id]").dataset.id); if (!k) return; b.dataset.cbh === "pago" ? pago(k) : gestion(k); }, true);
+    const baseC = renderCob; renderCob = function () { baseC.apply(this, arguments); try { render(); } catch (e) {} }; }
+
+  const recargar = () => { GES = leer(GK, []); opciones(); render(); if (window.hoyReady && typeof renderHoy === "function") renderHoy(); };
+  document.addEventListener("vivaldi:nube", e => { if (e.detail === GK || e.detail === "vivaldi-cobranza-v1") recargar(); });
+  addEventListener("storage", e => { if (e.key === GK || e.key === "vivaldi-cobranza-v1") recargar(); });
+  document.addEventListener("vivaldi:datos", recargar);
+  ejemplo(); opciones(); render();
+  window.vvCobro = {resumen, prioridad: n => prioridad(todos()).slice(0, n || 10), estado, gestion: id => { const k = venta(id); if (k) gestion(k); }, pago: id => { const k = venta(id); if (k) pago(k); }, cuenta: id => { const k = venta(id); if (k) cuenta(k); }, mensaje: id => { const k = venta(id); return k ? mensaje(estado(k)) : ""; }, render, TRAMOS};
+})();
+</script>
+<!--cobro-end-->

@@ -52,6 +52,7 @@
     const cobranza = [
       {id: "demo-k1", demo: true, at: day(-40), pf: "PF-EJ-0003", sep: "SEP-EJ-0002", adv: ADV, name: "Pedro Salas Rojas", phone: "984666777", projName: P, lot: "Mz A Lt 3", sched: s1, paid: {1: s1[0].d, 2: day(0)}},
       {id: "demo-k2", demo: true, at: day(-60), pf: "PF-EJ-0004", sep: "", adv: ADV, name: "Elena Castillo Paredes", phone: "983888999", projName: PO, lot: "Mz C Lt 12", sched: s2, paid: {}},
+      {id: "demo-k4", demo: true, at: day(-150), pf: "PF-EJ-0005", sep: "", adv: "Carlos Medina", name: "Martín Huerta Salinas", phone: "985222111", projName: P, lot: "Mz B Lt 2", sched: sched(31500, 20, 24, day(-125)), paid: {1: day(-124)}},
       {id: "demo-k3", demo: true, at: day(0), pf: "PF-EJ-0007", sep: "", adv: "Diana Ríos", name: "Raúl Torres Vega", phone: "981666777", projName: PO, lot: "Mz D Lt 3", sched: sched(37900, 20, 36, mon(1, day(0))), paid: {}},
     ];
     const v = (id, name, phone, proj, date, time, st, adv = ADV) => ({id: "demo-" + id, demo: true, name, phone, proj, date: day(date), time, meet: "En el proyecto", people: 2, notes: "Dato de ejemplo", st, adv, at: day(Math.min(date, 0) - 2)});
@@ -89,6 +90,8 @@
   function clear() {
     if (!confirm("¿Quitar los datos de ejemplo? Tus datos reales no se tocan.")) return;
     Object.values(KEYS).forEach(key => put(key, get(key).filter(r => !r.demo)));
+    // lo que crean de ejemplo los demás módulos (gestiones, tareas, descuentos, contenido, banco de palabras, consultas)
+    ["vivaldi-gestiones-v1", "vivaldi-tareas-v1", "vivaldi-descuentos-v1", "vivaldi-postventa-v1", "vivaldi-contenido-v1", "vivaldi-palabras-v1", "vivaldi-consultas-v1"].forEach(key => { const a = get(key); if (Array.isArray(a)) put(key, a.filter(r => !r.demo)); });
     try { localStorage.removeItem("vivaldi-demo"); if (localStorage.getItem("vivaldi-asesor") === ADV) localStorage.removeItem("vivaldi-asesor"); } catch (e) {}
     location.reload();
   }
