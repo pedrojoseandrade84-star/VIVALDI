@@ -4,7 +4,7 @@ const PG = ["-h", "/var/tmp/vvpg", "-p", "5544", "-U", "postgres", "-d", "vv", "
 const USERS = {"ana@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000a", pass: "clave-ana"}, "beto@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000b", pass: "clave-beto"}, "jefa@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000c", pass: "clave-jefa"}, "baja@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000d", pass: "clave-baja"}, "mkt@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000e", pass: "clave-mkt"}, "cobranza@vivaldi.pe": {id: "00000000-0000-0000-0000-00000000000f", pass: "clave-cob"}};
 const SKEY = "service-test-key", KEY = "anon-test-key", TOK = {}, REF = {}, USADO = {}; let DOWN = false, EXPIRE_NEXT = false; const LOG = [];
 const lit = v => { const t = "q" + crypto.randomBytes(4).toString("hex"); return `$${t}$${v}$${t}$`; };
-const MAIL = {}; Object.entries(USERS).forEach(([e, x]) => MAIL[x.id] = e); const OTP = {};
+const MAIL = {}; Object.entries(USERS).forEach(([e, x]) => MAIL[x.id] = e); const OTP = {}; const PASS0 = Object.fromEntries(Object.entries(USERS).map(([e, x]) => [e, x.pass]));
 const uidDe = e => { const h = crypto.createHash("md5").update(e).digest("hex"); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`; };
 function sql(uid, q) {
   const s = uid === "anon" ? `begin; set local role anon; ${q}; commit;` : `begin; set local role authenticated; set local request.jwt.claim.sub = ${lit(uid)}; set local request.jwt.claims = ${lit(JSON.stringify({sub: uid, email: MAIL[uid] || ""}))}; ${q}; commit;`;
@@ -34,6 +34,8 @@ http.createServer((req, res) => {
     const tok = (req.headers.authorization || "").replace("Bearer ", ""); let uid = TOK[tok];
     if (!uid && (!tok || tok === KEY)) uid = "anon"; if (req.headers.apikey === SKEY && tok === SKEY) uid = "service";
     if (EXPIRE_NEXT && uid) { EXPIRE_NEXT = false; delete TOK[tok]; uid = null; }
+    // solo pruebas: devuelve las contraseñas de ejemplo a su valor inicial
+    if (u.pathname === "/__prueba/restablecer" && req.method === "POST") { Object.entries(PASS0).forEach(([e, p]) => { if (USERS[e]) USERS[e].pass = p; }); return send(res, 200, {ok: true}); }
     // como GoTrue: el usuario con sesión cambia su contraseña (mínimo 12 caracteres, como en el servidor interno)
     if (u.pathname === "/auth/v1/user" && req.method === "PUT") { if (!uid || uid === "anon" || uid === "service") return send(res, 401, {msg: "No autorizado"}); const b = JSON.parse(body || "{}");
       if (String(b.password || "").length < 12) return send(res, 422, {msg: "Password should be at least 12 characters."}); const e = MAIL[uid]; if (USERS[e]) USERS[e].pass = b.password; return send(res, 200, {id: uid, email: e}); }

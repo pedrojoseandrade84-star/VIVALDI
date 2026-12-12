@@ -1,8 +1,73 @@
 # Registro de actualizaciones y mejoras de Vivaldi
 
 Inmobiliaria & Constructora Vivaldi S.A.C. · CRM Vivaldi
-Versión 1 · 12 de diciembre de 2026 · Etapas 1 a 3 (auditoría, diagnóstico y propuesta)
-Estado: **pendiente de aprobación. No se ha modificado ningún módulo del CRM.**
+Versión 2 · 12 de diciembre de 2026 · Etapas 1 a 3 (auditoría, diagnóstico y propuesta) y aplicación de las fases 1 a 6
+Estado: **fases 1 a 6 aplicadas con datos de ejemplo, para periodo de prueba interno.** Las tablas 1 y 2 conservan la foto de la auditoría; el estado actualizado de cada punto está en la sección 0. Respaldo previo: marca de Git `respaldo-antes-evolucion-2026-12-12`.
+
+---
+
+## 0. Actualización del 12 de diciembre de 2026: lo que se aplicó
+
+Todo se probó con **datos de ejemplo**. Ningún módulo existente se retiró y la identidad visual y la navegación son las mismas; lo nuevo se agrega como entradas de menú dentro de las áreas que ya existían. Cada fase es un cambio separado en Git y se puede revertir por sí sola.
+
+### Cambios por fase
+
+| Fase | Qué se hizo | Cambio en Git |
+|---|---|---|
+| 1. Integridad y seguridad | Se sincronizan con la base 17 colecciones (antes 6): se suman metas, descuentos, postventa, referidos, contenido, inversión de marketing, firmas, gestiones de cobro, tareas, palabras clave y consultas al asistente. Reglas de bloqueo, liberación y separación de lotes dentro de la base. Traspaso de cartera que cambia el dueño del registro en la base | `5a5c9e6` |
+| Cobranza (nueva área) | Cartera por tramos de mora, gestiones de cobro, promesas de pago, registro de pagos y estado de cuenta. Espacio propio "Cobranza" | `829e1df` |
+| 2. Integración entre módulos | Separación formal (con debida diligencia) desde el plano. Inversión por campaña y piezas de contenido vinculadas a su campaña | `14b5d12` |
+| 3. Tareas y seguimiento | Tareas y subtareas con responsable, fechas, prioridad, estado, comentarios, historial e incidencias; vínculo a cliente, lote, campaña, pieza o meta; vista por área | `5c72c88` |
+| 4. Banco de palabras clave | Administración en Gerencia → Banco de palabras clave: 34 términos base, sinónimos, intención, módulo y respuesta; alta, edición, ocultar; CSV de ida y vuelta; lista de "lo que se preguntó y no se entendió". Lo usan Ctrl+K y el asistente | `fe000cb` |
+| 5. Integraciones | Panel único con estado, última prueba y último error de 8 integraciones; **modo interno** activado por defecto (nada sale a internet). Función de conversiones de Meta (servidor) y plantilla n8n de visitas → Google Calendar | `78fc51b` |
+| 6. Asistente Vivaldi | Asistente dentro de la herramienta, con modos comercial, marketing, atención, gestión y conocimiento según el área de cada persona; resumen del día por área; consulta de stock, lotes, mora, visitas, seguimientos, tareas y descuentos; deriva a una persona cuando no sabe; registro de consultas | `a8df8fc` |
+| Servidor interno | Instalación en un servidor propio de la empresa, sin nube: instalador, HTTPS con certificado interno, cortafuegos que aísla el servidor de internet, usuarios sin auto-registro, respaldo cifrado, verificación y cambio de contraseña | `7e95d59` |
+
+### Estado actualizado de la Tabla 1
+
+| # | Área o módulo | Estado anterior | Estado actual | Observación |
+|---|---|---|---|---|
+| 2 | Buscador | Requiere actualización | Implementada y funcionando | Ctrl+K usa el banco de palabras clave y respeta los permisos de cada área |
+| 4 | Plano → separación | Parcial | Implementada y funcionando | Un solo flujo con número de separación y debida diligencia |
+| 5 | Bloqueo de lotes | Requiere actualización | Implementada y funcionando | La regla está en la base de datos; probada contra PostgreSQL |
+| 6 | Sincronización | Parcial | Implementada y funcionando | 17 colecciones. Requiere el servidor activo |
+| 7 | Descuentos con aprobación | Parcial | Implementada y funcionando | Se sincroniza; la solicitud llega a gerencia en otro equipo |
+| 8 | Traspasar cartera | Requiere revisión | Implementada y funcionando | El dueño del registro cambia en la base |
+| 12 | Marketing – inversión | Parcial | Implementada y funcionando | Inversión por campaña además de por canal |
+| 13 | Contenido audiovisual | Parcial | Implementada y funcionando | Cada pieza se vincula a su campaña y a sus resultados |
+| 14 | Píxeles y medición | Parcial | Requiere revisión o validación | Función de conversiones de Meta escrita, **sin probar** con una cuenta real |
+| 17 | Chatbots especializados | Pendiente | Implementada (motor local) | Cinco modos con alcance, fuentes, límites y escalamiento propios. Responde con los datos de la herramienta; no consulta servicios externos |
+| 19 | Tablero, metas y reportes | Parcial | Implementada y funcionando | Las metas ya se sincronizan |
+| 20 | Tareas y proyectos | Pendiente | Implementada y funcionando | – |
+| 21 | Banco de palabras clave | Pendiente | Implementada y funcionando | – |
+| 22 | Administración de plugins | Parcial | Implementada y funcionando | Panel de integraciones con modo interno |
+| 23 | Hosting | Requiere revisión | Requiere revisión o validación | Se cambia el enfoque a **servidor interno sin nube**. Probado por piezas (base, API, nginx, cortafuegos); la instalación completa se valida en el servidor de la empresa |
+| 24 | Seguridad | Requiere actualización | Parcial | Servidor aislado, TLS 1.3, sin auto-registro, límite de intentos, contraseñas de 12+ caracteres, respaldo cifrado. **Falta** la verificación en dos pasos (MFA) en la pantalla de ingreso |
+| 28 | Postventa, referidos y comisiones | Parcial | Implementada y funcionando | Se sincronizan |
+
+Los puntos que no figuran aquí mantienen el estado de la Tabla 1.
+
+### Estado actualizado de la Tabla 2
+
+| Sugerencia | Estado actual |
+|---|---|
+| S1, S2, S3 | Aplicadas (fase 1) |
+| S4 | Aplicada (fase 3) |
+| S5, S7 | Aplicadas (fase 2) |
+| S6 | Aplicada (fase 4) |
+| S8 | Aplicada (fase 5) |
+| S9 | Función escrita, **sin probar**: requiere cuenta de Meta, píxel y token. Google Ads offline sigue pendiente |
+| S10 | Plantilla n8n escrita y disparador en la base probado; **sin probar** contra Google Calendar |
+| S11, S12, S13 | Aplicadas como modos del Asistente Vivaldi con motor local. El asesor virtual 24/7 para clientes (servidor) sigue sin prueba con tráfico real |
+| S14 a S20 | Sin cambios |
+
+### Lo que falta y quién lo hace
+
+- **Validar la instalación completa** en el servidor interno de la empresa, siguiendo `entregables/servidor-local/LEEME.md`. A cargo de Vivaldi o de su técnico, con este documento.
+- **Verificación en dos pasos (MFA).** El servidor de usuarios la admite, pero la pantalla de ingreso de la herramienta todavía no la pide.
+- **Conversiones de Meta y Google Calendar.** Probar con cuentas reales cuando se salga del modo interno.
+- **Recursos gráficos de la empresa.** Se pidió incorporarlos desde la carpeta de descargas del equipo del usuario, pero ese equipo no ofrece la carpeta a esta sesión. Queda pendiente hasta recibir los archivos.
+- **Revisión legal** de la Ley 29733 antes de cargar datos reales.
 
 ---
 

@@ -25,4 +25,5 @@ const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); if (!c) process
   await p.evaluate(() => { const d = document.querySelector("#nubeDlg"); if (d) d.hidden = true; });
   await entrar("ana@vivaldi.pe", "NuevaClaveAna2027"); ok(/Conectado como Ana/.test(await p.textContent("#nubeMsg")), "entra con la nueva contraseña");
   ok(!errs.length, "sin errores de página " + errs.slice(0, 2).join(" | "));
+  await fetch(M + "/__prueba/restablecer", {method: "POST", headers: {apikey: "anon-test-key"}});
   await b.close(); srv.close(); })();
