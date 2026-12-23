@@ -18,6 +18,8 @@ La instalación del servidor está en `LEEME.md` (pasos 1 a 9). Esta guía empie
 | **Cada registro queda a nombre de su asesor** | Gerencia puede cargar clientes, ventas y visitas de todo el equipo. Cada registro queda a nombre del asesor que figura en la columna «Asesor», si ese nombre coincide con su usuario del CRM. Así cada asesor ve a sus clientes desde el primer día. |
 | **Carga de la cartera de cobranza** | En Administración → Conectar datos se puede subir la cartera de quienes ya compraron, desde Excel o CSV: cronograma de cuotas, cuotas pagadas y pendientes. El CRM la convierte en ventas de «Cartera y mora». Además, registra al comprador como «Vendido» y marca su lote como vendido. |
 | **Plantillas** | En la misma pantalla se descargan las plantillas de clientes, lotes y cartera, con las columnas que el CRM reconoce. |
+| **Precios compartidos** | Los precios y el tipo de cambio de «Precios y datos» los fija gerencia y llegan a todas las computadoras. Así todas las proformas salen con el mismo precio. Un asesor no puede cambiarlos en la base. |
+| **Ingreso y cierre de sesión** | Abierto desde el servidor, el CRM pide el usuario de cada persona. Al cerrar sesión, primero sube los cambios y luego quita los datos de esa computadora. Si no puede subirlos, no cierra la sesión. |
 | **Revisar que todo coincida** | Un botón revisa la base y lista lo que no coincide: asesores que no existen, lotes repetidos, ventas sin cronograma, datos de ejemplo y nombres de proyecto mal escritos. `verificar.sh` hace la misma revisión cada semana. |
 
 ---
@@ -50,7 +52,8 @@ El CRM reconoce los nombres cortos y los pasa al nombre oficial. Por ejemplo, «
 - La Portada del Sol
 - Lirios del Mar de Asia
 - La Esmeralda de Cerro Azul
-- Diamante de Asia
+
+Diamante de Asia todavía no tiene precio ni área confirmados en el CRM. Si se va a vender durante la prueba, primero se confirman esos datos para agregarlo.
 
 ### Formato de la cartera
 

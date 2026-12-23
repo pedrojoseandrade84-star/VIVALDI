@@ -40,6 +40,8 @@ if [ ! -f $SB/.env ]; then
   python3 "$AQUI/generar-claves.py" $SB/.env "https://$NOMBRE"
 fi
 install -m 644 "$AQUI/docker-compose.vivaldi.yml" $SB/docker-compose.vivaldi.yml
+# así cualquier «docker compose» que se ejecute en $SB usa también la configuración de Vivaldi (puertos solo locales, funciones)
+grep -q '^COMPOSE_FILE=' $SB/.env || printf '\nCOMPOSE_FILE=docker-compose.yml:docker-compose.vivaldi.yml\n' >> $SB/.env
 for f in "$REPO"/entregables/base-de-datos/funciones/*/; do cp -r "$f" $SB/volumes/functions/; done
 cd $SB
 docker compose -f docker-compose.yml -f docker-compose.vivaldi.yml config -q || { echo "La versión descargada de Supabase cambió: revisar docker-compose.vivaldi.yml"; exit 1; }
@@ -83,7 +85,7 @@ if [ -s /root/.ssh/authorized_keys ] || ls /home/*/.ssh/authorized_keys >/dev/nu
 else echo "AVISO: no hay llave SSH del administrador; SSH sigue aceptando contraseña. Agregar la llave y volver a ejecutar."; fi
 printf '[sshd]\nenabled = true\nmaxretry = 4\nbantime = 1h\n' > /etc/fail2ban/jail.d/vivaldi.conf; systemctl restart fail2ban
 chmod 600 $SB/.env; chmod 750 $B
-install -m 700 "$AQUI/cortafuegos.sh" "$AQUI/respaldo-local.sh" "$AQUI/verificar.sh" $B/
+install -m 700 "$AQUI/cortafuegos.sh" "$AQUI/respaldo-local.sh" "$AQUI/verificar.sh" "$AQUI/actualizar.sh" $B/
 install -m 600 "$REPO/entregables/servidor/auditoria-seguridad.sql" $B/
 cat > /etc/systemd/system/vivaldi-cortafuegos.service <<EOF
 [Unit]

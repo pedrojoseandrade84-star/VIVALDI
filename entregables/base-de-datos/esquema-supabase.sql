@@ -1299,3 +1299,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.verificar_datos() from public, anon;
 grant execute on function public.verificar_datos() to authenticated;
+
+-- ============ Precios compartidos ============
+-- «Precios y datos» (precios por proyecto y tipo de cambio) viaja a la base como colección del equipo; solo gerencia la cambia.
+alter table public.registros drop constraint if exists registros_coleccion_check;
+alter table public.registros add constraint registros_coleccion_check check (coleccion in (
+  'clientes', 'proformas', 'separaciones', 'cobranza', 'visitas', 'lotes',
+  'metas', 'descuentos', 'postventa', 'referidos', 'contenido', 'marketing', 'firmas',
+  'tareas', 'palabras', 'gestiones', 'consultas', 'precios'));
+create or replace function public.coleccion_compartida(c text) returns boolean
+language sql immutable set search_path = public as $$
+  select c in ('lotes', 'metas', 'referidos', 'contenido', 'marketing', 'tareas', 'palabras', 'precios');
+$$;
+drop policy if exists "precios solo gerencia crea" on public.registros;
+create policy "precios solo gerencia crea" on public.registros as restrictive
+  for insert with check (coleccion <> 'precios' or public.es_jefatura());
+drop policy if exists "precios solo gerencia cambia" on public.registros;
+create policy "precios solo gerencia cambia" on public.registros as restrictive
+  for update using (coleccion <> 'precios' or public.es_jefatura());

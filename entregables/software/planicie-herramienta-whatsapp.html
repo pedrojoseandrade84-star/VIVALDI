@@ -5923,7 +5923,11 @@ section[id]{scroll-margin-top:76px}
     palabras:     lista("vivaldi-palabras-v1", 1),
     gestiones:    lista("vivaldi-gestiones-v1"),
     consultas:    lista("vivaldi-consultas-v1"),
+    // precios y tipo de cambio de «Precios y datos»: los fija gerencia y todo el equipo cotiza con los mismos
+    precios:      objeto("vivaldi-planicie-datos-v1", 1),
   };
+  // solo gerencia cambia los precios; en los demás equipos manda lo que dice la base
+  const soloLectura = n => n === "precios" && !(ses && ses.rol === "jefatura");
   // compartidas: un solo registro para todo el equipo (no uno por persona)
   const compartida = n => n === "lotes" || !!(COLS[n] && COLS[n].shared);
   // estado: por cada registro conocido, su id en el servidor y la huella del contenido ya sincronizado
@@ -5949,14 +5953,16 @@ section[id]{scroll-margin-top:76px}
     const p = await api(`/rest/v1/perfiles?id=eq.${ses.user.id}&select=*`, {method: "GET"});
     if (!p || !p.length || p[0].activo === false) { ses = null; throw new Error("Tu usuario no está habilitado. Pide acceso a la jefatura."); }
     ses.nombre = p[0].nombre; ses.rol = p[0].rol; ses.codigo = p[0].codigo || ""; ses.celular = p[0].celular || "";   // enlace personal del asesor
-    if (ST.user && ST.user !== ses.user.id) {
+    const cambio = !!(ST.user && ST.user !== ses.user.id);
+    if (cambio) {
       // equipo compartido: los datos del usuario anterior ya están en la base; se quitan de este equipo para no mezclarlos
       if (!confirm(`Este equipo tiene los datos de ${ST.nombre || "otro usuario"}. Para entrar como ${ses.nombre} se quitarán de este equipo (siguen guardados en la base de datos). ¿Continuar?`)) { ses = null; throw new Error("Ingreso cancelado."); }
       quiet(() => Object.values(COLS).forEach(C => { C.set([]); if (!C.local) L.set(C.ls, "[]"); })); rerender();
       ST = {rows: {}, since: "1970-01-01T00:00:00Z"};
     }
     L.set("nube-sesion", JSON.stringify(ses)); ST.user = ses.user.id; ST.nombre = ses.nombre; saveST();
-    try { if (!localStorage.getItem("vivaldi-asesor") && ses.rol === "asesor") localStorage.setItem("vivaldi-asesor", ses.nombre); } catch (e) {}
+    // el nombre con el que se firman proformas y separaciones es siempre el del usuario que entró (no el del anterior en un equipo compartido)
+    try { if (ses.rol === "asesor") localStorage.setItem("vivaldi-asesor", ses.nombre); else if (cambio) localStorage.removeItem("vivaldi-asesor"); } catch (e) {}
   }
   // una sola renovación a la vez: si varios pedidos vencen juntos, todos esperan la misma (el token de renovación se usa una vez)
   let renovando = null;
@@ -6016,7 +6022,7 @@ section[id]{scroll-margin-top:76px}
           if (!mk) { if (row.eliminado) { if (row.actualizado > ST.since) ST.since = row.actualizado; continue; } mk = row.coleccion + "|" + C.key(row.contenido || {}); }
           const key = mk.slice(mk.indexOf("|") + 1), known = ST.rows[mk], arr = C.get().slice(), idx = arr.findIndex(x => C.key(x) === key);
           if (known && !row.eliminado && known.h === hash(row.contenido)) { if (row.actualizado > ST.since) ST.since = row.actualizado; continue; }   // nada nuevo (o borrado aquí, pendiente de subir)
-          const localDirty = idx >= 0 && known && hash(arr[idx]) !== known.h;
+          const localDirty = idx >= 0 && known && hash(arr[idx]) !== known.h && !soloLectura(row.coleccion);
           if (localDirty) { /* el cambio hecho en este equipo es más reciente: se sube a continuación */ }
           else if (row.eliminado) { if (idx >= 0) { arr.splice(idx, 1); C.set(arr); changed.add(row.coleccion); } delete ST.rows[mk]; }
           else if (idx >= 0 && hash(arr[idx]) === hash(row.contenido)) ST.rows[mk] = {id: row.id, h: hash(row.contenido)};
@@ -6029,7 +6035,7 @@ section[id]{scroll-margin-top:76px}
       saveST();
       // 2) subir lo que cambió en este equipo
       const up = [];
-      for (const [name, C] of Object.entries(COLS)) {
+      for (const [name, C] of Object.entries(COLS)) { if (soloLectura(name)) continue;
         const arr = C.get() || [], seen = new Set();
         for (const r of arr) { if (r && (r.demo || (r.v && r.v.demo))) continue; const k = C.key(r); if (!k || k === "|") continue; const mk = name + "|" + k; seen.add(mk); const h = hash(r), kn = ST.rows[mk];
           if (!kn || kn.h !== h) up.push({mk, h, body: {id: kn ? kn.id : `${name}:${compartida(name) ? "" : ses.user.id + ":"}${k}`, coleccion: name, contenido: r, eliminado: false}}); }
@@ -6106,11 +6112,21 @@ section[id]{scroll-margin-top:76px}
     msg("Entrando…"); try { await login(m, p); $q("#nubePass").value = ""; view(); await sync(); } catch (e) { msg(/invalid|credentials/i.test(e.message) ? "Correo o contraseña incorrectos." : e.message); status("err", "Sin conectar"); }
   });
   $q("#nubeSync").addEventListener("click", () => sync());
-  $q("#nubeOut").addEventListener("click", async () => { if (!confirm("¿Cerrar sesión en este equipo? Antes se suben los cambios pendientes.")) return; await sync(); ses = null; L.del("nube-sesion"); view(); status("", "Sin conectar"); msg("Sesión cerrada."); });
+  // en la empresa (servidor interno), al cerrar sesión no quedan datos en el equipo: primero se sube todo y luego se borra la copia local
+  const empresa = () => !!(window.VV_BASE && window.VV_BASE.url);
+  $q("#nubeOut").addEventListener("click", async () => {
+    if (!confirm(empresa() ? "¿Cerrar sesión? Se suben los cambios pendientes y se quitan tus datos de este equipo (siguen guardados en la base)." : "¿Cerrar sesión en este equipo? Antes se suben los cambios pendientes.")) return;
+    const antes = L.get("nube-ultima") || ""; await sync(); const subido = (L.get("nube-ultima") || "") > antes;
+    if (empresa() && !subido) { msg("No se pudieron subir tus cambios (revisa la conexión con el servidor). La sesión sigue abierta para no perder nada; inténtalo de nuevo."); return; }
+    if (empresa()) { quiet(() => Object.values(COLS).forEach(C => { C.set([]); if (!C.local) L.set(C.ls, "[]"); })); ST = {rows: {}, since: "1970-01-01T00:00:00Z"}; saveST();
+      ["vivaldi-asesor", "vivaldi-asesor-cel", "vivaldi-conexiones-v1"].forEach(L.del); rerender(); }
+    ses = null; L.del("nube-sesion"); view(); status("", "Sin conectar"); msg(empresa() ? "Sesión cerrada. Tus datos se quitaron de este equipo y siguen guardados en la base." : "Sesión cerrada."); });
   // traspaso de cartera: la jefatura cambia en la base el dueño de los clientes, para que el nuevo asesor los reciba en su equipo
   async function traspasar(ids, asesor) { if (!ses || !ids || !ids.length) return null; await sync(); return api("/rest/v1/rpc/traspasar_clientes", {method: "POST", body: JSON.stringify({p_ids: ids.map(String), p_asesor: asesor})}); }
   window.vivaldiNube = {sync, traspasar, api: (p, o) => api(p, o), get sesion() { return ses; }, get estado() { return ST; }, colecciones: Object.keys(COLS)};
-  if (ses) setTimeout(sync, 800); else status("", "Sin conectar");
+  if (ses) setTimeout(sync, 800); else { status("", "Sin conectar");
+    // en la empresa se trabaja siempre con la sesión de cada persona: al abrir sin sesión se pide el ingreso
+    if (empresa()) setTimeout(() => { if (!ses && dlg.hidden) { view(); msg("Ingresa con tu usuario para trabajar con los datos de Vivaldi."); dlg.hidden = false; try { $q("#nubeMail").focus(); } catch (e) {} } }, 600); }
 })();
 </script>
 <!--growth-sync-end-->
@@ -8338,6 +8354,11 @@ Prefer: return=minimal</pre><h3 style="margin-top:14px">Cuerpo (JSON)</h3><pre>$
   function seccion(id, eyebrow, titulo, lead, despuesDe) { let s = document.getElementById(id); if (s) return s; s = document.createElement("section"); s.id = id; s.setAttribute("aria-labelledby", id + "T");
     s.innerHTML = `<div class="sec-head"><div class="eyebrow">${E(eyebrow)}</div><h2 id="${id}T">${E(titulo)}</h2><p class="lead">${E(lead)}</p></div><div class="vx-cuerpo"></div>`;
     const ref = (despuesDe || []).map(x => document.getElementById(x)).find(Boolean); if (ref) ref.after(s); else (document.querySelector("main") || document.body).appendChild(s); return s; }
+  // precios compartidos: cuando la base trae los precios que fijó gerencia, la proforma y los análisis se recalculan
+  document.addEventListener("vivaldi:nube", e => { if (e.detail !== "vivaldi-planicie-datos-v1" || typeof STATE === "undefined") return;
+    try { const j = JSON.parse(localStorage.getItem("vivaldi-planicie-datos-v1") || "{}"); STATE = j && Array.isArray(j.data) && j.data.length ? Object.assign(clone(DEFAULTS), j) : clone(DEFAULTS); if (typeof window.refresh === "function") window.refresh(); } catch (x) {} });
+  if (window.VV_BASE && window.VV_BASE.url) { const ld = document.querySelector("#datos .lead");
+    if (ld) ld.innerHTML = "Cambia precios, tipo de cambio o agrega competidores. Todo el análisis (gráficos, tabla, objeciones y proforma) se recalcula al instante. <b>Los cambios que hace gerencia se comparten con todo el equipo</b> a través del servidor de Vivaldi."; }
   window.VX = {E, N, hoy, sumar, dias, fecha, S, uid, leer, escribir, say, yo, area, esJefe, demo, asesores, ir, wa, ventana, csv, leerCsv, bajar, fichas, seccion};
 })();
 </script>

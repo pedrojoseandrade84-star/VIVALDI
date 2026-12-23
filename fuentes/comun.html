@@ -92,6 +92,11 @@
   function seccion(id, eyebrow, titulo, lead, despuesDe) { let s = document.getElementById(id); if (s) return s; s = document.createElement("section"); s.id = id; s.setAttribute("aria-labelledby", id + "T");
     s.innerHTML = `<div class="sec-head"><div class="eyebrow">${E(eyebrow)}</div><h2 id="${id}T">${E(titulo)}</h2><p class="lead">${E(lead)}</p></div><div class="vx-cuerpo"></div>`;
     const ref = (despuesDe || []).map(x => document.getElementById(x)).find(Boolean); if (ref) ref.after(s); else (document.querySelector("main") || document.body).appendChild(s); return s; }
+  // precios compartidos: cuando la base trae los precios que fijó gerencia, la proforma y los análisis se recalculan
+  document.addEventListener("vivaldi:nube", e => { if (e.detail !== "vivaldi-planicie-datos-v1" || typeof STATE === "undefined") return;
+    try { const j = JSON.parse(localStorage.getItem("vivaldi-planicie-datos-v1") || "{}"); STATE = j && Array.isArray(j.data) && j.data.length ? Object.assign(clone(DEFAULTS), j) : clone(DEFAULTS); if (typeof window.refresh === "function") window.refresh(); } catch (x) {} });
+  if (window.VV_BASE && window.VV_BASE.url) { const ld = document.querySelector("#datos .lead");
+    if (ld) ld.innerHTML = "Cambia precios, tipo de cambio o agrega competidores. Todo el análisis (gráficos, tabla, objeciones y proforma) se recalcula al instante. <b>Los cambios que hace gerencia se comparten con todo el equipo</b> a través del servidor de Vivaldi."; }
   window.VX = {E, N, hoy, sumar, dias, fecha, S, uid, leer, escribir, say, yo, area, esJefe, demo, asesores, ir, wa, ventana, csv, leerCsv, bajar, fichas, seccion};
 })();
 </script>

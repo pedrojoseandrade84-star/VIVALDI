@@ -2,6 +2,8 @@
 
 Diseño y desarrollo: Pedrojose Andrade Paredes.
 
+> **¿Por dónde empezar?** La guía paso a paso del periodo de prueba, de principio a fin y con lo que hace cada persona, está en `GUIA-COMPLETA-periodo-de-prueba.md`. Este archivo es el detalle técnico del servidor.
+
 ## Qué se logra
 
 El CRM funciona como Evolta: cada persona abre una dirección en su navegador, entra con su correo y su contraseña y trabaja. La diferencia es dónde quedan los datos:
@@ -84,6 +86,7 @@ En el router o el DNS de la oficina, haz que `crm.vivaldi.local` apunte a `192.1
 
 3. Las contraseñas iniciales quedan en `/root/vivaldi-claves-iniciales.txt`. Entrégalas **en persona** y borra el archivo: `sudo shred -u /root/vivaldi-claves-iniciales.txt`.
 4. Cada persona, al entrar por primera vez, va al botón de la base de datos (abajo a la izquierda) → **Cambiar mi contraseña**.
+5. Durante el mes: `--lista` muestra los usuarios, `--nueva-clave CORREO` da una contraseña nueva a quien la olvidó (no hay correo en modo aislado), y `--desactivar` o `--activar` quitan o devuelven el acceso.
 
 ### 6. Equipos de la oficina
 
@@ -107,7 +110,7 @@ En el router o el DNS de la oficina, haz que `crm.vivaldi.local` apunte a `192.1
 
 - Usa una VPN WireGuard en el router o en el servidor (puerto UDP 51820), con un perfil por persona.
 - Sin VPN no se entra.
-- Si alguien deja la empresa, se borra su perfil de VPN y su usuario se marca como inactivo. Esto se hace en el panel de Supabase: tabla `perfiles`, campo `activo` en falso.
+- Si alguien deja la empresa, se borra su perfil de VPN y se desactiva su usuario: `sudo python3 crear-usuarios.py --desactivar correo@vivaldi.local`. Antes, gerencia traspasa sus clientes desde el CRM (Clientes → Traspasar cartera).
 
 ### 9. Verificar cada semana
 
@@ -175,7 +178,7 @@ sudo bash /srv/vivaldi/cortafuegos.sh aislar            # vuelve a cerrar
 sudo bash /srv/vivaldi/verificar.sh crm.vivaldi.local
 ```
 
-Para actualizar la herramienta, copia la nueva `planicie-herramienta-final.html` en `/srv/vivaldi/crm/`. Los datos no se tocan.
+Para aplicar una versión nueva del CRM (herramienta, funciones y cambios de la base), copia la carpeta del proyecto actualizada y ejecuta `sudo bash entregables/servidor-local/actualizar.sh crm.vivaldi.local`. Hace un respaldo antes, no borra datos y termina con `verificar.sh`.
 
 Para entrar al panel de Supabase (solo el administrador), abre un túnel desde su equipo:
 
