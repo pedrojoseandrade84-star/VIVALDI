@@ -27,6 +27,7 @@ ok "la administración de usuarios no se publica" "[ \"\$($C -o /dev/null -w '%{
 ok "sin sesión no se lee ningún dato" "[ \"\$($C $U/rest/v1/registros?select=id -H \"apikey: $ANON\" -H \"Authorization: Bearer $ANON\")\" = '[]' ]"
 ok "contraseña incorrecta rechazada" "[ \"\$($C -o /dev/null -w '%{http_code}' -X POST \"$U/auth/v1/token?grant_type=password\" -H \"apikey: $ANON\" -H 'Content-Type: application/json' -d '{\"email\":\"nadie@vivaldi.local\",\"password\":\"ClaveIncorrecta123\"}')\" = 400 ]"
 ok "auditoría de la base: 0 problemas" "[ \"\$(cd $SB && docker compose exec -T db psql -U postgres -tA < /srv/vivaldi/auditoria-seguridad.sql | grep -c .)\" = 0 ]"
+ok "datos: 0 puntos graves por corregir (Conectar datos → Revisar que todo coincida)" "[ \"\$(cd $SB && docker compose exec -T db psql -U postgres -tA -c 'select count(*) from public.verificar_datos() where grave and n > 0')\" = 0 ]"
 ok "claves del servidor protegidas (.env 600)" "[ \"\$(stat -c %a $SB/.env)\" = 600 ]"
 ok "la clave de la autoridad ya no está en el servidor" "[ ! -f /etc/vivaldi/tls/autoridad.key ]"
 

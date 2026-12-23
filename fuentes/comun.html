@@ -63,7 +63,7 @@
   const yo = () => (window.VV_ESP && VV_ESP.yo && VV_ESP.yo()) || "";
   const area = () => (window.VV_ESP && VV_ESP.actual && VV_ESP.actual()) || "gerencia";
   const esJefe = () => area() === "gerencia";
-  const demo = () => { try { return localStorage.getItem("vivaldi-demo") === "1" || (typeof CLIENTS !== "undefined" && CLIENTS.some(c => c.demo)); } catch (e) { return false; } };
+  const demo = () => { if (window.VV_BASE && (window.VV_BASE.empresa || window.VV_BASE.url)) return false; try { return localStorage.getItem("vivaldi-demo") === "1" || (typeof CLIENTS !== "undefined" && CLIENTS.some(c => c.demo)); } catch (e) { return false; } };
   const asesores = () => [...new Set((typeof CLIENTS !== "undefined" ? CLIENTS : []).map(c => c.adv).filter(Boolean))].sort();
   const ir = id => { if (window.VV_ESP && VV_ESP.ver(id)) return true; const el = document.getElementById(id); if (el) el.scrollIntoView({behavior: "smooth"}); return !!el; };
   const wa = (txt, tel) => { if (typeof sendWa === "function") return sendWa(txt, tel); window.open("https://wa.me/51" + String(tel || "").replace(/\D/g, "").slice(-9) + "?text=" + encodeURIComponent(txt), "_blank", "noopener"); };

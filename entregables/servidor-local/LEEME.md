@@ -75,7 +75,7 @@ En el router o el DNS de la oficina, haz que `crm.vivaldi.local` apunte a `192.1
 
 ### 5. Usuarios
 
-1. Copia `usuarios-ejemplo.csv` y pon los correos, nombres y roles reales. Roles: `jefatura`, `asesor`, `cobranza`, `marketing`.
+1. Copia `usuarios-ejemplo.csv` y pon los correos, nombres y roles reales. Roles: `jefatura`, `asesor`, `cobranza`, `marketing`. El nombre de cada asesor debe ser el mismo que figura en la columna «Asesor» de los Excel de clientes y cartera: así cada uno ve a sus clientes (ver `periodo-de-prueba-datos-reales.md`).
 2. Ejecuta:
 
    ```bash
@@ -123,7 +123,12 @@ Cada línea dice OK o FALLA. Revisa:
 - que sin sesión no se lea nada;
 - la auditoría de la base;
 - los permisos de las claves;
-- el respaldo de las últimas 26 horas.
+- el respaldo de las últimas 26 horas;
+- que los datos coincidan: 0 puntos graves en la revisión de datos (asesores inexistentes, lotes repetidos, ventas sin cronograma, datos de ejemplo, proyectos mal escritos).
+
+### 9-bis. Cargar los datos reales
+
+Antes de que entre el equipo, sigue `periodo-de-prueba-datos-reales.md`. Ahí está el orden: usuarios, proyectos, lotes, clientes, cartera de cobranza y la revisión final. También las plantillas y la rutina del mes. Abierto desde este servidor, el CRM trabaja en modo empresa: no ofrece datos de ejemplo y borra de cada equipo los que hubieran quedado de una demostración.
 
 ### 10. Vivaldito con modelo de lenguaje (opcional)
 
@@ -184,7 +189,7 @@ Luego abre `http://localhost:8000` con el usuario `administrador` y la contrase�
 
 | Semana | Quiénes | Qué se mide |
 |---|---|---|
-| 1 | Gerencia, 2 asesores y cobranza | Que todos entren, cambien su contraseña y registren lo de su día. Verificación diaria. |
+| 1 | Gerencia, 2 asesores y cobranza | Carga de los datos reales y revisión sin puntos rojos. Que todos entren, cambien su contraseña y registren lo de su día. Verificación diaria. |
 | 2 | Todo ventas | Leads, proformas, separaciones desde el plano y tareas. Tiempo para registrar un cliente. |
 | 3 | Más marketing | Campañas, contenido y banco de palabras. Consultas que Vivaldito no entendió, para agregarlas al banco. Si gerencia lo aprobó, Vivaldito con modelo de lenguaje para un grupo pequeño. |
 | 4 | Todos | Simulacro de restauración del respaldo y de corte de luz. Decidir si pasa a producción. |

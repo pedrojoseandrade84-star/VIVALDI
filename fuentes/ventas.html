@@ -208,7 +208,7 @@
   // ---------- en el inicio de cada rol: lo pendiente ----------
   function renderIni() { const ini = document.getElementById("inicio"); if (!ini) return; let box = ini.querySelector("#vtIni");
     // CRM vacío y sin conexión a la nube: un botón para mostrarlo con datos de ejemplo (en una reunión)
-    let dm = ini.querySelector("#vtDemo"); const vacio = !CLIENTS.length && window.vivaldiDemo && !(window.vivaldiNube && window.vivaldiNube.sesion);
+    let dm = ini.querySelector("#vtDemo"); const vacio = !CLIENTS.length && window.vivaldiDemo && !window.vivaldiDemo.empresa && !(window.vivaldiNube && window.vivaldiNube.sesion);
     if (vacio && !dm) { dm = document.createElement("div"); dm.id = "vtDemo"; dm.className = "cx-card"; dm.style.cssText = "margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-color:var(--sea)";
       dm.innerHTML = `<p style="margin:0;flex:1 1 260px"><b>El CRM está vacío.</b> Para mostrarlo, cárgalo con clientes, lotes, separaciones y cobranzas de ejemplo (se quitan con un clic).</p><button type="button" class="cx-b pri" id="vtDemoB">Ver con datos de ejemplo</button>`;
       const h = ini.querySelector(".sec-head"); h ? h.after(dm) : ini.prepend(dm); dm.querySelector("#vtDemoB").onclick = () => window.vivaldiDemo.load(); }

@@ -16,6 +16,17 @@
   const mon = (n, base) => { const x = new Date(base + "T12:00"); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); };
   const active = () => { try { return localStorage.getItem("vivaldi-demo") === "1"; } catch (e) { return false; } };
   const ADV = "Rosa Quispe", P = "La Planicie de Asia", T = "Las Terrazas de Cerro Azul", L = "Lirios del Mar de Asia", PO = "La Portada del Sol";
+  const OTRAS = ["vivaldi-gestiones-v1", "vivaldi-tareas-v1", "vivaldi-descuentos-v1", "vivaldi-postventa-v1", "vivaldi-contenido-v1", "vivaldi-palabras-v1", "vivaldi-consultas-v1"];
+  const hayDemo = () => Object.values(KEYS).concat(OTRAS).some(key => { const a = get(key); return Array.isArray(a) && a.some(r => r && r.demo); });
+  function purgar() { Object.values(KEYS).concat(OTRAS).forEach(key => { const a = get(key); if (Array.isArray(a) && a.some(r => r && r.demo)) put(key, a.filter(r => !(r && r.demo))); });
+    try { localStorage.removeItem("vivaldi-demo"); if (localStorage.getItem("vivaldi-asesor") === ADV) localStorage.removeItem("vivaldi-asesor"); } catch (e) {} }
+  // Modo empresa: abierta desde el servidor interno de Vivaldi, la herramienta trabaja solo con datos reales.
+  // No ofrece datos de ejemplo y borra de este equipo los que hubieran quedado de una demostración (en la base nunca se guardan).
+  if (window.VV_BASE && (window.VV_BASE.empresa || window.VV_BASE.url)) {
+    const habia = active() || hayDemo(); purgar();
+    window.vivaldiDemo = {load: () => {}, clear: () => {}, data: () => ({}), empresa: true};
+    if (habia) location.reload();
+    return; }
   function data() {
     const c = (id, name, phone, proj, stage, next, src, created, extra = {}) => Object.assign({id: "demo-" + id, demo: true, created: day(created), stageAt: day(Math.min(0, created + 2)), ts: Date.now() + created * 864e5, name, phone, proj, stage, next: next === null ? "" : day(next), budget: 0, notes: "Dato de ejemplo", src, camp: {Facebook: "preventa-noviembre", Instagram: "recorrido-3d", Google: "busqueda-lotes-asia", TikTok: "video-avance-obra"}[src] || "", adv: ADV}, extra);
     const clientes = [
@@ -90,10 +101,7 @@
   }
   function clear() {
     if (!confirm("¿Quitar los datos de ejemplo? Tus datos reales no se tocan.")) return;
-    Object.values(KEYS).forEach(key => put(key, get(key).filter(r => !r.demo)));
-    // lo que crean de ejemplo los demás módulos (gestiones, tareas, descuentos, contenido, banco de palabras, consultas)
-    ["vivaldi-gestiones-v1", "vivaldi-tareas-v1", "vivaldi-descuentos-v1", "vivaldi-postventa-v1", "vivaldi-contenido-v1", "vivaldi-palabras-v1", "vivaldi-consultas-v1"].forEach(key => { const a = get(key); if (Array.isArray(a)) put(key, a.filter(r => !r.demo)); });
-    try { localStorage.removeItem("vivaldi-demo"); if (localStorage.getItem("vivaldi-asesor") === ADV) localStorage.removeItem("vivaldi-asesor"); } catch (e) {}
+    purgar();   // también lo que crean de ejemplo los demás módulos (gestiones, tareas, descuentos, contenido, banco de palabras, consultas)
     location.reload();
   }
   const note = document.querySelector(".mode[role=note]");

@@ -61,6 +61,7 @@ Los puntos que no figuran aquí mantienen el estado de la Tabla 1.
 | S10 | Plantilla n8n escrita y disparador en la base probado; **sin probar** contra Google Calendar |
 | S11, S12, S13 | Aplicadas como modos de Vivaldito (motor local y, opcional, modelo de lenguaje en el servidor). El asesor virtual 24/7 para clientes (servidor) sigue sin prueba con tráfico real |
 | S14 a S20 | Sin cambios |
+| Datos reales | **Modo empresa:** desde el servidor interno la herramienta no ofrece datos de ejemplo y borra de cada equipo los que quedaron de una demostración. Cuando gerencia carga registros, cada uno queda a nombre del asesor que figura en la columna «Asesor». Nueva **carga de la cartera de cobranza** desde Excel o CSV: cronograma, cuotas pagadas y pendientes, comprador «Vendido» y lote vendido; se puede deshacer y no duplica. Plantillas de clientes, lotes y cartera. **Revisar que todo coincida**: en la base para gerencia y en `verificar.sh` cada semana. Guía `servidor-local/periodo-de-prueba-datos-reales.md` | ver Git |
 
 ### Lo que falta y quién lo hace
 
@@ -69,6 +70,7 @@ Los puntos que no figuran aquí mantienen el estado de la Tabla 1.
 - **Conversiones de Meta y Google Calendar.** Probar con cuentas reales cuando se salga del modo interno.
 - **Recursos gráficos de la empresa.** Se pidió incorporarlos desde la carpeta de descargas del equipo del usuario, pero ese equipo no ofrece la carpeta a esta sesión. Queda pendiente hasta recibir los archivos.
 - **Revisión legal** de la Ley 29733 antes de cargar datos reales.
+- **Reunir y cargar los datos reales** (usuarios, lotes, clientes y cartera) con las plantillas de Conectar datos, en el orden de `servidor-local/periodo-de-prueba-datos-reales.md`. A cargo de gerencia, ventas y cobranza de Vivaldi.
 
 ---
 

@@ -168,3 +168,99 @@ begin
 end $$;
 revoke execute on function public.vivaldito_contar(integer) from public, anon;
 grant execute on function public.vivaldito_contar(integer) to authenticated;
+
+-- ============ Datos reales (periodo de prueba) ============
+-- 1. Al importar (Excel, CSV o cartera), gerencia carga registros a nombre de cada asesor: si el campo «adv» coincide con el
+--    nombre o el código de un usuario activo, el registro queda a nombre de ese usuario y él lo ve en su CRM.
+create or replace function public.registros_antes() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v uuid;
+begin
+  new.actualizado := clock_timestamp();
+  if tg_op = 'UPDATE' then
+    new.id := old.id;
+    new.coleccion := old.coleccion;
+    if coalesce(current_setting('vivaldi.traspaso', true), '') <> 'si' then new.asesor := old.asesor; end if;
+    new.creado := old.creado;
+  elsif public.es_jefatura() and new.coleccion in ('clientes', 'proformas', 'separaciones', 'cobranza', 'visitas')
+        and nullif(trim(coalesce(new.contenido->>'adv', '')), '') is not null then
+    select id into v from public.perfiles p
+      where p.activo and (lower(p.nombre) = lower(trim(new.contenido->>'adv')) or lower(coalesce(p.codigo, '')) = lower(trim(new.contenido->>'adv')))
+      order by (lower(p.nombre) = lower(trim(new.contenido->>'adv'))) desc limit 1;
+    if v is not null then new.asesor := v; end if;
+  end if;
+  return new;
+end $$;
+
+-- gerencia puede crear registros a nombre de un asesor (lo decide el disparador anterior según «adv»); los demás, solo a su nombre
+drop policy if exists "crear registros" on public.registros;
+create policy "crear registros" on public.registros
+  for insert with check (public.es_activo() and (asesor = auth.uid() or public.es_jefatura()));
+
+-- 2. Revisión de datos: lo que no coincide antes y durante el periodo de prueba. Solo gerencia (o el administrador en el servidor).
+create or replace function public.verificar_datos_json() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r jsonb := '[]'::jsonb;
+begin
+  if auth.uid() is not null and not public.es_jefatura() then raise exception 'Solo gerencia'; end if;
+  -- datos de ejemplo que hayan llegado a la base (no debería haber ninguno)
+  r := r || (select jsonb_build_object('chequeo', 'Datos de ejemplo en la base', 'grave', true, 'n', count(*),
+      'ejemplos', coalesce(jsonb_agg(coleccion || ': ' || coalesce(contenido->>'name', contenido->>'id', id)) filter (where true), '[]'::jsonb))
+    from (select * from public.registros where not eliminado and (contenido->>'demo' = 'true' or id like '%demo-%') limit 50) x);
+  -- clientes con un asesor que no es un usuario activo
+  r := r || (select jsonb_build_object('chequeo', 'Clientes con un asesor que no existe o está inactivo', 'grave', true, 'n', count(*),
+      'ejemplos', coalesce(jsonb_agg(distinct x.adv) , '[]'::jsonb))
+    from (select contenido->>'adv' as adv from public.registros c where c.coleccion = 'clientes' and not c.eliminado
+            and nullif(trim(coalesce(c.contenido->>'adv', '')), '') is not null
+            and not exists (select 1 from public.perfiles p where p.activo and (lower(p.nombre) = lower(trim(c.contenido->>'adv')) or lower(coalesce(p.codigo, '')) = lower(trim(c.contenido->>'adv'))))) x);
+  -- clientes sin asesor
+  r := r || (select jsonb_build_object('chequeo', 'Clientes sin asesor asignado', 'grave', false, 'n', count(*),
+      'ejemplos', coalesce(jsonb_agg(contenido->>'name'), '[]'::jsonb))
+    from public.registros where coleccion = 'clientes' and not eliminado and nullif(trim(coalesce(contenido->>'adv', '')), '') is null);
+  -- el dueño en la base no es el asesor que dice el registro (el asesor no lo vería): se corrige con «Traspasar cartera»
+  r := r || (select jsonb_build_object('chequeo', 'Registros a nombre de otra persona que no es su asesor', 'grave', true, 'n', count(*),
+      'ejemplos', coalesce(jsonb_agg(distinct (c.contenido->>'name') || ' → ' || (c.contenido->>'adv')) filter (where true), '[]'::jsonb))
+    from public.registros c join public.perfiles d on d.id = c.asesor
+    where c.coleccion in ('clientes', 'cobranza', 'visitas') and not c.eliminado and nullif(trim(coalesce(c.contenido->>'adv', '')), '') is not null
+      and lower(d.nombre) <> lower(trim(c.contenido->>'adv')) and lower(coalesce(d.codigo, '')) <> lower(trim(c.contenido->>'adv'))
+      and exists (select 1 from public.perfiles p where p.activo and lower(p.nombre) = lower(trim(c.contenido->>'adv'))));
+  -- clientes repetidos (mismo celular)
+  r := r || (select jsonb_build_object('chequeo', 'Clientes repetidos (mismo celular)', 'grave', false, 'n', count(*), 'ejemplos', coalesce(jsonb_agg(cel), '[]'::jsonb))
+    from (select regexp_replace(contenido->>'phone', '\D', '', 'g') as cel from public.registros where coleccion = 'clientes' and not eliminado
+            and length(regexp_replace(coalesce(contenido->>'phone', ''), '\D', '', 'g')) >= 9 group by 1 having count(*) > 1) x);
+  -- lotes repetidos
+  r := r || (select jsonb_build_object('chequeo', 'Lotes repetidos (mismo proyecto, manzana y lote)', 'grave', true, 'n', count(*), 'ejemplos', coalesce(jsonb_agg(l), '[]'::jsonb))
+    from (select (contenido->>'proj') || ' Mz ' || upper(trim(contenido->>'mz')) || ' Lt ' || trim(contenido->>'lt') as l from public.registros
+            where coleccion = 'lotes' and not eliminado group by 1 having count(*) > 1) x);
+  -- lotes separados o vendidos sin cliente
+  r := r || (select jsonb_build_object('chequeo', 'Lotes separados o vendidos sin cliente', 'grave', false, 'n', count(*),
+      'ejemplos', coalesce(jsonb_agg((contenido->>'proj') || ' Mz ' || (contenido->>'mz') || ' Lt ' || (contenido->>'lt')), '[]'::jsonb))
+    from public.registros where coleccion = 'lotes' and not eliminado and contenido->>'st' in ('Separado', 'Vendido') and nullif(trim(coalesce(contenido->>'client', '')), '') is null);
+  -- cartera sin cronograma
+  r := r || (select jsonb_build_object('chequeo', 'Ventas en cobranza sin cronograma de cuotas', 'grave', true, 'n', count(*), 'ejemplos', coalesce(jsonb_agg(contenido->>'name'), '[]'::jsonb))
+    from public.registros where coleccion = 'cobranza' and not eliminado and jsonb_array_length(coalesce(contenido->'sched', '[]'::jsonb)) = 0);
+  -- cartera cuyo cliente no está en clientes
+  r := r || (select jsonb_build_object('chequeo', 'Ventas en cobranza cuyo cliente no está en Clientes', 'grave', false, 'n', count(*), 'ejemplos', coalesce(jsonb_agg(k.contenido->>'name'), '[]'::jsonb))
+    from public.registros k where k.coleccion = 'cobranza' and not k.eliminado
+      and not exists (select 1 from public.registros c where c.coleccion = 'clientes' and not c.eliminado and lower(trim(c.contenido->>'name')) = lower(trim(k.contenido->>'name'))));
+  -- proyectos tal como están escritos (para encontrar nombres mal escritos)
+  r := r || (select jsonb_build_object('chequeo', 'Proyectos usados en clientes, lotes y cartera', 'grave', false, 'info', true, 'n', count(*), 'ejemplos', coalesce(jsonb_agg(p || ' (' || n || ')' order by n desc), '[]'::jsonb))
+    from (select coalesce(nullif(contenido->>'proj', ''), contenido->>'projName', 'Sin proyecto') as p, count(*) as n from public.registros
+            where coleccion in ('clientes', 'lotes', 'cobranza') and not eliminado group by 1) x);
+  -- usuarios activos por rol
+  r := r || (select jsonb_build_object('chequeo', 'Usuarios activos', 'grave', false, 'info', true, 'n', count(*), 'ejemplos', coalesce(jsonb_agg(nombre || ' (' || rol || ')' order by rol, nombre), '[]'::jsonb))
+    from public.perfiles where activo);
+  return r;
+end $$;
+revoke execute on function public.verificar_datos_json() from public, anon;
+grant execute on function public.verificar_datos_json() to authenticated;
+-- la misma revisión como tabla (una fila por chequeo), que es como la lee la herramienta
+drop function if exists public.verificar_datos();
+create or replace function public.verificar_datos()
+returns table (chequeo text, grave boolean, info boolean, n int, ejemplos jsonb)
+language sql stable security definer set search_path = public as $$
+  select x->>'chequeo', coalesce((x->>'grave')::boolean, false), coalesce((x->>'info')::boolean, false), (x->>'n')::int, coalesce(x->'ejemplos', '[]'::jsonb)
+  from jsonb_array_elements(public.verificar_datos_json()) x
+$$;
+revoke execute on function public.verificar_datos() from public, anon;
+grant execute on function public.verificar_datos() to authenticated;

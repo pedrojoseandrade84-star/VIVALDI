@@ -3,6 +3,11 @@
 #conectar .cn-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
 #conectar .cn-tabs button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
 #conectar .cn-tabs button[aria-selected="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+#conectar .cn-lk{font:inherit;font-weight:700;color:var(--deep);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:24px}
+#conectar .cn-rev{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+#conectar .cn-rev li{border:1px solid var(--line);border-left:4px solid #2E7D4F;border-radius:8px;padding:8px 12px;font-size:.9rem}
+#conectar .cn-rev li.w{border-left-color:#E8A93A}#conectar .cn-rev li.x{border-left-color:var(--bad,#B3261E)}#conectar .cn-rev li.i{border-left-color:var(--line)}
+#conectar .cn-rev small{display:block;color:var(--muted,#5b6470);margin-top:2px;overflow-wrap:anywhere}
 #conectar .cn-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:16px}
 #conectar .cn-card h3{margin:0 0 4px;font-size:1.08rem}#conectar .cn-note{font-size:.85rem;color:var(--muted);margin:6px 0 0;line-height:1.5}
 #conectar .cn-drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:var(--r);padding:34px 18px;background:var(--bg);cursor:pointer;transition:border-color .2s,background .2s}
@@ -94,6 +99,21 @@
       ["st", "Estado", ["estado", "status", "disponibilidad", "situacion"]],
       ["loc", "Ubicación", ["ubicacion", "tipo", "frente", "posicion", "ubicacion lote", "vista"]],
       ["client", "Cliente", ["cliente", "propietario", "comprador", "titular"]]
+    ],
+    // cartera de cobranza: una fila por cuota (la inicial es la cuota 0)
+    cartera: [
+      ["name", "Cliente", ["cliente", "nombre", "nombres", "nombre completo", "nombres y apellidos", "comprador", "titular", "propietario"]],
+      ["dni", "DNI", ["dni", "documento", "doc", "nro documento", "numero de documento", "ruc", "ce", "carnet"]],
+      ["phone", "Celular", ["celular", "telefono", "movil", "whatsapp", "cel", "telf", "fono", "phone"]],
+      ["proj", "Proyecto", ["proyecto", "condominio", "project"]],
+      ["mz", "Manzana", ["manzana", "mz", "mza", "bloque", "mz."]],
+      ["lt", "Lote", ["lote", "lt", "nro lote", "numero lote", "n lote", "unidad"]],
+      ["adv", "Asesor", ["asesor", "vendedor", "ejecutivo", "asesor comercial", "responsable", "owner"]],
+      ["cuota", "N° de cuota", ["cuota", "n cuota", "nro cuota", "numero de cuota", "n de cuota", "letra", "nro letra", "concepto"]],
+      ["venc", "Vence", ["vence", "vencimiento", "fecha de vencimiento", "fecha vencimiento", "fecha venc", "f vencimiento", "fecha de pago programada", "fecha programada"]],
+      ["amt", "Monto", ["monto", "importe", "monto cuota", "importe cuota", "valor cuota", "cuota s", "monto s"]],
+      ["pagado", "Fecha de pago", ["fecha de pago", "fecha pago", "pagado el", "f pago", "fecha cancelacion", "fecha de cancelacion"]],
+      ["estado", "Estado", ["estado", "situacion", "status", "pagado", "condicion"]]
     ]
   };
   const ETAPA = [[/descart|perdid|no interes|baja|lost|cancel/, "Descartado"], [/vendid|cerrad|ganad|won|compr|firm|contrato/, "Vendido"], [/separ|reserv|apart/, "Separado"],
@@ -139,11 +159,35 @@
     for (const pass of [0, 1]) F[type].forEach(([k, , syn]) => { if (used.has(k)) return;
       const i = hn.findIndex((h, j) => !map[j] && h && (pass === 0 ? syn.includes(h) : syn.some(s => s.length > 2 && (h.startsWith(s + " ") || h.endsWith(" " + s) || h === s)))); if (i >= 0) { map[i] = k; used.add(k); } });
     return map; }
-  const detect = heads => { const c = autoMap(heads, "clientes").filter(Boolean), l = autoMap(heads, "lotes").filter(Boolean);
+  const detect = heads => { const c = autoMap(heads, "clientes").filter(Boolean), l = autoMap(heads, "lotes").filter(Boolean), k = autoMap(heads, "cartera");
+    if (k.includes("venc") && k.includes("amt") && (k.includes("name") || k.includes("dni"))) return "cartera";
     return l.includes("mz") && l.includes("lt") ? "lotes" : c.length >= l.length ? "clientes" : "lotes"; };
 
   // ---------- convertir filas y comparar con lo que ya hay ----------
-  function build(st) { const {rows, map, type} = st, out = [];
+  const lotTxt = (mz, lt) => [mz && "Mz " + mz, lt && "Lt " + lt].filter(Boolean).join(" ");
+  const ventaKey = o => [N(o.dni) || N(o.name), N(o.projName), N(o.lot)].join("|");
+  const buscarVenta = o => COB.find(k => !k.demo && N(k.projName) === N(o.projName) && N(k.lot) === N(o.lot) && ((o.dni && k.dni && N(k.dni) === N(o.dni)) || N(k.name) === N(o.name)));
+  // agrupa las cuotas por venta (cliente + proyecto + lote) y arma el cronograma con sus pagos
+  function buildCartera(st) { const {rows, map} = st, G = new Map(), malas = [];
+    rows.forEach(r => { const g = k => { const i = map.indexOf(k); return i < 0 ? "" : r[i]; }, t = k => String(g(k) ?? "").trim();
+      const name = t("name").replace(/\s+/g, " "), dni = digits(t("dni")).length >= 8 ? t("dni").toUpperCase().replace(/\s/g, "") : "", projName = t("proj") ? projOf(t("proj")) : st.proj;
+      const mz = String(t("mz")).replace(/^(mz|manzana)\.?\s*/i, "").toUpperCase(), lt = String(t("lt")).replace(/^(lt|lote)\.?\s*/i, ""), d = fecha(g("venc")), amt = Math.round(num(g("amt")) * 100) / 100;
+      const why = !name && !dni ? "Sin cliente" : !projName ? "Proyecto no reconocido" : !d ? "Sin fecha de vencimiento" : !(amt > 0) ? "Sin monto" : "";
+      if (why) { malas.push({o: {name: name || dni, projName: t("proj"), lot: lotTxt(mz, lt), n: 1, pagadas: 0, total: amt || 0}, ok: false, why}); return; }
+      const pd = digits(t("phone")), phone = /^9\d{8}$/.test(pd) ? pd : /^519\d{8}$/.test(pd) ? pd.slice(2) : t("phone");
+      const o = {name, dni, phone, projName, lot: lotTxt(mz, lt), mz, lt, adv: t("adv")}, key = ventaKey(o);
+      if (!G.has(key)) G.set(key, Object.assign(o, {cuotas: []})); const v = G.get(key);
+      ["name", "phone", "adv", "dni"].forEach(k => { if (!v[k] && o[k]) v[k] = o[k]; });
+      const cq = N(t("cuota")), nro = /inicial|separac|cuota inicial|^0$/.test(cq) ? 0 : (cq.match(/\d+/) || [])[0];
+      const est = N(t("estado")), pago = fecha(g("pagado")) || (/pagad|cancelad|abonad|^si$|^pago$|^ok$/.test(est) && !/no pag|pendient|impag/.test(est) ? d : "");
+      v.cuotas.push({nro: nro === undefined ? null : +nro, d, amt, pago}); });
+    const out = [...G.values()].map(v => { const C = v.cuotas.sort((a, b) => a.d.localeCompare(b.d)); let n = C.some(c => c.nro === 0) ? 0 : 1; const usados = new Set();
+      C.forEach(c => { if (c.nro == null || usados.has(c.nro)) { while (usados.has(n)) n++; c.nro = n; } usados.add(c.nro); n = Math.max(n, c.nro + 1); });
+      const sched = C.map(c => ({i: c.nro, d: c.d, amt: c.amt})).sort((a, b) => a.i - b.i), paid = {}; C.forEach(c => { if (c.pago) paid[c.nro] = c.pago; });
+      const o = {name: v.name, dni: v.dni, phone: v.phone, projName: v.projName, lot: v.lot, mz: v.mz, lt: v.lt, adv: v.adv, sched, paid, n: sched.length, pagadas: Object.keys(paid).length, total: sched.reduce((a, s) => a + s.amt, 0)};
+      return {o, ok: true, why: "", ex: buscarVenta(o) || null}; });
+    return out.concat(malas); }
+  function build(st) { const {rows, map, type} = st, out = []; if (type === "cartera") return buildCartera(st);
     rows.forEach(r => { const g = k => { const i = map.indexOf(k); return i < 0 ? "" : r[i]; }, t = k => String(g(k) ?? "").trim();
       if (type === "clientes") { const name = [t("name"), t("last")].filter(Boolean).join(" ").replace(/\s+/g, " "), phone = t("phone"), pk = phoneKey(phone), dni = digits(t("dni")).length >= 8 ? t("dni").toUpperCase().replace(/\s/g, "") : "";
         const pd = digits(phone), o = {name, phone: /^9\d{8}$/.test(pd) ? pd : /^519\d{8}$/.test(pd) ? pd.slice(2) : phone, dni, email: /@/.test(t("email")) ? t("email").toLowerCase() : "", proj: projOf(t("proj")) || t("proj"), stage: pick(t("stage"), ETAPA) || "", src: t("src"), adv: t("adv"), next: fecha(g("next")), created: fecha(g("created")), budget: num(g("budget")), notes: t("notes")};
@@ -159,8 +203,23 @@
         out.push({o, ok: !why, why, ex: why ? null : findLot(proj, mz, lt)}); } });
     return out; }
 
+  function applyCartera(st, list) { let add = 0, upd = 0, cli = 0, lot = 0;
+    list.filter(x => x.ok).forEach(({o, ex}) => {
+      if (ex) { let ch = 0; o.sched.forEach(s => { if (!ex.sched.some(x => x.i === s.i)) { ex.sched.push(s); ch++; } }); ex.sched.sort((a, b) => a.i - b.i);
+        Object.entries(o.paid).forEach(([i, f]) => { ex.paid = ex.paid || {}; if (!ex.paid[i]) { ex.paid[i] = f; ch++; } }); ["phone", "dni", "adv"].forEach(k => { if (o[k] && !ex[k]) { ex[k] = o[k]; ch++; } }); if (ch) upd++; }
+      else { COB.push({id: "imp" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: (o.sched[0] || {}).d || today(), origen: "Importado desde " + st.from, adv: o.adv || undefined, name: o.name, dni: o.dni || undefined, phone: o.phone || "",
+          projName: o.projName, lot: o.lot, sched: o.sched, paid: o.paid}); add++; }
+      // el comprador queda en Mis clientes como «Vendido», a nombre de su asesor, y el lote como vendido
+      const pk = phoneKey(o.phone); let c = CLIENTS.find(x => (o.dni && x.dni && N(x.dni) === N(o.dni)) || (pk && phoneKey(x.phone) === pk) || N(x.name) === N(o.name));
+      if (!c) { c = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: (o.sched[0] || {}).d || today(), stageAt: today(), ts: Date.now(), name: o.name, phone: o.phone || "", dni: o.dni || undefined, proj: o.projName, stage: "Vendido", next: "", budget: o.total, src: st.from, adv: o.adv || undefined,
+          notes: o.lot ? "Compró " + o.lot : "", hist: [{d: today(), t: "Importado con la cartera de cobranza desde " + st.from}]}; CLIENTS.unshift(c); cli++; }
+      else if ((RANK[c.stage] ?? 0) < RANK.Vendido) { c.stage = "Vendido"; c.stageAt = today(); if (!c.adv && o.adv) c.adv = o.adv; }
+      const l = o.mz && o.lt ? findLot(o.projName, o.mz, o.lt) : null; if (l && (l.st !== "Vendido" || !l.client)) { l.st = "Vendido"; l.client = l.client || o.name; lot++; } });
+    cobSave(); crmSave(); invSave(); typeof renderCob === "function" && renderCob(); typeof renderCrm === "function" && renderCrm(); typeof renderInv === "function" && renderInv();
+    return {add, upd, cli, lot}; }
   function apply(st, list) {
-    const snap = {CLIENTS: JSON.stringify(CLIENTS), INV: JSON.stringify(INV)}; let add = 0, upd = 0;
+    const snap = {CLIENTS: JSON.stringify(CLIENTS), INV: JSON.stringify(INV), COB: JSON.stringify(COB)}; let add = 0, upd = 0;
+    if (st.type === "cartera") { const r = applyCartera(st, list); document.dispatchEvent(new CustomEvent("vivaldi:datos")); return Object.assign(r, {snap}); }
     list.filter(x => x.ok).forEach(({o, ex}) => {
       if (st.type === "clientes") { const extra = [o.dni && "DNI " + o.dni, o.email].filter(Boolean).join(" · ");
         if (ex) { let ch = 0; ["phone", "dni", "email", "proj", "src", "adv", "next", "budget"].forEach(k => { if (o[k] && !ex[k]) { ex[k] = o[k]; ch++; } });
@@ -183,7 +242,9 @@
     <div class="cn-tabs" role="tablist" aria-label="Formas de conectar"><button type="button" role="tab" aria-selected="true" data-t="arc">Archivo Excel o CSV</button><button type="button" role="tab" aria-selected="false" data-t="gs">Google Sheets</button><button type="button" role="tab" aria-selected="false" data-t="crm">CRM o base de datos de Vivaldi</button><button type="button" role="tab" aria-selected="false" data-t="api">Formularios y otros sistemas</button></div>
     <div data-p="arc"><div class="cn-card"><label class="cn-drop" id="cnDrop" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
       <b>Arrastra aquí tu archivo o haz clic para elegirlo</b><span>Excel (.xlsx) o CSV exportado de tu CRM, de Google Sheets o de cualquier sistema</span><input type="file" id="cnFile" accept=".xlsx,.csv,.txt,.tsv" hidden></label>
-      <p class="cn-note">No hace falta ordenar el archivo: se reconocen columnas como «Nombres y apellidos», «Teléfono», «Status», «Vendedor», «Mz», «Lt» o «Precio de lista», en cualquier orden.</p></div></div>
+      <p class="cn-note">No hace falta ordenar el archivo: se reconocen columnas como «Nombres y apellidos», «Teléfono», «Status», «Vendedor», «Mz», «Lt» o «Precio de lista», en cualquier orden.</p>
+      <p class="cn-note">Plantillas para llenar: <button type="button" class="cn-lk" data-pl="clientes">Clientes</button> · <button type="button" class="cn-lk" data-pl="lotes">Lotes</button> · <button type="button" class="cn-lk" data-pl="cartera">Cartera de cobranza</button>. En «Asesor» escribe el nombre tal como figura en su usuario del CRM: así cada asesor ve a sus clientes.</p></div>
+      <div class="cn-card" id="cnRev"><div class="cn-row" style="justify-content:space-between;align-items:center"><div><h3>Revisar que todo coincida</h3><p class="cn-note" style="margin:2px 0 0">Asesores que no existen, lotes repetidos, ventas sin cronograma, datos de ejemplo y nombres de proyecto mal escritos.</p></div><button type="button" class="cn-b pri" id="cnRevGo">Revisar ahora</button></div><div id="cnRevR" aria-live="polite"></div></div></div>
     <div data-p="gs" hidden><div class="cn-card"><h3>Hoja de Google Sheets que se sincroniza sola</h3>
       <p class="cn-note">En la hoja: <b>Archivo → Compartir → Publicar en la Web</b>, elige la pestaña y el formato <b>CSV</b>, y pega aquí el enlace. También sirve el enlace normal si la hoja está compartida con «cualquier persona con el enlace».</p>
       <div class="cn-row" style="margin-top:12px"><label>Enlace de la hoja<input type="url" id="cnGsUrl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url"></label><button type="button" class="cn-b pri" id="cnGsGo">Leer la hoja</button></div>
@@ -203,6 +264,32 @@
     const d = m.querySelector('a[href="#datos"]'); d ? d.before(a) : m.appendChild(a); };
   navAdd(); setTimeout(navAdd, 0);
 
+  // ---------- plantillas ----------
+  const PLANT = {clientes: [["Nombre", "Celular", "DNI", "Correo", "Proyecto", "Etapa", "Asesor", "Origen", "Próximo contacto", "Presupuesto", "Notas"], ["Nombre Apellido", "9XXXXXXXX", "", "", VIV[0] ? VIV[0].name : "", "Nuevo", "Nombre del asesor", "Facebook", "", "", ""]],
+    lotes: [["Proyecto", "Manzana", "Lote", "Área m²", "Precio", "Estado", "Ubicación", "Cliente"], [VIV[0] ? VIV[0].name : "", "A", "1", "200", "29000", "Disponible", "Esquina", ""]],
+    cartera: [["Cliente", "DNI", "Celular", "Proyecto", "Manzana", "Lote", "Asesor", "N° de cuota", "Vence", "Monto", "Fecha de pago"], ["Nombre Apellido", "", "9XXXXXXXX", VIV[0] ? VIV[0].name : "", "A", "1", "Nombre del asesor", "0", "2026-01-15", "5800", "2026-01-15"], ["Nombre Apellido", "", "9XXXXXXXX", VIV[0] ? VIV[0].name : "", "A", "1", "Nombre del asesor", "1", "2026-02-15", "967", ""]]};
+  const bajarCsv = (nombre, filas) => { const t = filas.map(r => r.map(v => { const x = String(v ?? ""); return /[",;\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], {type: "text/csv;charset=utf-8"})); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+
+  // ---------- revisión de datos: en el servidor (gerencia) o con lo que hay en este equipo ----------
+  function revisarLocal() { const R = [], adv = new Set(CLIENTS.filter(c => !c.demo).map(c => c.adv).filter(Boolean)), demo = [CLIENTS, INV, COB].reduce((n, a) => n + a.filter(x => x.demo || /^demo-/.test(x.id || "")).length, 0);
+    const lk = l => `${l.proj} Mz ${String(l.mz).toUpperCase()} Lt ${String(l.lt).trim()}`, cnt = {}; INV.forEach(l => cnt[lk(l)] = (cnt[lk(l)] || 0) + 1);
+    const cel = {}; CLIENTS.filter(c => !c.demo && phoneKey(c.phone)).forEach(c => cel[phoneKey(c.phone)] = (cel[phoneKey(c.phone)] || 0) + 1);
+    const nom = new Set(VIV.map(v => v.name)), proyMal = [...new Set(CLIENTS.map(c => c.proj).concat(INV.map(l => l.proj), COB.map(k => k.projName)).filter(p => p && !nom.has(p)))];
+    R.push({chequeo: "Datos de ejemplo en este equipo", grave: true, n: demo, ejemplos: []});
+    R.push({chequeo: "Clientes sin asesor asignado", n: CLIENTS.filter(c => !c.demo && !c.adv).length, ejemplos: CLIENTS.filter(c => !c.demo && !c.adv).slice(0, 10).map(c => c.name)});
+    R.push({chequeo: "Clientes repetidos (mismo celular)", n: Object.values(cel).filter(n => n > 1).length, ejemplos: Object.keys(cel).filter(k => cel[k] > 1).slice(0, 10)});
+    R.push({chequeo: "Lotes repetidos (mismo proyecto, manzana y lote)", grave: true, n: Object.values(cnt).filter(n => n > 1).length, ejemplos: Object.keys(cnt).filter(k => cnt[k] > 1).slice(0, 10)});
+    R.push({chequeo: "Lotes separados o vendidos sin cliente", n: INV.filter(l => /Separado|Vendido/.test(l.st) && !l.client).length, ejemplos: INV.filter(l => /Separado|Vendido/.test(l.st) && !l.client).slice(0, 10).map(lk)});
+    R.push({chequeo: "Ventas en cobranza sin cronograma de cuotas", grave: true, n: COB.filter(k => !(k.sched || []).length).length, ejemplos: COB.filter(k => !(k.sched || []).length).slice(0, 10).map(k => k.name)});
+    R.push({chequeo: "Proyectos con un nombre que no está en la lista oficial", grave: true, n: proyMal.length, ejemplos: proyMal.slice(0, 10)});
+    R.push({chequeo: "Asesores usados en los clientes", info: true, n: adv.size, ejemplos: [...adv]}); return R; }
+  async function revisar() { const box = $c("#cnRevR"), b = $c("#cnRevGo"); b.disabled = true; box.innerHTML = '<p class="cn-note">Revisando…</p>'; let R = null, donde = "este equipo";
+    if (nube() && jefe()) { try { R = await window.vivaldiNube.api("/rest/v1/rpc/verificar_datos", {method: "POST", body: "{}"}); donde = "la base de datos de Vivaldi"; } catch (e) { R = null; } }
+    if (!Array.isArray(R)) R = revisarLocal();
+    const malos = R.filter(x => !x.info && +x.n > 0);
+    box.innerHTML = `<p class="cn-note" style="margin-top:10px"><b>${malos.length ? `${malos.length} ${malos.length === 1 ? "punto por corregir" : "puntos por corregir"}` : "Todo coincide"}</b> · revisado en ${donde}</p><ul class="cn-rev">${R.map(x => `<li class="${x.info ? "i" : +x.n ? (x.grave ? "x" : "w") : "ok"}"><b>${E(x.chequeo)}</b>: ${+x.n || 0}${(x.ejemplos || []).length ? `<small>${E((x.ejemplos || []).slice(0, 10).join(" · "))}</small>` : ""}</li>`).join("")}</ul>`; b.disabled = false; }
+
   let ST = null, LAST = null;
   function load(rows, from, conn) {
     if (!rows || rows.length < 2) { say("El archivo no tiene filas con datos"); return; }
@@ -210,19 +297,22 @@
     const type = detect(heads); ST = {heads, rows: body, type, map: autoMap(heads, type), from, conn, proj: (document.getElementById("invProj") || {}).value || (VIV[0] || {}).name};
     render(); $c("#cnPrev").hidden = false; $c("#cnPrev").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); }
   function render() { const st = ST, list = build(st), nOk = list.filter(x => x.ok), nNew = nOk.filter(x => !x.ex).length, nUpd = nOk.length - nNew, nBad = list.length - nOk.length;
-    const needed = st.type === "clientes" ? st.map.includes("name") || st.map.includes("phone") : st.map.includes("mz") && st.map.includes("lt");
+    const needed = st.type === "clientes" ? st.map.includes("name") || st.map.includes("phone") : st.type === "cartera" ? (st.map.includes("name") || st.map.includes("dni")) && st.map.includes("venc") && st.map.includes("amt") : st.map.includes("mz") && st.map.includes("lt");
+    const K = st.type === "cartera";
     const opts = F[st.type].map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
     const cols = F[st.type].filter(([k]) => st.map.includes(k)).map(([k, l]) => [k, l]);
     const shown = list.slice(0, 8);
     $c("#cnPrev").innerHTML = `<div class="cn-row" style="justify-content:space-between;align-items:center"><div><h3>${E(st.from)}</h3><p class="cn-note" style="margin:2px 0 0">${st.rows.length} filas leídas · revisa cómo se entendió cada columna</p></div>
-      <div class="cn-type" role="group" aria-label="Qué contiene el archivo"><button type="button" data-ty="clientes" aria-pressed="${st.type === "clientes"}">Clientes</button><button type="button" data-ty="lotes" aria-pressed="${st.type === "lotes"}">Lotes</button></div></div>
-      ${st.type === "lotes" ? `<div class="cn-row" style="margin-top:12px"><label>Proyecto para las filas que no lo indican<select id="cnProj">${VIV.map(v => `<option${v.name === st.proj ? " selected" : ""}>${E(v.name)}</option>`).join("")}</select></label></div>` : ""}
+      <div class="cn-type" role="group" aria-label="Qué contiene el archivo"><button type="button" data-ty="clientes" aria-pressed="${st.type === "clientes"}">Clientes</button><button type="button" data-ty="lotes" aria-pressed="${st.type === "lotes"}">Lotes</button><button type="button" data-ty="cartera" aria-pressed="${K}">Cartera de cobranza</button></div></div>
+      ${K ? `<p class="cn-note" style="margin-top:10px">Una fila por cuota (la inicial es la cuota 0). Las cuotas del mismo cliente, proyecto y lote se juntan en una sola venta con su cronograma; las que tienen fecha de pago o estado «Pagado» quedan como pagadas.</p>` : ""}
+      ${st.type === "lotes" || K ? `<div class="cn-row" style="margin-top:12px"><label>Proyecto para las filas que no lo indican<select id="cnProj">${VIV.map(v => `<option${v.name === st.proj ? " selected" : ""}>${E(v.name)}</option>`).join("")}</select></label></div>` : ""}
       <div class="cn-map">${st.heads.map((h, i) => `<div class="cn-col${st.map[i] ? " on" : ""}"><b title="${E(h)}">${E(h || "Columna " + (i + 1))}</b><small>${E(st.rows.slice(0, 3).map(r => r[i] instanceof Date ? r[i].toISOString().slice(0, 10) : r[i]).filter(v => String(v ?? "").trim()).join(" · ") || "vacía")}</small>
         <select data-i="${i}" aria-label="Qué es la columna ${E(h || i + 1)}"><option value="">No importar</option>${opts}</select></div>`).join("")}</div>
-      <div class="cn-sum" aria-live="polite"><span class="ok">${nNew} nuevos</span><span class="wa">${nUpd} ya existen${nUpd ? " (solo se completa lo que falte)" : ""}</span>${nBad ? `<span>${nBad} se omiten</span>` : ""}</div>
-      ${needed && cols.length ? `<div class="cn-prev" tabindex="0" role="region" aria-label="Vista previa"><table><thead><tr><th>Resultado</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${shown.map(x => `<tr><td>${x.ok ? (x.ex ? '<i class="u">Completa</i>' : '<i class="n">Nuevo</i>') : `<i class="x">${E(x.why)}</i>`}</td>${cols.map(([k]) => `<td>${E(k === "name" ? x.o.name : k === "last" ? "" : k === "price" || k === "budget" ? (x.o[k] ? "S/ " + Math.round(x.o[k]).toLocaleString("es-PE") : "") : x.o[k] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${list.length > 8 ? `<p class="cn-note">Y ${list.length - 8} filas más.</p>` : ""}`
-        : `<p class="cn-note" style="color:var(--bad)">${st.type === "clientes" ? "Indica qué columna es el nombre o el celular." : "Indica qué columnas son la manzana y el lote."}</p>`}
-      <div class="cn-acts"><button type="button" class="cn-b pri" id="cnGo"${needed && nOk.length ? "" : " disabled"}>Importar ${nOk.length} ${st.type === "clientes" ? (nOk.length === 1 ? "cliente" : "clientes") : (nOk.length === 1 ? "lote" : "lotes")}</button>
+      <div class="cn-sum" aria-live="polite"><span class="ok">${nNew} ${K ? "ventas nuevas" : "nuevos"}</span><span class="wa">${nUpd} ya existen${nUpd ? " (solo se completa lo que falte)" : ""}</span>${nBad ? `<span>${nBad} se omiten</span>` : ""}</div>
+      ${needed && K ? `<div class="cn-prev" tabindex="0" role="region" aria-label="Vista previa"><table><thead><tr><th>Resultado</th><th>Cliente</th><th>Proyecto</th><th>Lote</th><th>Asesor</th><th>Cuotas</th><th>Pagadas</th><th>Total</th></tr></thead><tbody>${shown.map(x => `<tr><td>${x.ok ? (x.ex ? '<i class="u">Completa</i>' : '<i class="n">Nueva</i>') : `<i class="x">${E(x.why)}</i>`}</td><td>${E(x.o.name)}</td><td>${E(x.o.projName)}</td><td>${E(x.o.lot)}</td><td>${E(x.o.adv || "")}</td><td>${x.o.n}</td><td>${x.o.pagadas}</td><td>S/ ${Math.round(x.o.total).toLocaleString("es-PE")}</td></tr>`).join("")}</tbody></table></div>${list.length > 8 ? `<p class="cn-note">Y ${list.length - 8} más.</p>` : ""}`
+      : needed && cols.length ? `<div class="cn-prev" tabindex="0" role="region" aria-label="Vista previa"><table><thead><tr><th>Resultado</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${shown.map(x => `<tr><td>${x.ok ? (x.ex ? '<i class="u">Completa</i>' : '<i class="n">Nuevo</i>') : `<i class="x">${E(x.why)}</i>`}</td>${cols.map(([k]) => `<td>${E(k === "name" ? x.o.name : k === "last" ? "" : k === "price" || k === "budget" ? (x.o[k] ? "S/ " + Math.round(x.o[k]).toLocaleString("es-PE") : "") : x.o[k] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${list.length > 8 ? `<p class="cn-note">Y ${list.length - 8} filas más.</p>` : ""}`
+        : `<p class="cn-note" style="color:var(--bad)">${st.type === "clientes" ? "Indica qué columna es el nombre o el celular." : K ? "Indica qué columnas son el cliente, la fecha de vencimiento y el monto." : "Indica qué columnas son la manzana y el lote."}</p>`}
+      <div class="cn-acts"><button type="button" class="cn-b pri" id="cnGo"${needed && nOk.length ? "" : " disabled"}>Importar ${nOk.length} ${st.type === "clientes" ? (nOk.length === 1 ? "cliente" : "clientes") : K ? (nOk.length === 1 ? "venta" : "ventas") : (nOk.length === 1 ? "lote" : "lotes")}</button>
         ${st.conn ? `<button type="button" class="cn-b" id="cnSaveConn">${conns().some(c => c.url === st.conn) ? "Actualizar conexión" : "Guardar y sincronizar sola"}</button>` : ""}<button type="button" class="cn-b" id="cnCancel">Cancelar</button></div><div id="cnRes"></div>`;
     $c("#cnPrev").querySelectorAll("select[data-i]").forEach(s => s.value = st.map[+s.dataset.i] || ""); }
   sec.addEventListener("change", e => { const s = e.target;
@@ -230,12 +320,15 @@
     if (s.id === "cnProj") { ST.proj = s.value; render(); }
     if (s.id === "cnFile" && s.files[0]) { const f = s.files[0]; s.value = ""; readFile(f).then(r => load(r, f.name)).catch(err => alert("No se pudo leer el archivo: " + (err.message || "formato no reconocido"))); } });
   sec.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.pl) { bajarCsv(`plantilla-${b.dataset.pl}-vivaldi.csv`, PLANT[b.dataset.pl]); return; }
+    if (b.id === "cnRevGo") { revisar(); return; }
     if (b.dataset.ty) { ST.type = b.dataset.ty; ST.map = autoMap(ST.heads, ST.type); render(); }
     if (b.id === "cnCancel") { ST = null; $c("#cnPrev").hidden = true; }
     if (b.id === "cnGo") { const r = apply(ST, build(ST)); LAST = {snap: r.snap, type: ST.type};
-      $c("#cnRes").innerHTML = `<div class="cn-ok" role="status"><span>Listo: ${r.add} ${ST.type === "clientes" ? "clientes nuevos" : "lotes nuevos"} y ${r.upd} actualizados. ${ST.type === "clientes" ? "Ya están en Mis clientes." : "Ya están en Lotes."}</span><button type="button" class="cn-b" id="cnUndo">Deshacer</button></div>`;
+      $c("#cnRes").innerHTML = `<div class="cn-ok" role="status"><span>${ST.type === "cartera" ? `Listo: ${r.add} ventas nuevas y ${r.upd} actualizadas en Cartera y mora; ${r.cli} compradores nuevos en Mis clientes y ${r.lot} lotes marcados como vendidos.` : `Listo: ${r.add} ${ST.type === "clientes" ? "clientes nuevos" : "lotes nuevos"} y ${r.upd} actualizados. ${ST.type === "clientes" ? "Ya están en Mis clientes." : "Ya están en Lotes."}`}</span><button type="button" class="cn-b" id="cnUndo">Deshacer</button></div>`;
       b.disabled = true; say(`Importados: ${r.add} nuevos, ${r.upd} actualizados`); }
     if (b.id === "cnUndo" && LAST) { CLIENTS.length = 0; JSON.parse(LAST.snap.CLIENTS).forEach(x => CLIENTS.push(x)); INV.length = 0; JSON.parse(LAST.snap.INV).forEach(x => INV.push(x));
+      if (LAST.snap.COB) { COB.length = 0; JSON.parse(LAST.snap.COB).forEach(x => COB.push(x)); cobSave(); typeof renderCob === "function" && renderCob(); }
       crmSave(); invSave(); typeof renderCrm === "function" && renderCrm(); typeof renderInv === "function" && renderInv(); LAST = null; $c("#cnRes").innerHTML = '<div class="cn-ok" role="status">Importación deshecha: todo quedó como antes.</div>'; say("Importación deshecha"); }
     if (b.id === "cnSaveConn") { const a = conns().filter(c => c.url !== ST.conn); a.push({url: ST.conn, type: ST.type, map: ST.map, heads: ST.heads, proj: ST.proj, name: ST.from, last: Date.now()}); saveConns(a); listConns(); say("Conexión guardada: se sincroniza al abrir la herramienta y cada 10 minutos"); }
     if (b.id === "cnGsGo") { const u = $c("#cnGsUrl").value.trim(); if (!u) return $c("#cnGsUrl").focus(); gsRead(u).then(r => load(r, "Google Sheets", u)).catch(err => alert(err.message)); }
